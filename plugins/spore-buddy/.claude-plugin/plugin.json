@@ -1,0 +1,21 @@
+{
+  "name": "spore-buddy",
+  "version": "0.8.2",
+  "description": "A pixel-art mushroom-person mascot above the prompt: its species follows the model (or a random pick, as an option), its motion the effort; naps while idle. Code-review findings stand beside it as pixel monsters that Claude's edits knock out (a boss fight)",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "randomSpecies": {
+      "type": "boolean",
+      "title": "Random mushroom",
+      "description": "Pick a random mushroom for each session instead of one per model. Effort still sets how it moves. /spore-buddy random flips it.",
+      "default": false
+    },
+    "monsterArt": {
+      "type": "string",
+      "title": "Monster art",
+      "description": "How the boss fight monsters are drawn on desktop: vector (sharp at any size, hover face) or png (pixel images, no hover).",
+      "options": ["vector", "png"],
+      "default": "vector"
+    }
+  }
+}

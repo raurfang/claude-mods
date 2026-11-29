@@ -1,0 +1,88 @@
+{
+  "format": 1,
+  "id": "datamatics",
+  "author": "raurfang",
+  "name": "Datamatics",
+  "version": "1.0.0",
+  "description": "Black and white only, so the status hues are the only colour; a barcode field drifts along the bottom with a sine line through it.",
+  "license": "CC-BY-4.0",
+  "tags": [
+    "monochrome",
+    "barcode",
+    "data",
+    "animated"
+  ],
+  "palette": {
+    "roles": {
+      "danger": "#ff4d4f",
+      "success": "#33d17a",
+      "warning": "#ffb020",
+      "pro": "#a78bfa"
+    },
+    "contrast": "more",
+    "light": {
+      "roles": {
+        "accent": "#111111"
+      },
+      "gray": {
+        "anchors": {
+          "surface-0": "#f7f7f7",
+          "surface-1": "#fbfbfb",
+          "surface-2": "#ffffff",
+          "text-primary": "#000000",
+          "text-secondary": "#262626",
+          "text-muted": "#525252"
+        }
+      },
+      "git": {
+        "added": "#16793f",
+        "removed": "#c62828",
+        "modified": "#8a5a00",
+        "merged": "#5b3fc4",
+        "closed": "#b03030",
+        "conflicting": "#b04f00",
+        "draft": "#5c5c5c"
+      }
+    },
+    "dark": {
+      "roles": {
+        "accent": "#f2f2f2"
+      },
+      "gray": {
+        "anchors": {
+          "surface-0": "#000000",
+          "surface-1": "#0a0a0a",
+          "surface-2": "#111111",
+          "surface-3": "#171717",
+          "text-primary": "#ffffff",
+          "text-secondary": "#d4d4d4",
+          "text-muted": "#a3a3a3"
+        }
+      },
+      "git": {
+        "added": "#4ade80",
+        "removed": "#ff6b6b",
+        "modified": "#fbbf24",
+        "merged": "#b49cff",
+        "closed": "#ff8a8a",
+        "conflicting": "#ff9d4d",
+        "draft": "#a3a3a3"
+      }
+    }
+  },
+  "scenes": {
+    "field": {
+      "file": "scenes/field.svg",
+      "alt": "A black and white barcode field along the bottom with a sine line through it, and a column of numbers"
+    }
+  },
+  "backdrop": {
+    "scene": "field",
+    "glass": {
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "variants": [],
+  "shader": null
+}

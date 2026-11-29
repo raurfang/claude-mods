@@ -1,0 +1,49 @@
+export type ToolName = string
+export type EffortLevel = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+export type Species = 'fly-agaric' | 'chanterelle' | 'puffball' | 'morel' | 'button'
+
+// The boss fight's state. The contract must be self-contained (no import), so this
+// repeats hooks/fight/types.ts (Fight, Monster, FightEvent); change them together.
+export type FightState = {
+  monsters: {
+    id: number
+    file: string
+    line: number | null
+    category: string | null
+    summary: string
+    shortSummary: string | null
+    kind: 'beetle' | 'snail' | 'ghost' | 'slime'
+    size: 'boss' | 'medium' | 'small'
+    hp: number
+    maxHp: number
+    state: 'idle' | 'hit' | 'knockedOut' | 'marching'
+    since: number
+    touchedAt: number
+  }[]
+  event: { kind: 'spawn' | 'hit' | 'knockout' | 'march' | 'wander' | 'victory'; text: string; at: number } | null
+  nextId: number
+  downed: number
+}
+
+declare module 'claude-code' {
+  interface PluginState {
+    'spore-buddy': {
+      lastTool: ToolName | null
+      pets: number
+      isHidden: boolean
+      // The main loop's model as the engine names it; null until known.
+      model: string | null
+      // The effort of the main loop's latest request; null until the first one.
+      effort: EffortLevel | null
+      // The terminal's animation clock, in ticks.
+      tick: number
+      // Tool calls this session, and when the latest came (ms since the epoch).
+      toolCalls: number
+      toolCallAt: number
+      // The species drawn for this session while the randomSpecies option is on; null until picked.
+      randomSpecies: Species | null
+      // The boss fight: findings as monsters beside the pet (hooks/fight/rules.ts).
+      fight: FightState
+    }
+  }
+}

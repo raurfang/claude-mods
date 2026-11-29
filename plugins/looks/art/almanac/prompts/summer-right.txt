@@ -1,0 +1,9 @@
+Pixel art game asset for a cozy 16-bit countryside, original art, in the exact style of the reference image: same pixel block size, same one-block dark warm brown outline, same light from the top left, same level of detail and leaf-clump shapes. This is a sprite, not an illustration.
+
+Canvas: 1536 x 1024 image pixels on a flat solid #FF00FF magenta background. Everything is drawn with square pixel blocks of exactly 16 x 16 image pixels, so the canvas is 96 x 64 blocks.
+
+Content, side view: on the right, a large summer tree about 56 blocks tall with deep green leaf clumps; to its left a smaller tree about 34 blocks tall with a few red apples; in front of them at the bottom left, a patch of golden wheat stalks and two sunflowers. Everything stands on the bottom edge of the canvas. No ground, no grass strip, no sky, no shadows on the background, no text.
+
+Pixels: hard square blocks only. No anti-aliasing, gradients, dithering, glow, transparency or soft shadows.
+
+Colours, only these. Foliage: #21452a #335f31 #4b803b #6a9f4b. Trunk and branches: #3b2418 #5e3a24 #8a5a35 #b07b4a. Wheat: #8c6a26 #c9a23f #ecd075. Sunflowers: #b87414 #eeb52a #fbd85a #5a3a1e, stems and leaves #4f6a2a #4b8a3a. Apples: #8c2230 #d8434f.

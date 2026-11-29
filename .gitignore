@@ -1,0 +1,4 @@
+.DS_Store
+# Type declarations the engine lays beside a mod when it loads it
+plugins/*/.claude-plugin/types/
+__pycache__/

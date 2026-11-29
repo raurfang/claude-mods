@@ -1,0 +1,83 @@
+{
+  "format": 1,
+  "id": "factory-floor",
+  "author": "raurfang",
+  "name": "Factory Floor",
+  "version": "1.0.0",
+  "description": "Concrete gray with hazard yellow, a press stamping crates onto a conveyor, and a lamp lit on the night shift.",
+  "license": "CC-BY-4.0",
+  "tags": [
+    "industrial",
+    "pixel",
+    "hazard",
+    "animated"
+  ],
+  "palette": {
+    "roles": {
+      "accent": "#f2b705",
+      "danger": "#e5484d",
+      "success": "#3fbf5a",
+      "warning": "#f07c1a",
+      "pro": "#8f7cff"
+    },
+    "contrast": "more",
+    "light": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#e8e6e1",
+          "surface-1": "#efeeea",
+          "surface-2": "#f6f5f2",
+          "text-primary": "#1b1c1e",
+          "text-secondary": "#333539",
+          "text-muted": "#53565b"
+        }
+      },
+      "git": {
+        "added": "#1f7a3a",
+        "removed": "#c0333a",
+        "modified": "#8a5a00",
+        "merged": "#5b4bc4",
+        "closed": "#b03a3a",
+        "conflicting": "#b04f00",
+        "draft": "#5d6066"
+      }
+    },
+    "dark": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#1b1d1f",
+          "surface-1": "#202225",
+          "surface-2": "#232629",
+          "surface-3": "#272a2d",
+          "text-primary": "#f1ece2",
+          "text-secondary": "#d4cec2",
+          "text-muted": "#a8a296"
+        }
+      },
+      "git": {
+        "added": "#5fd67a",
+        "removed": "#ff7a7e",
+        "modified": "#f5c542",
+        "merged": "#ad9dff",
+        "closed": "#ff8f8f",
+        "conflicting": "#ff9d4d",
+        "draft": "#a9adb3"
+      }
+    }
+  },
+  "scenes": {
+    "floor": {
+      "file": "scenes/floor.svg",
+      "alt": "A press stamping copper and iron crates onto a conveyor belt, and a lamp hanging from a ceiling pipe"
+    }
+  },
+  "backdrop": {
+    "scene": "floor",
+    "glass": {
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "variants": [],
+  "shader": null
+}

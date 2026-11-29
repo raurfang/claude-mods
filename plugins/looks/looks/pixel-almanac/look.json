@@ -1,0 +1,144 @@
+{
+  "format": 1,
+  "id": "pixel-almanac",
+  "author": "raurfang",
+  "name": "Pixel Almanac",
+  "version": "1.0.0",
+  "description": "A 16-bit countryside whose season follows the calendar: clear sky by day, stars by night.",
+  "license": "CC-BY-4.0",
+  "tags": [
+    "pixel",
+    "seasons",
+    "countryside",
+    "animated"
+  ],
+  "palette": {
+    "roles": {
+      "accent": "#d9722b",
+      "danger": "#e0455a",
+      "success": "#5fb544",
+      "warning": "#c9951a",
+      "pro": "#7a4f9a"
+    },
+    "contrast": "more",
+    "light": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#d6e9f2",
+          "surface-1": "#e2f0f6",
+          "surface-2": "#edf6fa",
+          "text-primary": "#141a28",
+          "text-secondary": "#2c3548",
+          "text-muted": "#414c62"
+        }
+      },
+      "git": {
+        "added": "#2f7d32",
+        "removed": "#b3261e",
+        "modified": "#8a6d00",
+        "merged": "#6a3fa0",
+        "closed": "#a33a2e",
+        "conflicting": "#a14d00",
+        "draft": "#56607a"
+      }
+    },
+    "dark": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#121829",
+          "surface-1": "#172036",
+          "surface-2": "#1a223b",
+          "surface-3": "#1c2540",
+          "text-primary": "#f1ecdf",
+          "text-secondary": "#d3ccbb",
+          "text-muted": "#aaa493"
+        }
+      },
+      "git": {
+        "added": "#7bd67f",
+        "removed": "#ff8a80",
+        "modified": "#ecc96a",
+        "merged": "#bf9cf5",
+        "closed": "#f2958a",
+        "conflicting": "#f3ad66",
+        "draft": "#aab2c4"
+      }
+    }
+  },
+  "scenes": {
+    "spring": {
+      "file": "scenes/spring.svg",
+      "alt": "A pixel-art spring countryside: a tree in blossom, tulips and drifting petals"
+    },
+    "summer": {
+      "file": "scenes/summer.svg",
+      "alt": "A pixel-art summer countryside: apple trees, wheat and sunflowers, fireflies at night"
+    },
+    "autumn": {
+      "file": "scenes/autumn.svg",
+      "alt": "A pixel-art autumn countryside: orange trees, pumpkins and falling leaves"
+    },
+    "winter": {
+      "file": "scenes/winter.svg",
+      "alt": "A pixel-art winter countryside: bare snowy trees, a pine, a snowman and snowfall"
+    }
+  },
+  "backdrop": {
+    "scene": "winter",
+    "glass": {
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "variants": [
+    {
+      "when": {
+        "months": [
+          3,
+          4,
+          5
+        ]
+      },
+      "backdrop": {
+        "scene": "spring",
+        "glass": {
+          "blur": 0,
+          "opacity": 0
+        }
+      }
+    },
+    {
+      "when": {
+        "months": [
+          6,
+          7,
+          8
+        ]
+      },
+      "backdrop": {
+        "scene": "summer",
+        "glass": {
+          "blur": 0,
+          "opacity": 0
+        }
+      }
+    },
+    {
+      "when": {
+        "months": [
+          9,
+          10,
+          11
+        ]
+      },
+      "backdrop": {
+        "scene": "autumn",
+        "glass": {
+          "blur": 0,
+          "opacity": 0
+        }
+      }
+    }
+  ],
+  "shader": null
+}

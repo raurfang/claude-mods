@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "id": "candy-console",
+  "author": "raurfang",
+  "name": "Candy Console",
+  "version": "1.0.0",
+  "description": "Warm graphite with candy accents that only ever mean state, and a desk still life with rising steam.",
+  "license": "CC-BY-4.0",
+  "tags": [
+    "graphite",
+    "candy",
+    "still-life"
+  ],
+  "palette": {
+    "roles": {
+      "accent": "#ff3f7f",
+      "danger": "#ff6a3d",
+      "success": "#a9dc3c",
+      "warning": "#e8d36a",
+      "pro": "#63cfe6"
+    },
+    "contrast": "more",
+    "light": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#ece8df",
+          "surface-1": "#f3f0e9",
+          "surface-2": "#f8f6f1",
+          "text-primary": "#1d1b17",
+          "text-secondary": "#36332c",
+          "text-muted": "#524e45"
+        }
+      },
+      "git": {
+        "added": "#3f7d14",
+        "removed": "#c2362a",
+        "modified": "#8a6d00",
+        "merged": "#1f7f95",
+        "closed": "#b03a3a",
+        "conflicting": "#b05400",
+        "draft": "#5d5a50"
+      }
+    },
+    "dark": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#1f1e1a",
+          "surface-1": "#23221e",
+          "surface-2": "#242320",
+          "surface-3": "#262420",
+          "text-primary": "#f3efe4",
+          "text-secondary": "#d2cdc0",
+          "text-muted": "#a8a294"
+        }
+      },
+      "git": {
+        "added": "#b5e35a",
+        "removed": "#ff7a6a",
+        "modified": "#efdc7c",
+        "merged": "#7ad8ec",
+        "closed": "#ff8f8f",
+        "conflicting": "#ffad5c",
+        "draft": "#b3ad9f"
+      }
+    }
+  },
+  "scenes": {
+    "desk": {
+      "file": "scenes/desk.svg",
+      "alt": "A painted shelf: a pink mug with steam, a potted plant, two books and a notebook, and a desk lamp"
+    }
+  },
+  "backdrop": {
+    "scene": "desk",
+    "glass": {
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "variants": [],
+  "shader": "candy-paint"
+}

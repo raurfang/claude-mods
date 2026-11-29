@@ -1,0 +1,26 @@
+// The looks mod's $.state contract.
+
+// The scene of the look on screen: what the Backdrop hook draws when the backdrop's scene key
+// equals `key`.
+export type SceneState = { key: string; source: string; alt: string; shader: string | null }
+
+// One look in the browse pane. `ref` is the bare id for a bundled look (its library copy merges
+// into its row) and `<author>/<id>` otherwise.
+export type Row = {
+  ref: string
+  name: string
+  author: string
+  tags: string[]
+  swatches: string[]
+  status: 'bundled' | 'installed' | 'local' | 'available'
+  isCurrent: boolean
+}
+
+// The browse pane: its rows, the reason the library could not be reached, and the look on try.
+export type PaneState = { rows: Row[]; offline: string | null; preview: { ref: string; deadline: number } | null }
+
+declare module 'claude-code' {
+  interface PluginState {
+    looks: { scene: Shaped<SceneState | null>; pane: Shaped<PaneState> }
+  }
+}

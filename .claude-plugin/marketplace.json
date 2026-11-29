@@ -1,0 +1,24 @@
+{
+  "name": "raurfang-mods",
+  "owner": {
+    "name": "raurfang"
+  },
+  "description": "Mods for Claude Code: themes, a mushroom mascot and a sarcastic Polish mate.",
+  "plugins": [
+    {
+      "name": "looks",
+      "source": "./plugins/looks",
+      "description": "Themes for the Claude desktop and mobile apps, switched with /look and no reload. Eight come with the mod: Pixel Almanac, a 16-bit countryside whose season follows the calendar; Night Drive, a synthwave horizon in pixel art or smooth vector; Candy Console, graphite with candy accents and a desk still life; Night Transit, midnight enamel with a transit map in the corner; Factory Floor, concrete and hazard yellow with a press and conveyor at work; Datamatics, black and white with a drifting barcode field; Breadboard, jumper-wire colours on a white or black breadboard with a clock. More install from the shared look library with /look install or /look browse."
+    },
+    {
+      "name": "spore-buddy",
+      "source": "./plugins/spore-buddy",
+      "description": "A pixel-art mushroom-person mascot above the prompt: its species follows the model (or a random pick, as an option), its motion the effort; naps while idle."
+    },
+    {
+      "name": "mordeczka",
+      "source": "./plugins/mordeczka",
+      "description": "One sarcastic Polish line from mordeczka, a mate from the block, after each turn, about your prompt, the commands and the changes, in a row above the prompt, written by Haiku."
+    }
+  ]
+}

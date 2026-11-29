@@ -1,0 +1,9 @@
+Pixel art game asset for a cozy 16-bit countryside, original art, in the exact style of the reference image: same pixel block size, same one-block dark warm brown outline, same light from the top left, same level of detail and leaf-clump shapes. This is a sprite, not an illustration.
+
+Canvas: 1536 x 1024 image pixels on a flat solid #FF00FF magenta background. Everything is drawn with square pixel blocks of exactly 16 x 16 image pixels, so the canvas is 96 x 64 blocks.
+
+Content, side view: on the left, a large spring deciduous tree about 56 blocks tall with fresh green leaf clumps dotted with small clusters of pink blossom and a short sturdy trunk; to its right a low flowering bush about 10 blocks tall. Everything stands on the bottom edge of the canvas. No ground, no grass strip, no sky, no shadows on the background, no text.
+
+Pixels: hard square blocks only. No anti-aliasing, gradients, dithering, glow, transparency or soft shadows.
+
+Colours, only these. Foliage: #2f5e33 #46803d #66a24a #8cc263. Blossom: #c8577a #ec93ad #fbd0dc. Trunk and branches: #3b2418 #5e3a24 #8a5a35 #b07b4a. Tulips: #8c2230 #d8434f #f07a80 #9c7418 #e8b830 #f8de78, stems and leaves #4f6a2a #4b8a3a.

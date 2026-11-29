@@ -1,0 +1,9 @@
+Pixel art game asset for a retro 1980s synthwave night scene, original art, using the same pixel block size as the reference image (copy only its pixel size, not its subject or colours). This is a sprite, not an illustration.
+
+Canvas: 1536 x 1024 image pixels on a flat solid #FF00FF magenta background. Everything is drawn with square pixel blocks of exactly 16 x 16 image pixels, so the canvas is 96 x 64 blocks.
+
+Content, side view: two palm trees as dark silhouettes against a sunset. On the left a tall palm about 60 blocks tall with a gently curving trunk leaning to the right and a crown of long drooping fronds; on the right a shorter palm about 40 blocks tall leaning to the left. Both stand on the bottom edge of the canvas, well apart. The silhouettes are almost flat: a very dark purple body with a slightly lighter purple on the fronds' upper edges, no outline. No ground, no sky, no sun, no shadows on the background, no text.
+
+Pixels: hard square blocks only. No anti-aliasing, gradients, dithering, glow, transparency or soft shadows.
+
+Colours, only these: #140b26 #22143d #33205a.

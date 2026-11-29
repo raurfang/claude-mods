@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "id": "night-drive",
+  "author": "raurfang",
+  "name": "Night Drive",
+  "version": "1.0.0",
+  "description": "A synthwave horizon in pixel art: a striped sun setting over a grid at night, the same road at dawn in light mode.",
+  "license": "CC-BY-4.0",
+  "tags": [
+    "synthwave",
+    "pixel",
+    "animated"
+  ],
+  "palette": {
+    "roles": {
+      "accent": "#ff4fa3",
+      "danger": "#ff5d3a",
+      "success": "#2fcf98",
+      "warning": "#ffb347",
+      "pro": "#9b6bff"
+    },
+    "contrast": "more",
+    "light": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#f0e4ef",
+          "surface-1": "#f6edf5",
+          "surface-2": "#fbf6fa",
+          "text-primary": "#1d1233",
+          "text-secondary": "#382a52",
+          "text-muted": "#54446e"
+        }
+      },
+      "git": {
+        "added": "#1f8a5f",
+        "removed": "#c4362a",
+        "modified": "#8a6400",
+        "merged": "#7a3fc0",
+        "closed": "#b03a3a",
+        "conflicting": "#b05400",
+        "draft": "#5d5577"
+      }
+    },
+    "dark": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#140d2b",
+          "surface-1": "#1a1236",
+          "surface-2": "#1c143b",
+          "surface-3": "#1e163f",
+          "text-primary": "#f6e9ff",
+          "text-secondary": "#d9c6ec",
+          "text-muted": "#ad9cc4"
+        }
+      },
+      "git": {
+        "added": "#4fe3b0",
+        "removed": "#ff7a6a",
+        "modified": "#ffc970",
+        "merged": "#c69bff",
+        "closed": "#ff8f8f",
+        "conflicting": "#ffad5c",
+        "draft": "#b3a8c9"
+      }
+    }
+  },
+  "scenes": {
+    "drive": {
+      "file": "scenes/drive.svg",
+      "alt": "A pixel-art synthwave horizon: a striped sun setting behind mountains and palms over a grid"
+    }
+  },
+  "backdrop": {
+    "scene": "drive",
+    "glass": {
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "variants": [],
+  "shader": null
+}

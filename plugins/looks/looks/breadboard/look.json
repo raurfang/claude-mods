@@ -1,0 +1,84 @@
+{
+  "format": 1,
+  "id": "breadboard",
+  "author": "raurfang",
+  "name": "Breadboard",
+  "version": "1.0.0",
+  "description": "A white or black breadboard whose role colours are jumper wires, with chips, a push button, an LED and a seven-segment clock.",
+  "license": "CC-BY-4.0",
+  "tags": [
+    "electronics",
+    "pixel",
+    "clock",
+    "animated"
+  ],
+  "palette": {
+    "roles": {
+      "accent": "#2f6fe0",
+      "danger": "#e5484d",
+      "success": "#2ea44f",
+      "warning": "#e3b008",
+      "pro": "#8b5cf6"
+    },
+    "contrast": "more",
+    "light": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#eef0f2",
+          "surface-1": "#f4f5f7",
+          "surface-2": "#fafbfc",
+          "text-primary": "#14161a",
+          "text-secondary": "#2c3036",
+          "text-muted": "#4f555e"
+        }
+      },
+      "git": {
+        "added": "#1d7a3a",
+        "removed": "#c0333a",
+        "modified": "#8a6400",
+        "merged": "#6a3fd1",
+        "closed": "#b03a3a",
+        "conflicting": "#b05400",
+        "draft": "#5c626b"
+      }
+    },
+    "dark": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#141518",
+          "surface-1": "#191a1e",
+          "surface-2": "#1c1d22",
+          "surface-3": "#202126",
+          "text-primary": "#eceef2",
+          "text-secondary": "#cdd1d8",
+          "text-muted": "#9ea4ad"
+        }
+      },
+      "git": {
+        "added": "#4fd17a",
+        "removed": "#ff7479",
+        "modified": "#f5c542",
+        "merged": "#b39bff",
+        "closed": "#ff8f8f",
+        "conflicting": "#ffa04d",
+        "draft": "#a3a9b2"
+      }
+    }
+  },
+  "scenes": {
+    "board": {
+      "file": "scenes/board.svg",
+      "alt": "A breadboard along the bottom and right edges, with jumper wires, two chips, a push button, a lit green LED and a seven-segment clock"
+    }
+  },
+  "backdrop": {
+    "scene": "board",
+    "glass": {
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "variants": [],
+  "shader": null,
+  "clock": "seven-segment"
+}

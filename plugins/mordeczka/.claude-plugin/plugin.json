@@ -1,0 +1,24 @@
+{
+  "name": "mordeczka",
+  "version": "0.4.0",
+  "description": "One sarcastic Polish line from mordeczka, a mate from the block, after each turn, about your prompt, the commands and the changes, in a row above the prompt, written by Haiku.",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "enabled": {
+      "type": "boolean",
+      "title": "Mordeczka",
+      "description": "Mordeczka comments on each turn. /mordeczka switches him off and on.",
+      "default": true
+    },
+    "model": {
+      "type": "string",
+      "title": "Mordeczka's model",
+      "description": "haiku: about $0.0004 a line. sonnet: about $0.007 a line, ruder on request.",
+      "options": [
+        "haiku",
+        "sonnet"
+      ],
+      "default": "haiku"
+    }
+  }
+}

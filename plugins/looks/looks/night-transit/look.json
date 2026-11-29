@@ -1,0 +1,83 @@
+{
+  "format": 1,
+  "id": "night-transit",
+  "author": "raurfang",
+  "name": "Night Transit",
+  "version": "1.0.1",
+  "description": "Midnight-blue enamel, white by day, whose status colours are four line inks, with a small transit map in the corner and two slow trains.",
+  "license": "CC-BY-4.0",
+  "tags": [
+    "transit",
+    "map",
+    "enamel",
+    "animated"
+  ],
+  "palette": {
+    "roles": {
+      "accent": "#3f7bf0",
+      "danger": "#e5484d",
+      "success": "#3fb35f",
+      "warning": "#e8b524",
+      "pro": "#9b7bff"
+    },
+    "contrast": "more",
+    "light": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#eef1f6",
+          "surface-1": "#f5f7fa",
+          "surface-2": "#fbfcfd",
+          "text-primary": "#0b1733",
+          "text-secondary": "#233150",
+          "text-muted": "#47546f"
+        }
+      },
+      "git": {
+        "added": "#1f7f38",
+        "removed": "#c62f35",
+        "modified": "#8a6400",
+        "merged": "#2559c4",
+        "closed": "#b03a3a",
+        "conflicting": "#b05400",
+        "draft": "#55607a"
+      }
+    },
+    "dark": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#0a1530",
+          "surface-1": "#0d1a38",
+          "surface-2": "#0f1d3d",
+          "surface-3": "#112041",
+          "text-primary": "#eef2fb",
+          "text-secondary": "#c3cce0",
+          "text-muted": "#949fbb"
+        }
+      },
+      "git": {
+        "added": "#5fd07f",
+        "removed": "#ff7b7f",
+        "modified": "#f5c542",
+        "merged": "#7aa7ff",
+        "closed": "#ff8f8f",
+        "conflicting": "#ffad5c",
+        "draft": "#a7b0c6"
+      }
+    }
+  },
+  "scenes": {
+    "map": {
+      "file": "scenes/map.svg",
+      "alt": "A transit diagram in the corner: red, blue, yellow and green lines through Merge Central, two trains moving"
+    }
+  },
+  "backdrop": {
+    "scene": "map",
+    "glass": {
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "variants": [],
+  "shader": null
+}

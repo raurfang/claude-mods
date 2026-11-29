@@ -1,0 +1,14 @@
+{
+  "name": "looks",
+  "version": "0.9.7",
+  "description": "Themes for the Claude desktop and mobile apps, switched with /look and no reload. Eight come with the mod: Pixel Almanac, a 16-bit countryside whose season follows the calendar; Night Drive, a synthwave horizon in pixel art or smooth vector; Candy Console, graphite with candy accents and a desk still life; Night Transit, midnight enamel with a transit map in the corner; Factory Floor, concrete and hazard yellow with a press and conveyor at work; Datamatics, black and white with a drifting barcode field; Breadboard, jumper-wire colours on a white or black breadboard with a clock. More install from the shared look library with /look install or /look browse",
+  "userConfig": {
+    "library": {
+      "type": "string",
+      "title": "Look library",
+      "description": "The look library /look install and /look browse fetch from. Leave empty for https://raurfang.github.io/claude-looks/; set it to test a fork or a local server.",
+      "default": ""
+    }
+  },
+  "types": "./types/index.d.ts"
+}
