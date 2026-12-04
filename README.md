@@ -1,12 +1,214 @@
+<div align="center">
+
+<img src="assets/spore-buddy/parade.svg" alt="Five pixel-art mushroom people, one per Claude model, hopping, bouncing, dozing and holding a lantern">
+
 # claude-mods
 
-Mods for Claude Code: plugins that change how Claude's own interface looks and behaves.
+**Mods for Claude Code that change Claude's own interface.**<br>
+Themes behind the conversation, a mushroom above the prompt, a sarcastic mate who reviews your prompts.
 
-- `looks`: Themes for the Claude desktop and mobile apps, switched with /look and no reload. Eight come with the mod: Pixel Almanac, a 16-bit countryside whose season follows the calendar; Night Drive, a synthwave horizon in pixel art or smooth vector; Candy Console, graphite with candy accents and a desk still life; Night Transit, midnight enamel with a transit map in the corner; Factory Floor, concrete and hazard yellow with a press and conveyor at work; Datamatics, black and white with a drifting barcode field; Breadboard, jumper-wire colours on a white or black breadboard with a clock. More install from the shared look library with /look install or /look browse.
-  Draws in the desktop and mobile apps; the terminal shows no theme.
-- `spore-buddy`: A pixel-art mushroom-person mascot above the prompt: its species follows the model (or a random pick, as an option), its motion the effort; naps while idle.
-- `mordeczka`: One sarcastic line after each turn, in Polish or English, about how you wrote your prompt or what Claude ran and changed, from mordeczka or one of eight other characters, in a row above the prompt, written by Sonnet or Haiku.
-  Speaks Polish by default; set his language option to en for English, for him and all eight other characters. Each line is one Sonnet call (or Haiku, if you pick it) made with your own Claude login.
+[Looks](#looks) ·
+[Spore Buddy](#spore-buddy) ·
+[Mordeczka](#mordeczka) ·
+[Install](#install)
+
+</div>
+
+<br>
+
+| Mod | What it does | Where it draws | Version |
+| --- | --- | --- | --- |
+| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.9.7` |
+| [**spore-buddy**](#spore-buddy) | A pixel mushroom above the prompt, one species per model, moving by effort | Terminal and desktop | `0.8.2` |
+| [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.0` |
+
+## Looks
+
+Themes for the Claude desktop and mobile apps. A look recolours the whole app (surfaces, text,
+status colours, code highlighting, git colours) and can draw an animated scene behind the
+conversation. `/look <name>` switches at once, with no reload. 8 looks come with the
+mod, and more install from the [shared look library](https://raurfang.github.io/claude-looks/).
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/looks/pixel-almanac-dark.svg">
+  <img src="assets/looks/pixel-almanac-light.svg" alt="A pixel-art winter countryside: bare snowy trees, a pine, a snowman and snowfall" width="100%">
+</picture>
+
+<p><a href="https://raurfang.github.io/claude-looks/look/raurfang/pixel-almanac/"><b>Pixel Almanac</b></a> <sub>(default)</sub> &nbsp;<code>/look pixel-almanac</code><br>
+<sub>A 16-bit countryside whose season follows the calendar: clear sky by day, stars by night.</sub></p>
+</td>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/looks/breadboard-dark.svg">
+  <img src="assets/looks/breadboard-light.svg" alt="A breadboard along the bottom and right edges, with jumper wires, two chips, a push button, a lit green LED and a seven-segment clock" width="100%">
+</picture>
+
+<p><a href="https://raurfang.github.io/claude-looks/look/raurfang/breadboard/"><b>Breadboard</b></a> &nbsp;<code>/look breadboard</code><br>
+<sub>A white or black breadboard whose role colours are jumper wires, with chips, a push button, an LED and a seven-segment clock.</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/looks/candy-console-dark.svg">
+  <img src="assets/looks/candy-console-light.svg" alt="A painted shelf: a pink mug with steam, a potted plant, two books and a notebook, and a desk lamp" width="100%">
+</picture>
+
+<p><a href="https://raurfang.github.io/claude-looks/look/raurfang/candy-console/"><b>Candy Console</b></a> &nbsp;<code>/look candy-console</code><br>
+<sub>Warm graphite with candy accents that only ever mean state, and a desk still life with rising steam.</sub></p>
+</td>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/looks/datamatics-dark.svg">
+  <img src="assets/looks/datamatics-light.svg" alt="A black and white barcode field along the bottom with a sine line through it, and a column of numbers" width="100%">
+</picture>
+
+<p><a href="https://raurfang.github.io/claude-looks/look/raurfang/datamatics/"><b>Datamatics</b></a> &nbsp;<code>/look datamatics</code><br>
+<sub>Black and white only, so the status hues are the only colour; a barcode field drifts along the bottom with a sine line through it.</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/looks/factory-floor-dark.svg">
+  <img src="assets/looks/factory-floor-light.svg" alt="A press stamping copper and iron crates onto a conveyor belt, and a lamp hanging from a ceiling pipe" width="100%">
+</picture>
+
+<p><a href="https://raurfang.github.io/claude-looks/look/raurfang/factory-floor/"><b>Factory Floor</b></a> &nbsp;<code>/look factory-floor</code><br>
+<sub>Concrete gray with hazard yellow, a press stamping crates onto a conveyor, and a lamp lit on the night shift.</sub></p>
+</td>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/looks/night-drive-dark.svg">
+  <img src="assets/looks/night-drive-light.svg" alt="A pixel-art synthwave horizon: a striped sun setting behind mountains and palms over a grid" width="100%">
+</picture>
+
+<p><a href="https://raurfang.github.io/claude-looks/look/raurfang/night-drive/"><b>Night Drive</b></a> &nbsp;<code>/look night-drive</code><br>
+<sub>A synthwave horizon in pixel art: a striped sun setting over a grid at night, the same road at dawn in light mode.</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/looks/night-drive-vector-dark.svg">
+  <img src="assets/looks/night-drive-vector-light.svg" alt="A synthwave horizon: a striped sun setting behind mountains and palms over a moving grid" width="100%">
+</picture>
+
+<p><a href="https://raurfang.github.io/claude-looks/look/raurfang/night-drive-vector/"><b>Night Drive Vector</b></a> &nbsp;<code>/look night-drive-vector</code><br>
+<sub>The Night Drive horizon in smooth vector: a gradient sun with sliding stripes and a grid gliding toward you.</sub></p>
+</td>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/looks/night-transit-dark.svg">
+  <img src="assets/looks/night-transit-light.svg" alt="A transit diagram in the corner: red, blue, yellow and green lines through Merge Central, two trains moving" width="100%">
+</picture>
+
+<p><a href="https://raurfang.github.io/claude-looks/look/raurfang/night-transit/"><b>Night Transit</b></a> &nbsp;<code>/look night-transit</code><br>
+<sub>Midnight-blue enamel, white by day, whose status colours are four line inks, with a small transit map in the corner and two slow trains.</sub></p>
+</td>
+</tr>
+</table>
+
+<sub>Each card is the look's own scene on its own palette, with a conversation sketched in its text
+and status colours. The cards are built from the look files, not taken from the app. GitHub shows
+the light or dark card to match your theme. A look's name links to its gallery page.</sub>
+
+| Command | What it does |
+| --- | --- |
+| `/look` | Lists the looks and marks the one on screen. If a look did not load, it says why. |
+| `/look night-drive` | Switches to a look. `/look someone/harbor` switches to an installed one. |
+| `/look install someone/harbor` | Downloads a look from the library, checks it, and switches to it. |
+| `/look update` | Re-installs every library look with a newer version. Add a name for just that one. |
+| `/look remove someone/harbor` | Takes a look off the list. Its files stay on disk; the reply names the folder to delete by hand. |
+| `/look browse` | Opens a pane in the desktop app: preview a look for 60 seconds, then keep it or revert. |
+
+The terminal draws no theme. Installed looks live in `~/.claude/looks/<author>/<id>/`.
+
+<details>
+<summary><b>The library is blocked where I work</b></summary>
+<br>
+
+Install by hand: download the look's zip from its gallery page, unpack it into
+`~/.claude/looks/<author>/<id>/`, and run `/look <author>/<id>`. The mod checks the folder and lists
+it as a local look, which `/look update` skips. The `library` option points the mod at another
+library, such as a fork or a local server.
+
+</details>
+
+## Spore Buddy
+
+A pixel-art mushroom person lives above the prompt. The model picks the species, as in the parade
+at the top of this page. The effort level picks how it moves:
+
+| Effort | Pose |
+| --- | --- |
+| low | drowsy: a slow sway and one "z" |
+| medium, or none yet | hop |
+| high | bounce, with spores drifting off the cap |
+| xhigh, max | lantern: glowing gills, a steady stream of spores, a lantern |
+| idle | naps (with the lantern set down after an xhigh or max turn) |
+
+The puffball also puffs a cloud of spores on every tool call. On desktop the mushroom is an
+animated SVG; in the terminal it is one line of text that steps on a clock.
+
+<p align="center">
+<img src="assets/spore-buddy/monsters.svg" alt="The four pixel monsters: a beetle, a snail, a ghost and a slime">
+</p>
+
+**Boss fight.** Code-review findings appear beside the mushroom as pixel monsters, and Claude's
+edits knock them out. `/spore-buddy fight` plays a sample fight.
+
+| Option (`/config`) | What it does |
+| --- | --- |
+| Random mushroom | A random species for each session instead of one per model. `/spore-buddy random` flips it. |
+| Monster art | On desktop, draw the monsters as vectors (sharp at any size, with a hover face) or as PNGs. |
+
+## Mordeczka
+
+After each turn, one sarcastic line appears above the prompt for a minute. Mordeczka ("mate", in
+Polish street slang) is a lad from the block. He roasts how you wrote your prompt or what Claude ran
+and changed. On a turn that changed no files he may keep quiet. Some of his lines when the model is
+unreachable:
+
+> Tests? In this economy?
+>
+> Brave. Wrong, but brave.
+>
+> Znowu refaktor? Przecież działało, człowieku.
+
+Every other line is written fresh for the turn. Each one is a single call to Sonnet (under a cent a
+line) or Haiku (about $0.0007, flatter jokes), made with your own Claude login. He swears freely in
+both languages; babcia, the clerk, the coach and the priest never do.
+
+He speaks Polish by default. Set the "Mordeczka's language" option to `en` and every character
+becomes an English one of its own. The "Mordeczka's style" option, or `/mordeczka <style>`, swaps him
+for someone else:
+
+| Style | Polish (`pl`) | English (`en`) |
+| --- | --- | --- |
+| `mordeczka` | mordeczka from the block | a lad from a British estate |
+| `wujek` | wujek Zdzichu at a wedding | Uncle Terry at a wedding |
+| `babcia` | babcia | your nan |
+| `urzedniczka` | pani z okienka | Brenda at the council desk |
+| `komentator` | komentator sportowy | the football commentator |
+| `coach` | coach z LinkedIna | the LinkedIn coach |
+| `proboszcz` | proboszcz | the vicar |
+| `narrator` | narrator przyrodniczy | the nature documentary narrator |
+| `fatalista` | fatalista | the fatalist |
+| `losowy` | a different one each turn | a different one each turn |
+
+`/mordeczka` on its own switches him off and on.
 
 ## Install
 
@@ -41,5 +243,7 @@ claude plugin update <mod>@raurfang-mods
 
 Then start a new session.
 
-This repository is a published copy. The mods are developed elsewhere, so pull requests here are
-overwritten by the next publish; open an issue instead.
+---
+
+<sub>This repository is a published copy. The mods are developed elsewhere, so pull requests here
+are overwritten by the next publish; open an issue instead.</sub>
