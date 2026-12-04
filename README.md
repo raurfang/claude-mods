@@ -5,8 +5,8 @@ Mods for Claude Code: plugins that change how Claude's own interface looks and b
 - `looks`: Themes for the Claude desktop and mobile apps, switched with /look and no reload. Eight come with the mod: Pixel Almanac, a 16-bit countryside whose season follows the calendar; Night Drive, a synthwave horizon in pixel art or smooth vector; Candy Console, graphite with candy accents and a desk still life; Night Transit, midnight enamel with a transit map in the corner; Factory Floor, concrete and hazard yellow with a press and conveyor at work; Datamatics, black and white with a drifting barcode field; Breadboard, jumper-wire colours on a white or black breadboard with a clock. More install from the shared look library with /look install or /look browse.
   Draws in the desktop and mobile apps; the terminal shows no theme.
 - `spore-buddy`: A pixel-art mushroom-person mascot above the prompt: its species follows the model (or a random pick, as an option), its motion the effort; naps while idle.
-- `mordeczka`: One sarcastic Polish line from mordeczka, a mate from the block, after each turn, about your prompt, the commands and the changes, in a row above the prompt, written by Haiku.
-  Speaks Polish. Each line is one Haiku call made with your own Claude login.
+- `mordeczka`: One sarcastic line after each turn, in Polish or English, about how you wrote your prompt or what Claude ran and changed, from mordeczka or one of eight other characters, in a row above the prompt, written by Sonnet or Haiku.
+  Speaks Polish by default; set his language option to en for English, for him and all eight other characters. Each line is one Sonnet call (or Haiku, if you pick it) made with your own Claude login.
 
 ## Install
 

@@ -18,7 +18,7 @@
     {
       "name": "mordeczka",
       "source": "./plugins/mordeczka",
-      "description": "One sarcastic Polish line from mordeczka, a mate from the block, after each turn, about your prompt, the commands and the changes, in a row above the prompt, written by Haiku."
+      "description": "One sarcastic line after each turn, in Polish or English, about how you wrote your prompt or what Claude ran and changed, from mordeczka or one of eight other characters, in a row above the prompt, written by Sonnet or Haiku."
     }
   ]
 }

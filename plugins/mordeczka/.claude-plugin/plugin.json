@@ -1,7 +1,7 @@
 {
   "name": "mordeczka",
-  "version": "0.4.0",
-  "description": "One sarcastic Polish line from mordeczka, a mate from the block, after each turn, about your prompt, the commands and the changes, in a row above the prompt, written by Haiku.",
+  "version": "0.7.0",
+  "description": "One sarcastic line after each turn, in Polish or English, about how you wrote your prompt or what Claude ran and changed, from mordeczka or one of eight other characters, in a row above the prompt, written by Sonnet or Haiku.",
   "types": "./types/index.d.ts",
   "userConfig": {
     "enabled": {
@@ -13,12 +13,29 @@
     "model": {
       "type": "string",
       "title": "Mordeczka's model",
-      "description": "haiku: about $0.0004 a line. sonnet: about $0.007 a line, ruder on request.",
+      "description": "sonnet: funnier, under a cent a line. haiku: about $0.0007 a line, flatter jokes.",
       "options": [
-        "haiku",
-        "sonnet"
+        "sonnet",
+        "haiku"
       ],
-      "default": "haiku"
+      "default": "sonnet"
+    },
+    "language": {
+      "type": "string",
+      "title": "Mordeczka's language",
+      "description": "pl: Polish. en: English, for mordeczka (a lad from a British estate) and every other style, each as an English character of its own.",
+      "options": [
+        "pl",
+        "en"
+      ],
+      "default": "pl"
+    },
+    "style": {
+      "type": "string",
+      "title": "Mordeczka's style",
+      "description": "Who comments: mordeczka, wujek (Zdzichu at a wedding), babcia, urzedniczka (the clerk at the counter), komentator (a sports commentator), coach (LinkedIn), proboszcz (a parish priest), narrator (a nature documentary), fatalista, or losowy (a different one each turn). /mordeczka <style> sets it too.",
+      "options": ["mordeczka", "wujek", "babcia", "urzedniczka", "komentator", "coach", "proboszcz", "narrator", "fatalista", "losowy"],
+      "default": "mordeczka"
     }
   }
 }

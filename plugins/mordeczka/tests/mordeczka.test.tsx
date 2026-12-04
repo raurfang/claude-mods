@@ -1,7 +1,7 @@
 import type { ModelCompleteResult, On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
-import { CANNED } from '../hooks/lines'
+import { CANNED, CANNED_EN, SYSTEM, SYSTEM_EN } from '../hooks/lines'
 
 type Engine = Parameters<TestBody>[0]
 
@@ -20,7 +20,7 @@ const BASH_PLAIN = { result: { stdout: 'ok', stderr: '' } }
 type World = {
   toasts: string[]
   shown: string[]
-  requests: { model: string; prompt: string; system?: unknown }[]
+  requests: { model: string; prompt: string; system?: unknown; thinking?: boolean; maxTokens?: number }[]
   configSets: { key: string; value: unknown }[]
   store: Map<string, unknown>
   clock: ReturnType<typeof mock.clock>
@@ -157,7 +157,7 @@ test('the request carries the excerpt, the diff and the recent lines', async ($,
   await turn($, w, [{ tool: 'Edit' }], { prompt: 'Zmień kolor przycisku' })
   await turn($, w, [{ tool: 'Edit' }], { turnId: 't2' })
   const first = w.requests[0]
-  expect(first?.model).toBe('haiku')
+  expect(first?.model).toBe('sonnet')
   expect(first?.prompt).toContain('Zmień kolor przycisku')
   expect(first?.prompt).toContain('### src/a.ts')
   expect(first?.prompt).toContain('+nowy')
@@ -195,7 +195,7 @@ test('PAS on a turn with no changes shows nothing and leaves the earlier line', 
   await turn($, w, [], { turnId: 't2', prompt: 'ok' })
   expect(w.requests.length).toBe(2)
   expect(await readBand($)).toBe('Pierwszy tekst.')
-  expect(w.store.get('recent')).toEqual(['Pierwszy tekst.'])
+  expect(w.store.get('lines')).toEqual(['Pierwszy tekst.'])
 })
 
 test('a failed call on a turn with no changes shows nothing, not a canned line', async ($, on) => {
@@ -287,26 +287,34 @@ test('api-error, empty-reply, aborted and an English reply each toast a canned l
   for (let i = 1; i < w.shown.length; i++) expect(w.shown[i]).not.toBe(w.shown[i - 1])
 })
 
-test('a model line is stored, the list stays at 20, canned lines are not stored', async ($, on) => {
-  const old = Array.from({ length: 20 }, (_, i) => `stary tekst ${i}`)
-  const w = world(on, [answered('Świeży tekst mordeczki.'), failed('empty-reply')], { recent: old })
+test('a model line is stored, the list stays at 5, canned lines are not stored', async ($, on) => {
+  const old = Array.from({ length: 5 }, (_, i) => `stary tekst ${i}`)
+  const w = world(on, [answered('Świeży tekst mordeczki.'), failed('empty-reply')], { lines: old })
   await $.session.start(START)
   await turn($, w, [{ tool: 'Edit' }])
-  const stored = w.store.get('recent') as string[]
-  expect(stored.length).toBe(20)
+  const stored = w.store.get('lines') as string[]
+  expect(stored.length).toBe(5)
   expect(stored.at(-1)).toBe('Świeży tekst mordeczki.')
   expect(stored[0]).toBe('stary tekst 1')
   await turn($, w, [{ tool: 'Edit' }], { turnId: 't2' })
-  expect(w.store.get('recent')).toEqual(stored)
+  expect(w.store.get('lines')).toEqual(stored)
 })
 
-test('junk under recent in the store counts as empty', async ($, on) => {
-  const w = world(on, [answered('Tekst po śmieciach.')], { recent: { not: 'a list' } })
+test('the lines stored under recent before 0.5.0 are not shown to the model', async ($, on) => {
+  const w = world(on, [answered('Nowy tekst.')], { recent: ['Byku, AI grzebie, jakby szukało kluczy do domofonu.'] })
+  await $.session.start(START)
+  await turn($, w, [{ tool: 'Edit' }])
+  expect(w.requests[0]?.prompt).not.toContain('<ostatnie>')
+  expect(w.store.get('lines')).toEqual(['Nowy tekst.'])
+})
+
+test('junk under lines in the store counts as empty', async ($, on) => {
+  const w = world(on, [answered('Tekst po śmieciach.')], { lines: { not: 'a list' } })
   await $.session.start(START)
   await turn($, w, [{ tool: 'Edit' }])
   expect(w.shown).toEqual(['Tekst po śmieciach.'])
   expect(w.requests[0]?.prompt).not.toContain('<ostatnie>')
-  expect(w.store.get('recent')).toEqual(['Tekst po śmieciach.'])
+  expect(w.store.get('lines')).toEqual(['Tekst po śmieciach.'])
 })
 
 test('enabled: false makes no model call and no toast', { options: { enabled: false } }, async ($, on) => {
@@ -325,7 +333,40 @@ test('/mordeczka flips the config row and answers in Polish', async ($, on) => {
   expect(off.text).toBe('Mordeczka spada, elo.')
   expect(w.configSets).toEqual([{ key: 'mordeczka@claude-mods.enabled', value: false }])
   const usage = await $.command.run({ command: 'mordeczka', args: 'cokolwiek', ...typed })
-  expect(usage.text).toBe('Użycie: /mordeczka włącza albo wyłącza mordeczkę.')
+  expect(usage.text).toContain('Użycie: /mordeczka włącza albo wyłącza mordeczkę')
+  expect(usage.text).toContain('babcia')
+  expect(usage.text).toContain('losowy')
+})
+
+test('/mordeczka <styl> sets the style option, in any case', async ($, on) => {
+  const w = world(on, [answered('x')])
+  await $.session.start(START)
+  const typed = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } } as const
+  const babcia = await $.command.run({ command: 'mordeczka', args: ' Babcia ', ...typed })
+  expect(babcia.text).toBe('Styl: babcia.')
+  const random = await $.command.run({ command: 'mordeczka', args: 'losowy', ...typed })
+  expect(random.text).toBe('Styl: losowy, co turę ktoś inny.')
+  expect(w.configSets).toEqual([
+    { key: 'mordeczka.style', value: 'babcia' },
+    { key: 'mordeczka.style', value: 'losowy' },
+  ])
+})
+
+test('style: proboszcz sends his own system prompt and cue', { options: { style: 'proboszcz' } }, async ($, on) => {
+  const w = world(on, [answered('Bracie, pięć zdrowasiek.')])
+  await $.session.start(START)
+  await turn($, w, [{ tool: 'Edit' }], { prompt: 'zrób to' })
+  expect(String(w.requests[0]?.system)).toContain('proboszczem')
+  expect(w.requests[0]?.prompt).toContain('Rola: proboszcz')
+  expect(w.shown).toEqual(['Bracie, pięć zdrowasiek.'])
+})
+
+test('with no style option he is mordeczka', async ($, on) => {
+  const w = world(on, [answered('Tekst.')])
+  await $.session.start(START)
+  await turn($, w, [{ tool: 'Edit' }])
+  expect(String(w.requests[0]?.system).startsWith('Jesteś mordeczką.')).toBe(true)
+  expect(w.requests[0]?.prompt).not.toContain('Rola:')
 })
 
 test('/mordeczka turns him back on when off', { options: { enabled: false } }, async ($, on) => {
@@ -337,11 +378,37 @@ test('/mordeczka turns him back on when off', { options: { enabled: false } }, a
   expect(w.configSets).toEqual([{ key: 'mordeczka@claude-mods.enabled', value: true }])
 })
 
+test('the default, sonnet, answers without thinking', async ($, on) => {
+  const w = world(on, [answered('Tekst.')])
+  await $.session.start(START)
+  await turn($, w, [{ tool: 'Edit' }])
+  expect(w.requests[0]?.thinking).toBe(false)
+  expect(w.requests[0]?.maxTokens).toBe(400)
+})
+
+test('model: haiku thinks first, with room for it', { options: { model: 'haiku' } }, async ($, on) => {
+  const w = world(on, [answered('Tekst.')])
+  await $.session.start(START)
+  await turn($, w, [{ tool: 'Edit' }])
+  expect(w.requests[0]?.model).toBe('haiku')
+  expect(w.requests[0]?.thinking).toBe(true)
+  expect(w.requests[0]?.maxTokens).toBe(4096)
+})
+
 test('model: sonnet is passed to the call', { options: { model: 'sonnet' } }, async ($, on) => {
   const w = world(on, [answered('Sonnet też umie przeklinać, kurde.')])
   await $.session.start(START)
   await turn($, w, [{ tool: 'Edit' }])
   expect(w.requests[0]?.model).toBe('sonnet')
+})
+
+test('a prompt over 300 characters is cut with an ellipsis, a short one is sent whole', async ($, on) => {
+  const w = world(on, [answered('Raz.'), answered('Dwa.')])
+  await $.session.start(START)
+  await turn($, w, [{ tool: 'Edit' }], { prompt: 'ą'.repeat(400) })
+  await turn($, w, [{ tool: 'Edit' }], { turnId: 't2', prompt: 'krótko' })
+  expect(w.requests[0]?.prompt).toContain(`<prośba>\n${'ą'.repeat(300)}…\n</prośba>`)
+  expect(w.requests[1]?.prompt).toContain('<prośba>\nkrótko\n</prośba>')
 })
 
 test('a prompt typed mid-turn does not replace the running turn\'s excerpt', async ($, on) => {
@@ -473,4 +540,102 @@ test('a prompt from an origin he does not know still counts as the user\'s', asy
   await call.turn.complete({ answer: 'x', durationMs: 5, isAborted: false, turnId: 'm1', reason: 'answer' })
   await settle(w)
   expect(w.requests.length).toBe(1)
+})
+
+const EN = { options: { language: 'en' } }
+const TYPED = { origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } } as const
+
+test('the default language is Polish: Polish system prompt and tags', async ($, on) => {
+  const w = world(on, [answered('Tekst.')])
+  await $.session.start(START)
+  await turn($, w, [{ tool: 'Edit' }])
+  expect(w.requests[0]?.system).toBe(SYSTEM)
+  expect(w.requests[0]?.prompt).toContain('<prośba>')
+})
+
+test('language: en sends the English prompt and shows an English line', EN, async ($, on) => {
+  const w = world(on, [answered('Mate, forty lines to move a button. HMRC would be proud.')])
+  await $.session.start(START)
+  await turn($, w, [{ tool: 'Edit' }], { prompt: 'zerknij' })
+  expect(w.requests[0]?.system).toBe(SYSTEM_EN)
+  expect(w.requests[0]?.prompt).toContain('<prompt>\nzerknij\n</prompt>')
+  expect(w.requests[0]?.prompt).toContain('<changes>')
+  expect(w.requests[0]?.prompt).not.toContain('<prośba>')
+  expect(w.shown).toEqual(['Forty lines to move a button. HMRC would be proud.'])
+})
+
+test('language: en turns a Polish reply or a failure into an English canned line', EN, async ($, on) => {
+  const w = world(on, [answered('Napisałeś zerknij i poszedłeś.'), failed('empty-reply')])
+  await $.session.start(START)
+  await turn($, w, [{ tool: 'Edit' }])
+  await turn($, w, [{ tool: 'Edit' }], { turnId: 't2' })
+  expect(w.shown.length).toBe(2)
+  for (const t of w.shown) expect(CANNED_EN).toContain(t)
+})
+
+test('language: en takes PASS on a turn with no changes and offers it', EN, async ($, on) => {
+  const w = world(on, [answered('Earlier line, bruv.'), answered('PASS')])
+  await $.session.start(START)
+  await turn($, w, [{ tool: 'Edit' }])
+  await turn($, w, [{ tool: 'Bash', command: 'ls' }], { turnId: 't2', prompt: 'thanks' })
+  expect(w.requests[1]?.prompt).toContain('answer only: PASS')
+  expect(w.shown).toEqual(['Earlier line, bruv.'])
+})
+
+test('language: en keeps its recent lines under lines_en, apart from the Polish ones', EN, async ($, on) => {
+  const w = world(on, [answered('Fresh English line.')], { lines: ['Stary polski tekst.'], 'lines_en': ['Old English line.'] })
+  await $.session.start(START)
+  await turn($, w, [{ tool: 'Edit' }])
+  expect(w.requests[0]?.prompt).toContain('Old English line.')
+  expect(w.requests[0]?.prompt).not.toContain('Stary polski tekst.')
+  expect(w.store.get('lines_en')).toEqual(['Old English line.', 'Fresh English line.'])
+  expect(w.store.get('lines')).toEqual(['Stary polski tekst.'])
+})
+
+test('an unknown language falls back to Polish', { options: { language: 'de' } }, async ($, on) => {
+  const w = world(on, [answered('Tekst.')])
+  await $.session.start(START)
+  await turn($, w, [{ tool: 'Edit' }])
+  expect(w.requests[0]?.system).toBe(SYSTEM)
+})
+
+test('/mordeczka answers in English with language: en', EN, async ($, on) => {
+  const w = world(on, [answered('x')])
+  await $.session.start(START)
+  const off = await $.command.run({ command: 'mordeczka', args: '', ...TYPED })
+  expect(off.text).toBe('Mordeczka is off, laters.')
+  expect(w.configSets).toEqual([{ key: 'mordeczka@claude-mods.enabled', value: false }])
+  const usage = await $.command.run({ command: 'mordeczka', args: 'whatever', ...TYPED })
+  expect(usage.text).toBe(
+    'Usage: /mordeczka switches mordeczka off or on; /mordeczka <style> changes the style: mordeczka, wujek, babcia, urzedniczka, komentator, coach, proboszcz, narrator, fatalista, losowy.',
+  )
+})
+
+test('/mordeczka <style> answers in English, with the English name and the same option ids', EN, async ($, on) => {
+  const w = world(on, [answered('x')])
+  await $.session.start(START)
+  expect((await $.command.run({ command: 'mordeczka', args: 'wujek', ...TYPED })).text).toBe('Style: Uncle Terry.')
+  expect((await $.command.run({ command: 'mordeczka', args: 'losowy', ...TYPED })).text).toBe('Style: losowy, someone different every turn.')
+  expect(w.configSets).toEqual([
+    { key: 'mordeczka.style', value: 'wujek' },
+    { key: 'mordeczka.style', value: 'losowy' },
+  ])
+})
+
+test('style: proboszcz with language: en sends the vicar, in English', { options: { style: 'proboszcz', language: 'en' } }, async ($, on) => {
+  const w = world(on, [answered('Dearly beloved, a force push on a Sunday.')])
+  await $.session.start(START)
+  await turn($, w, [{ tool: 'Edit' }], { prompt: 'zrób to' })
+  expect(String(w.requests[0]?.system)).toContain('parish vicar')
+  expect(w.requests[0]?.prompt).toContain('<task>\nTarget: ')
+  expect(w.requests[0]?.prompt).toContain('\nRole: the vicar from the pulpit')
+  expect(w.requests[0]?.prompt).not.toMatch(/prośba|zadanie|Rola:/)
+  expect(w.shown).toEqual(['Dearly beloved, a force push on a Sunday.'])
+})
+
+test('/mordeczka turns him back on in English', { options: { enabled: false, language: 'en' } }, async ($, on) => {
+  world(on, [answered('x')], {}, false)
+  await $.session.start(START)
+  const back = await $.command.run({ command: 'mordeczka', args: '', ...TYPED })
+  expect(back.text).toBe('Mordeczka is back, alright.')
 })
