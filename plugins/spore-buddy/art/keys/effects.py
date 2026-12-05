@@ -4,7 +4,7 @@ Nothing here is translucent. The lantern's light is a few solid glint pixels and
 two-colour pool on the ground, laid only on empty pixels, never on a character.
 """
 
-from .compose import CX, GROUND, part
+from .compose import CX, GROUND, Frame, part
 
 LEGEND = {
     'Z': '#9a8cff',  # the z's
@@ -26,6 +26,9 @@ LEGEND = {
     'T': '#6b4330',  # the stick
     'H': '#ffd65c',  # glints and pool of light
     'h': '#c9a04a',  # pool of light, outer
+    'E': '#ff5f8a',  # a heart: the cheek pink, solid
+    'e': '#ffb3c6',  # its catch light, top left
+    'R': '#c9386a',  # its shadow, bottom right, leaning plum
     'O': '#2a1a2f',
 }
 
@@ -257,6 +260,51 @@ def resting_lantern(F, bright):
     pool(F, ox + 2, 3)
     lantern_body(F, ox, oy, LEGEND['l'], LEGEND['f'] if bright else LEGEND['r'], LEGEND['r'],
                  metal=LEGEND['M'])
+
+
+# The hearts a pet gets (the Pet button): an outlined heart and a smaller one,
+# plum outline like the bodies so they read on a light and a dark page.
+HEART = part(0, 0, '''
+.OO.OO.
+OeEOEEO
+OEEEERO
+.OEERO.
+..ORO..
+...O...
+''')
+HEART_SMALL = part(0, 0, '''
+.O.O.
+OEOEO
+OEERO
+.ORO.
+..O..
+''')
+
+# (part, first frame, last frame, x, y at the first frame, sway): each heart rises
+# one pixel every 2 frames from beside the cap, sways a pixel every 3, and is gone
+# after its last frame instead of fading. They stay right of the body (x 33-47),
+# where the z's and the lantern live, below the top row and a pixel apart.
+HEARTS = (
+    (HEART, 0, 11, 33, 15, 1),
+    (HEART_SMALL, 3, 13, 42, 12, 1),
+    (HEART_SMALL, 7, 14, 35, 6, 1),
+)
+HEART_FRAMES = 16
+HEART_FPS = 12
+
+
+def hearts():
+    """The hearts on a pet, alone, played once in their own Svg over the pet:
+    frames 0-14 hold the hearts, frame 15 is empty, so the animation stops on it."""
+    out = []
+    for f in range(HEART_FRAMES):
+        F = Frame()
+        for p, first, last, x, y, sway in HEARTS:
+            if first <= f <= last:
+                t = f - first
+                F.stamp(p, LEGEND, x + sway * ((t // 3) % 2), y - t // 2)
+        out.append(F)
+    return out, HEART_FPS
 
 
 COLOURS = list(LEGEND.values())

@@ -29,6 +29,10 @@ after every build; they also run alone:
    knockedOut frame empty; the last hit frame the same as idle frame 0; the
    hovered idle frames filling exactly the plain ones' pixels. They are pinned
    like the pets, as "monster:<kind>" with one entry per sheet and "idle:hover".
+7. The hearts on a pet (keys/effects.py, ART.md "Hearts"): every pixel opaque
+   or empty and in the effects palette, nothing on row 0, no outline hole, a
+   heart in every frame but the last, and the last frame empty, since the
+   animation stops on it. They are pinned as "effects": {"hearts": [...]}.
 """
 
 import hashlib
@@ -109,7 +113,30 @@ def hashes():
         pins = {sheet: [frame_hash(F) for F in frames] for sheet, (frames, _fps) in monsters.sheets(kind).items()}
         pins['idle:hover'] = [frame_hash(F) for F in monsters.hover(kind)]
         out[f'monster:{kind}'] = pins
+    out['effects'] = {'hearts': [frame_hash(F) for F in effects.hearts()[0]]}
     return out
+
+
+def hearts_problems():
+    """Everything wrong with the hearts on a pet (check 7), one line each."""
+    frames, _fps = effects.hearts()
+    problems = []
+    try:
+        check_frames(frames, [hexrgb(c) for c in effects.COLOURS])
+    except AssertionError as e:
+        problems.append(f'hearts: {e}')
+    top = [i for i, F in enumerate(frames) if any(y == 0 for (_x, y) in F.px)]
+    if top:
+        problems.append(f'hearts: frames {top} draw on row 0, the top edge')
+    if frames[-1].px:
+        problems.append('hearts: the last frame is not empty')
+    for i, F in enumerate(frames[:-1]):
+        if not F.px:
+            problems.append(f'hearts: frame {i} is empty before the end')
+        holes, _floating = body_problems(F)
+        if holes:
+            problems.append(f'hearts frame {i}: outline hole next to {holes}')
+    return problems
 
 
 MONSTER_BODY = ('idle', 'hit', 'march')  # knockedOut has stars and a poof, not a body
@@ -182,6 +209,9 @@ def run(approve=False):
                     sys.exit(f'{name} {mood} frame {i}: outline hole next to {holes}')
                 if floating:
                     sys.exit(f'{name} {mood} frame {i}: a piece joined only through outline at {floating}')
+    problems = hearts_problems()
+    if problems:
+        sys.exit('Hearts:\n  ' + '\n  '.join(problems))
     problems = monster_problems()
     if problems:
         sys.exit('Monster art:\n  ' + '\n  '.join(problems))

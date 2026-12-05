@@ -125,6 +125,25 @@ that reads at 2x, and a glow would need translucency.
   palette and top-row checks on the hovered frames, and pins them in `approved.json`
   as `<mood>:hover`.
 
+### Hearts
+
+The Pet button sends up hearts, the same for every species and mood: one outlined
+heart (7x6) and two small ones (5x5) rise from beside the cap, right of the body
+(x 33-47), in the columns the z's and the lantern use. Each rises 1 px every 2
+frames and sways 1 px every 3, and is gone after its last frame instead of fading.
+16 frames at 12 fps; frame 15 is empty.
+
+- Pink `#ff5f8a` (the cheek colour), a catch light `#ffb3c6` top left and a shadow
+  `#c9386a` bottom right, in the shared plum outline. On the dark page the fill
+  carries the shape, as with the bodies.
+- `keys/effects.py` holds the grids and the timeline (`HEARTS`, `hearts()`);
+  `generate.py` writes `art/sheets/hearts.png` and `hooks/pet/art/sheets/hearts.generated.ts`.
+- `heartsSvg` in `hooks/pet/art/index.ts` plays the sheet once in its own Svg over
+  the pet, so the pet's loop keeps running under it, as with the tool-call puff.
+- `test_art.py` checks the palette, the top row, the outline and the empty last
+  frame, and pins the frames in `approved.json` as `effects` / `hearts`.
+- The terminal shows a pink `♥` beside the face for the same 1.3 seconds.
+
 ## Monsters
 
 The boss fight puts code-review findings next to the pet as pixel monsters, one

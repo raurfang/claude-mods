@@ -1090,6 +1090,29 @@ def render_monsters(sheets_dir):
     print('wrote', os.path.relpath(out_dir, MOD))
 
 
+def render_hearts(sheets_dir, out_dir):
+    """The hearts on a pet (keys/effects.py, ART.md "Hearts"): one sheet for every
+    species, played once in its own Svg over the pet. Writes art/sheets/hearts.png and
+    hooks/pet/art/sheets/hearts.generated.ts."""
+    from keys import effects
+
+    frames, fps = effects.hearts()
+    sheet = strip(frames)
+    sheet.save(os.path.join(sheets_dir, 'hearts.png'), optimize=True)
+    svg = svg_paths(sheet)
+    assert len(svg) < SVG_LIMIT, f'hearts: {len(svg)} chars of svg, over the Svg cap'
+    with open(os.path.join(out_dir, 'hearts.generated.ts'), 'w') as fh:
+        fh.write('\n'.join(HEADER + [
+            "import type { Sheet } from '../types'",
+            '',
+            '// The hearts on a pet, played once in their own Svg over the pet; the last',
+            '// frame is empty, so the animation stops on it.',
+            f"export const HEARTS: Sheet = {{ frames: {len(frames)}, fps: {fps}, svg: '{svg}' }}",
+            '',
+        ]))
+    print(f'hearts {len(frames):3} frames @ {fps:2} fps  {len(svg):6} chars svg')
+
+
 def main():
     sheets_dir = os.path.join(HERE, 'sheets')
     out_dir = os.path.join(MOD, 'hooks', 'pet', 'art', 'sheets')
@@ -1143,6 +1166,7 @@ def main():
         lines.append('')
         with open(os.path.join(out_dir, f'{s}.generated.ts'), 'w') as fh:
             fh.write('\n'.join(lines))
+    render_hearts(sheets_dir, out_dir)
     print('wrote', os.path.relpath(out_dir, MOD))
     render_monsters(sheets_dir)
 

@@ -40,6 +40,8 @@ declare module 'claude-code' {
       // Tool calls this session, and when the latest came (ms since the epoch).
       toolCalls: number
       toolCallAt: number
+      // When the Pet button was last pressed (ms since the epoch), while its hearts play; null otherwise.
+      petAt: number | null
       // The species drawn for this session while the randomSpecies option is on; null until picked.
       randomSpecies: Species | null
       // The boss fight: findings as monsters beside the pet (hooks/fight/rules.ts).

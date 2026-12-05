@@ -10,6 +10,7 @@ import { flyAgaric } from './fly-agaric'
 import { morel } from './morel'
 import { puffball } from './puffball'
 import { FRAME } from './sheets/frame.generated'
+import { HEARTS } from './sheets/hearts.generated'
 import type { Frame, Look, Mood, PoseArt, Sheet, SpeciesArt } from './types'
 
 export type { Frame, Look, Mood, PoseArt, Sheet, SpeciesArt } from './types'
@@ -160,6 +161,17 @@ export function puffSvg(species: Species, look: Look, call: number, loopMs: numb
   return svgOf(
     `<g id="puff-${call}" transform="translate(${dx} ${dy})">${play(toolCall.sheet, true)}</g>`,
   )
+}
+
+// How long the hearts on a pet play, in milliseconds: the sheet, once.
+export const HEARTS_MS = Math.round((HEARTS.frames / HEARTS.fps) * 1000)
+
+// The hearts on a pet, as their own SVG to lay over the pet, the same for every
+// species: they rise beside the cap, clear of the body, so they need no anchor.
+// `petAt` (when the pet came) tells two pets apart, so the next pet's source differs
+// and the hearts play again. (An id, since the desktop's scrub strips data-*.)
+export function heartsSvg(petAt: number): string {
+  return svgOf(`<g id="hearts-${Math.floor(petAt)}">${play(HEARTS, true)}</g>`)
 }
 
 export type TerminalPet = { lead: string; face: string; trail: string; color: string }

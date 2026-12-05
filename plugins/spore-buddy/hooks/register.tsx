@@ -1,6 +1,6 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
-import { mascotSvg, PET_HEIGHT, PET_WIDTH, puffSvg, SPECIES, terminalPet, TICK_MS } from './pet/art'
+import { heartsSvg, HEARTS_MS, mascotSvg, PET_HEIGHT, PET_WIDTH, puffSvg, SPECIES, terminalPet, TICK_MS } from './pet/art'
 import { effortLevel, isSpecies, poseFor, randomSpecies, speciesFor } from './pet/choose'
 import type { Species } from './pet/choose'
 import type { Look } from './pet/art'
@@ -38,6 +38,8 @@ const effort = atom({ plugin: 'spore-buddy', key: 'effort' } as const, null)
 const tick = atom({ plugin: 'spore-buddy', key: 'tick' } as const, 0)
 const toolCalls = atom({ plugin: 'spore-buddy', key: 'toolCalls' } as const, 0)
 const toolCallAt = atom({ plugin: 'spore-buddy', key: 'toolCallAt' } as const, 0)
+// When the Pet button was last pressed: hearts rise for HEARTS_MS after it.
+const petAt = atom({ plugin: 'spore-buddy', key: 'petAt' } as const, null)
 // This session's random species, kept in $.state so a reload (such as the option's own
 // change) keeps the same mushroom.
 const randomPick = atom({ plugin: 'spore-buddy', key: 'randomSpecies' } as const, null)
@@ -46,6 +48,8 @@ const RANDOM_FIELD = 'randomSpecies'
 const PETS_KEY = 'pets'
 // How long the terminal shows a tool call's puff, in milliseconds.
 const PUFF_MS = 900
+// The terminal's heart beside a petted face: the hearts' pink (art/ART.md, "Hearts").
+const HEART_COLOR = '#ff5f8a'
 
 // "mcp__<server>__scan_secrets" reads as "scan secrets": the server part is often a UUID.
 function toolLabel(tool: string): string {
@@ -152,6 +156,34 @@ async function isPuffingNow($: EngineInterface): Promise<boolean> {
 // to another session and back); either way only the puff's start point is off,
 // until the source next changes.
 let petShown: { source: string; at: number } | null = null
+
+// The hearts show for HEARTS_MS after a pet, by wall time, like the puff: a redraw
+// after that (the turn ending, the next tick) drops them and does not play them again.
+async function petHeartsAt($: EngineInterface): Promise<number | null> {
+  try {
+    const at = await read($, petAt)
+    if (at === null) {
+      return null
+    }
+    return (await $.clock.now()) - at < HEARTS_MS ? at : null
+  } catch {
+    return null
+  }
+}
+
+// Start the hearts, and clear them once they have played: the clear redraws the band,
+// so the hearts' Svg does not stay laid over the pet (and over its hover face) while
+// nothing else redraws, as between turns. A later pet keeps its own hearts.
+async function startHearts($: EngineInterface, now: number): Promise<void> {
+  await update($, petAt, () => now)
+  try {
+    $.clock.after(HEARTS_MS + 1, () => {
+      update($, petAt, at => (at === now ? null : at)).catch(() => {})
+    })
+  } catch {
+    // Without a clock the wall-time check drops them on the next redraw.
+  }
+}
 
 // Write the wall-time changes of the fight (gone monsters, an old event) when there are any.
 async function settle($: EngineInterface): Promise<void> {
@@ -460,6 +492,10 @@ export const register: Register = (on, options) => {
     const more = monsters.length - drawn.length
     const line = battleLine(current, now) ?? speech(isWorking, tool, petCount)
     const pet = () => {
+      // The hearts first, so they rise on the press rather than after the store write.
+      nowMs($)
+        .then(now => startHearts($, now))
+        .catch(() => {})
       void addPet($)
       $.ui.toast(isWorking ? 'Spore Buddy wiggles happily, still busy.' : 'Spore Buddy stirs and smiles in its sleep.')
     }
@@ -487,6 +523,15 @@ export const register: Register = (on, options) => {
           <Svg source={puff} alt="a puff of spores" width={PET_WIDTH} height={PET_HEIGHT} isInteractive />
         </Box>
       ) : null
+      // The hearts on a pet, in their own Svg over the pet like the puff, so the pet's
+      // loop keeps running under them.
+      const heartsAt = await petHeartsAt($)
+      const hearts =
+        heartsAt === null ? null : (
+          <Box position="absolute" top={0} left={0}>
+            <Svg source={heartsSvg(heartsAt)} alt="hearts" width={PET_WIDTH} height={PET_HEIGHT} isInteractive />
+          </Box>
+        )
 
       // Pet and Hide show only while the pointer is over the band, so at rest the row is
       // the sprite and its line. The keyed row is the hover scope; the controls' Box has
@@ -503,6 +548,7 @@ export const register: Register = (on, options) => {
                 isInteractive
               />
               {overlay}
+              {hearts}
             </Box>
             {drawn.length > 0 ? (
               <Box flexDirection="row" alignItems="flex-end" alignSelf="flex-end" gap={1}>
@@ -545,6 +591,7 @@ export const register: Register = (on, options) => {
     const clockTick = await read($, tick)
     const isPuffing = art.toolCall ? await isPuffingNow($) : false
     const shown = terminalPet(species, look, clockTick, isPuffing)
+    const isPetted = (await petHeartsAt($)) !== null
     const { Box, Button, Text } = $.ui.resolve(e)
 
     return (
@@ -554,6 +601,7 @@ export const register: Register = (on, options) => {
             {shown.lead}
             <Text color={shown.color}>{shown.face}</Text>
             <Text dimColor>{shown.trail}</Text>
+            {isPetted ? <Text color={HEART_COLOR}> ♥</Text> : null}
           </Text>
           {drawn.length > 0 ? <Text dimColor> vs </Text> : null}
           {drawn.map(m => {

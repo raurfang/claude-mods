@@ -19,7 +19,7 @@ Themes behind the conversation, a mushroom above the prompt, a sarcastic mate wh
 | Mod | What it does | Where it draws | Version |
 | --- | --- | --- | --- |
 | [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.9.7` |
-| [**spore-buddy**](#spore-buddy) | A pixel mushroom above the prompt, one species per model, moving by effort | Terminal and desktop | `0.8.2` |
+| [**spore-buddy**](#spore-buddy) | A pixel mushroom above the prompt, one species per model, moving by effort | Terminal and desktop | `0.9.0` |
 | [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.0` |
 
 ## Looks
@@ -159,7 +159,8 @@ at the top of this page. The effort level picks how it moves:
 | xhigh, max | lantern: glowing gills, a steady stream of spores, a lantern |
 | idle | naps (with the lantern set down after an xhigh or max turn) |
 
-The puffball also puffs a cloud of spores on every tool call. On desktop the mushroom is an
+The puffball also puffs a cloud of spores on every tool call. Press Pet on the band and pixel
+hearts rise beside the mushroom (a pink ♥ by the face in the terminal). On desktop the mushroom is an
 animated SVG; in the terminal it is one line of text that steps on a clock.
 
 <p align="center">

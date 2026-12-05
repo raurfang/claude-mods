@@ -1,7 +1,7 @@
 import type { On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
-import { mascotSvg, moodOf, PET_HEIGHT, PET_WIDTH, puffSvg, SOURCE_LIMIT, terminalPet, TICK_MS } from '../hooks/pet/art'
+import { heartsSvg, HEARTS_MS, mascotSvg, moodOf, PET_HEIGHT, PET_WIDTH, puffSvg, SOURCE_LIMIT, terminalPet, TICK_MS } from '../hooks/pet/art'
 import { effortLevel, poseFor, speciesFor } from '../hooks/pet/choose'
 
 type T = Parameters<TestBody>[0]
@@ -306,6 +306,9 @@ test('desktop pets use only markup the desktop Svg scrub keeps', () => {
       }
     }
   }
+  expect(heartsSvg(1_764_000_000_000)).not.toMatch(forbidden)
+  expect(heartsSvg(1_764_000_000_000)).toContain('<path ')
+  expect(heartsSvg(1_764_000_000_000).length).toBeLessThanOrEqual(SOURCE_LIMIT)
 })
 
 // The face reacts to the pointer from inside the SVG (art/ART.md, "Hover"): a CSS
@@ -353,4 +356,74 @@ test('napping, the lantern pose changes frame as slowly as the other poses', () 
 
   expect(changes(trails('lantern'))).toBe(changes(trails('hop')))
   expect(changes(trails('lantern'))).toBe(changes(trails('bounce')))
+})
+
+// The Pet button, pressed on a band of `surface`. The toast and the pet counter's store
+// answer nothing here: the hearts do not wait on them.
+async function pressPet($: T, surface: 'desktop' | 'terminal' = 'desktop') {
+  const ui = await $.ui.mount({ ...BAND(false), surface })
+  await ui.press({ key: 'pet' })
+  await ui.unmount()
+}
+
+function petWorld(on: On) {
+  world(on, 'claude-opus-5-5')
+  on('ui.toast', () => ({ value: undefined }))
+  on('store.get', () => ({ value: undefined }))
+  on('store.set', () => ({ value: undefined }))
+}
+
+async function desktopHearts($: T) {
+  const ui = await $.ui.mount({ ...BAND(false), surface: 'desktop' })
+  const svgs = await ui.findAll({ type: 'Svg' })
+  await ui.unmount()
+
+  return {
+    pet: svgs[0] === undefined ? null : [String(svgs[0].props.source), String(svgs[0].props.alt)],
+    hearts: svgs.filter(svg => svg.props.alt === 'hearts').map(svg => String(svg.props.source)),
+  }
+}
+
+test("a pet sends up hearts over the pet on desktop, and the pet's loop keeps running", async ($, on) => {
+  mock.clock(on)
+  petWorld(on)
+  await $.session.start(START)
+  const before = await desktopHearts($)
+  expect(before.hearts).toEqual([])
+
+  await pressPet($)
+  const after = await desktopHearts($)
+  expect(after.hearts).toHaveLength(1)
+  expect(after.hearts[0]).toMatch(/id="hearts-\d+"/)
+  expect(after.hearts[0]).toContain('repeatCount="1" fill="freeze"')
+  expect(after.pet).toEqual(before.pet)
+})
+
+test('the hearts go once they have played, and the next pet plays them again', async ($, on) => {
+  const clock = mock.clock(on)
+  petWorld(on)
+  await $.session.start(START)
+  await pressPet($)
+  const [first] = (await desktopHearts($)).hearts
+
+  await clock.advance(HEARTS_MS + 50)
+  expect((await desktopHearts($)).hearts).toEqual([])
+
+  await pressPet($)
+  const [second] = (await desktopHearts($)).hearts
+  expect(second).toBeDefined()
+  expect(second).not.toBe(first)
+})
+
+test('a pet shows a heart beside the terminal face for as long as the hearts play', async ($, on) => {
+  const clock = mock.clock(on)
+  petWorld(on)
+  await $.session.start(START)
+  expect(await terminalFace($, false)).not.toContain('♥')
+
+  await pressPet($, 'terminal')
+  expect(await terminalFace($, false)).toContain('♥')
+
+  await clock.advance(HEARTS_MS + 50)
+  expect(await terminalFace($, false)).not.toContain('♥')
 })
