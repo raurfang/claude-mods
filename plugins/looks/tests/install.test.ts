@@ -1,10 +1,13 @@
 import { expect, mock, test } from 'claude-code/testing'
 
+import { BUNDLED } from '../hooks/looks/bundled.generated'
 import { fakeFs } from './fake-fs'
 import { asLibraryLook, fakeLibrary, type IndexLike } from './fake-library'
 import { engine, fakeStore, START, TYPED } from './harness'
 
 const ROOT = '/Users/x/.claude/looks'
+// The bundled Night Drive's own version, which the fake library serves it at.
+const NIGHT_DRIVE = BUNDLED['night-drive']?.look.version ?? ''
 
 function lockOf(files: Map<string, string>): Record<string, any> {
   return JSON.parse(files.get(`${ROOT}/lock.json`) ?? '{}')
@@ -35,13 +38,13 @@ test('/look install fetches the look, checks it, records it and switches to it',
   await $.session.start(START)
   const reply = await $.command.run({ command: 'look', args: 'install raurfang/night-drive', ...TYPED })
   const entry = lockOf(fake.files)['raurfang/night-drive']
-  expect(reply.text).toBe('Installed Night Drive 1.0.0 and switched to it (was Pixel Almanac). /look pixel-almanac goes back.')
+  expect(reply.text).toBe(`Installed Night Drive ${NIGHT_DRIVE} and switched to it (was Pixel Almanac). /look pixel-almanac goes back.`)
   expect(fake.files.has(`${ROOT}/raurfang/night-drive/look.json`)).toBe(true)
   expect(fake.files.get(`${ROOT}/raurfang/night-drive/scenes/drive.svg`)).toBe(
-    library.files.get('https://raurfang.github.io/claude-looks/looks/raurfang/night-drive/1.0.0/scenes/drive.svg'),
+    library.files.get(`https://raurfang.github.io/claude-looks/looks/raurfang/night-drive/${NIGHT_DRIVE}/scenes/drive.svg`),
   )
   expect(entry.source).toBe('library')
-  expect(entry.version).toBe('1.0.0')
+  expect(entry.version).toBe(NIGHT_DRIVE)
   expect(Object.keys(entry.files).sort()).toEqual(['look.json', 'scenes/drive.svg'])
   expect(store.get('current')).toBe('raurfang/night-drive')
   expect(session.themes.at(-1)?.colors?.label).toBe('Night Drive')
@@ -58,7 +61,7 @@ test('a hash the first index gets wrong is fixed by fetching the index once more
   await $.session.start(START)
   const reply = await $.command.run({ command: 'look', args: 'install raurfang/night-drive', ...TYPED })
 
-  expect(reply.text?.startsWith('Installed Night Drive 1.0.0')).toBe(true)
+  expect(reply.text?.startsWith(`Installed Night Drive ${NIGHT_DRIVE}`)).toBe(true)
   expect(library.indexFetches()).toBe(2)
   expect(lockOf(fake.files)['raurfang/night-drive'].source).toBe('library')
 })

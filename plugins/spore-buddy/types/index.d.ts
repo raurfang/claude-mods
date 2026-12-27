@@ -44,8 +44,9 @@ declare module 'claude-code' {
       toolCallAt: number
       // When the Pet button was last pressed (ms since the epoch), while its hearts play; null otherwise.
       petAt: number | null
-      // How the pet took the latest test run and when (ms since the epoch), while it shows; null otherwise.
-      feeling: { kind: Feeling; at: number } | null
+      // How the pet took the latest test run or a gift, and when (ms since the epoch), while it
+      // shows; null otherwise. `thanks` is what it says for a gift.
+      feeling: { kind: Feeling; at: number; thanks?: string } | null
       // What the pet says before the first message (hooks/pet/start-line.ts); null for its usual line.
       startLine: string | null
       // The species drawn for this session while the randomSpecies option is on; null until picked.

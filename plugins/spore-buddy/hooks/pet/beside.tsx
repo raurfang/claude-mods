@@ -3,13 +3,16 @@
 
 import type { ClientModule, ClientSurface, RenderElement } from 'claude-code'
 import { HEARTS_ROWS } from './art/rows/hearts.generated'
-import type { RowSheet } from './art/types'
+import type { Outfit, RowSheet } from './art/types'
 import { CELL, COLUMNS, FIRST_COLUMN, leftOfBox, roomLeftOf, ROWS, TOP } from './place'
-import { isSamePicture, rectsOf } from './rows'
+import { dressed, isSamePicture, rectsOf } from './rows'
+import type { Rect } from './rows'
 
 export type BesideProps = {
   // The sheet of the species and mood; null while the pet stands in the band.
   pet: RowSheet | null
+  // What it wears over that sheet; null before the first gift.
+  outfit: Outfit | null
   // Right of the box the region is the pet's cell. Left of it the region reaches over the
   // whole pane, and the pet finds its place there.
   side: 'left' | 'right'
@@ -142,8 +145,9 @@ const Beside: ClientModule<BesideProps, { live: Live }> = (props, surface) => {
     live.told = standing
     surface.post(standing satisfies BesideMessage)
   }
-  // A new mood starts its loop from the first frame.
-  if (before.pet?.pictures !== props.pet?.pictures) {
+  // A new mood starts its loop from the first frame, and so does a new outfit: the pet cheers
+  // for it from the start.
+  if (before.pet?.pictures !== props.pet?.pictures || before.outfit?.pictures !== props.outfit?.pictures) {
     live.frame = 0
   }
   keepTime(surface, live)
@@ -163,8 +167,8 @@ const Beside: ClientModule<BesideProps, { live: Live }> = (props, surface) => {
     play(surface, live, 'puff', puff.sheet, dx, dy)
   }
 
-  const draw = (sheet: RowSheet, picture: number, dx = 0, dy = 0): RenderElement[] =>
-    rectsOf(sheet, picture).map(r => (
+  const draw = (rects: Rect[], dx = 0, dy = 0): RenderElement[] =>
+    rects.map(r => (
       <Box
         position="absolute"
         left={Number((start + (r.x + dx - FIRST_COLUMN) / CELL.width).toFixed(3))}
@@ -177,9 +181,9 @@ const Beside: ClientModule<BesideProps, { live: Live }> = (props, surface) => {
 
   return (
     <Box position="relative" width={isLeft ? surface.columns : COLUMNS} height={ROWS}>
-      {draw(pet, pictureOf(live))}
-      {live.puff ? draw(live.puff.sheet, live.puff.frame, live.puff.dx, live.puff.dy) : null}
-      {live.hearts ? draw(live.hearts.sheet, live.hearts.frame) : null}
+      {draw(dressed(pet, props.outfit, pictureOf(live)))}
+      {live.puff ? draw(rectsOf(live.puff.sheet, live.puff.frame), live.puff.dx, live.puff.dy) : null}
+      {live.hearts ? draw(rectsOf(live.hearts.sheet, live.hearts.frame)) : null}
     </Box>
   )
 }

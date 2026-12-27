@@ -10,6 +10,8 @@ NAME = 'chanterelle'
 CAP = ['#fff0a6', '#ffd45c', '#fbb436', '#e8902a', '#c46a24', '#944a25', '#653226']
 KEYS = capped.keys(a=25, h=20, rim=41)
 ZEDS_X = 63
+BOW_AT = (-.62, .3)
+CROWN_AT = (5, 0)
 
 
 def draw(key, lag, glow):
@@ -53,4 +55,5 @@ def draw(key, lag, glow):
                 if glow and w > .45:  # the flank that faces the lantern
                     px[x + tilt, y] = CAP[max(1, i - 2 - (glow == 2))]
     return px, {'face': (CX - 10 + k.tilt // 2, k.face + 1), 'top': top, 'hand': capped.hand(k),
+                'cap': (top, k.a, k.h, k.tilt), 'toes': (k.half, 56),
                 'over': capped.hands_up(k, c.GOLD_STEM) if k.up else {}}

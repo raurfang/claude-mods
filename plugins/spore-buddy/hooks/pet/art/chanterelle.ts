@@ -1,3 +1,4 @@
+import { OUTFITS } from './outfits/chanterelle.generated'
 import { ROWS } from './rows/chanterelle.generated'
 import { SHEETS } from './sheets/chanterelle.generated'
 import type { SpeciesArt } from './types'
@@ -8,5 +9,6 @@ export const chanterelle: SpeciesArt = {
   color: 'yellow',
   sheets: SHEETS,
   rows: ROWS,
+  outfits: OUTFITS,
   face: (look, isDozing) => (isDozing ? '{-.-}' : '{o.o}'),
 }

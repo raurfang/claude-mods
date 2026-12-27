@@ -11,6 +11,8 @@ Writes:
     art/sheets/<species>-<mood>.png         the hovered frames above the plain ones
     hooks/pet/art/sheets/<species>.generated.ts   the same sheets as base64 PNGs
     hooks/pet/art/rows/<species>.generated.ts     and as painted rows (art/rows.py)
+    art/sheets/<species>-outfit.png         the pet at rest in each outfit, to look at
+    hooks/pet/art/outfits/<species>.generated.ts  what it wears over its sheets, both ways
     art/sheets/puffball-tool-call.png, art/sheets/hearts.png and their TypeScript
     art/sheets/monster-<kind>-<size>-<sheet>.png   the boss fight's monsters
     hooks/fight/art/monsters.generated.ts   the same as SVG paths and as PNGs
@@ -39,8 +41,8 @@ sys.path.insert(0, HERE)
 
 import monsters  # noqa: E402
 import rows  # noqa: E402
-from pets import effects, moods, puffball  # noqa: E402
-from pets.canvas import H, W  # noqa: E402
+from pets import effects, moods, outfit, puffball  # noqa: E402
+from pets.canvas import Frame, H, W  # noqa: E402
 
 SVG_LIMIT = 131_072  # the desktop caps Svg.source at this many characters
 WRAP = 600  # room for the markup mascotSvg puts round a sheet, its step list included
@@ -115,6 +117,61 @@ def box(sheets):
     filled = [x % W for sheet in sheets for x in range(sheet.width)
               if sheet.getchannel('A').crop((x, 0, x + 1, sheet.height)).getbbox()]
     return min(filled), max(filled) - min(filled) + 1
+
+
+def worn_layer(bare, dressed):
+    """What the outfit adds to one frame: every pixel of it that shows, and every other pixel
+    that differs. Laid over the bare frame it gives the dressed one."""
+    layer = Frame()
+    layer.px = {q: v for q, v in dressed.px.items() if bare.px.get(q) != v or dressed.worn.get(q) == v}
+    assert {**bare.px, **layer.px} == dressed.px, 'an outfit took a pixel away'
+    return layer
+
+
+def outfit_ts(name, bare, dressed):
+    """One mood's outfit: its PNG sheet, laid out like the pet's own, and its painted rows.
+    A pose repeats, so the rows hold each picture once and `order` has one digit a frame."""
+    sheet = stacked(*([worn_layer(A, B) for A, B in zip(*pair)] for pair in zip(bare, dressed)))
+    pictures, order, partner = {}, '', {}
+    for A, B in zip(bare[0] + bare[1], dressed[0] + dressed[1]):
+        layer = worn_layer(A, B)
+        key = frozenset(layer.px.items())
+        # The pet beside the box redraws only when its own picture changes.
+        assert partner.setdefault(frozenset(A.px.items()), key) == key, f'{name}: one picture, two outfits'
+        order += rows.DIGITS[pictures.setdefault(key, (len(pictures), layer))[0]]
+    distinct = strip([layer for _, layer in pictures.values()])
+    text = rows.encode(distinct)
+    bad = rows.problems(distinct, text)
+    assert not bad, f'{name} as rows: {bad[:4]}'
+    return (f"{{ png: '{palette_png(sheet)}', order: '{order}', "
+            f"colours: '{text[0]}', rows: '{text[1]}', pictures: '{text[2]}' }}"), sheet
+
+
+def render_outfits(name, sheets_dir, outfits_dir):
+    """What the species wears in every mood, for each stage of petting. Returns the columns that fills."""
+    plain, hovered = moods.sheets(name), moods.sheets(name, hover=True)
+    lines = HEADER[:1] + [
+        '// What petting earns, drawn over the pet: the bow; the bow and the boots; those and the',
+        '// crown (art/ART.md, "Outfits"). As a sheet laid out like the pet\'s own, and as painted rows.',
+        '',
+        "import type { Mood, Outfit } from '../types'",
+        '',
+        'export const OUTFITS: ReadonlyArray<Record<Mood, Outfit>> = [',
+    ]
+    drawn, rest = [], [plain['hop'][0][0]]
+    for stage in range(1, outfit.STAGES + 1):
+        worn, worn_hovered = moods.sheets(name, stage=stage), moods.sheets(name, hover=True, stage=stage)
+        lines.append('  {')
+        for mood, (frames, _fps) in worn.items():
+            text, sheet = outfit_ts(f'{name} {mood}', (hovered[mood][0], plain[mood][0]), (worn_hovered[mood][0], frames))
+            lines.append(f"    '{mood}': {text},")
+            drawn.append(sheet)
+        lines.append('  },')
+        rest.append(worn['hop'][0][0])
+    strip(rest).save(os.path.join(sheets_dir, f'{name}-outfit.png'), optimize=True)
+    write(os.path.join(outfits_dir, f'{name}.generated.ts'), lines + [']', ''])
+    print(f'{name} outfits: {sum(map(len, lines)) // 1024} KB')
+    return box(drawn)
 
 
 def render_pet(name, sheets_dir, out_dir, rows_dir):
@@ -301,11 +358,13 @@ def main():
     sheets_dir = os.path.join(HERE, 'sheets')
     out_dir = os.path.join(MOD, 'hooks', 'pet', 'art', 'sheets')
     rows_dir = os.path.join(MOD, 'hooks', 'pet', 'art', 'rows')
-    for folder in (sheets_dir, out_dir, rows_dir):
+    outfits_dir = os.path.join(MOD, 'hooks', 'pet', 'art', 'outfits')
+    for folder in (sheets_dir, out_dir, rows_dir, outfits_dir):
         os.makedirs(folder, exist_ok=True)
-    # Each species and the monsters draw in a process of their own.
-    with ProcessPoolExecutor(min(len(moods.SPECIES) + 1, os.cpu_count() or 1)) as pool:
+    # Each species, its outfits and the monsters draw in a process of their own.
+    with ProcessPoolExecutor(min(2 * len(moods.SPECIES) + 1, os.cpu_count() or 1)) as pool:
         pets = [pool.submit(quietly, render_pet, name, sheets_dir, out_dir, rows_dir) for name in moods.SPECIES]
+        pets += [pool.submit(quietly, render_outfits, name, sheets_dir, outfits_dir) for name in moods.SPECIES]
         rest = pool.submit(quietly, render_monsters, sheets_dir)
         boxes = []
         for job in pets:

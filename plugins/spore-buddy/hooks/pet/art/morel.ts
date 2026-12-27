@@ -1,3 +1,4 @@
+import { OUTFITS } from './outfits/morel.generated'
 import { ROWS } from './rows/morel.generated'
 import { SHEETS } from './sheets/morel.generated'
 import type { SpeciesArt } from './types'
@@ -8,5 +9,6 @@ export const morel: SpeciesArt = {
   color: '#a0784e',
   sheets: SHEETS,
   rows: ROWS,
+  outfits: OUTFITS,
   face: (look, isDozing) => (isDozing ? '[-.-]' : '[o.o]'),
 }

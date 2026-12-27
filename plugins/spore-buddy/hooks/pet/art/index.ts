@@ -11,9 +11,9 @@ import { morel } from './morel'
 import { puffball } from './puffball'
 import { FRAME } from './sheets/frame.generated'
 import { HEARTS } from './sheets/hearts.generated'
-import type { Feeling, Frame, Look, Mood, PoseArt, Sheet, SpeciesArt } from './types'
+import type { Feeling, Frame, Look, Mood, Outfit, PoseArt, Sheet, SpeciesArt } from './types'
 
-export type { Feeling, Frame, Look, Mood, PoseArt, Sheet, SpeciesArt } from './types'
+export type { Feeling, Frame, Look, Mood, Outfit, PoseArt, RowSheet, Sheet, SpeciesArt } from './types'
 
 export const SPECIES: Record<Species, SpeciesArt> = {
   'fly-agaric': flyAgaric,
@@ -125,16 +125,19 @@ export function moodOf(look: Look): Mood {
 
 // A sheet stepping left one frame at a time behind a frame-sized viewBox. Discrete
 // steps: no in-between positions, so frames never smear. `once` plays it a single time
-// and stops on the last frame (the tool-call puff ends on an empty one).
-function play(sheet: Sheet, height: number, once = false): string {
+// and stops on the last frame (the tool-call puff ends on an empty one). `over` is a second
+// picture laid out the same, moved by the same clock.
+function play(sheet: Sheet, height: number, once = false, over?: string): string {
   const steps = Array.from({ length: sheet.frames }, (_, i) => `${-i * PET_WIDTH} 0`).join(';')
   const seconds = (sheet.frames / sheet.fps).toFixed(3)
+  const image = (png: string) =>
+    `<image width="${sheet.frames * PET_WIDTH}" height="${height}" image-rendering="pixelated" href="data:image/png;base64,${png}"/>`
   const repeat = once ? 'repeatCount="1" fill="freeze"' : 'repeatCount="indefinite"'
 
   return (
     `<g><animateTransform attributeName="transform" type="translate" ` +
     `values="${steps}" dur="${seconds}s" calcMode="discrete" ${repeat}/>` +
-    `<image width="${sheet.frames * PET_WIDTH}" height="${height}" image-rendering="pixelated" href="data:image/png;base64,${sheet.png}"/></g>`
+    `${image(sheet.png)}${over === undefined ? '' : image(over)}</g>`
   )
 }
 
@@ -152,7 +155,14 @@ function svgOf(body: string, height: number): string {
 // of it through a window and a hover moves it to the other (art/ART.md, "Hover").
 // Never draw it with isInteractive: that mode scrubs the PNG out.
 export function mascotSvg(species: Species, look: Look): string {
-  return svgOf(play(SPECIES[species].sheets[moodOf(look)], PET_HEIGHT * 2), PET_HEIGHT * 2)
+  const sheet = SPECIES[species].sheets[moodOf(look)]
+
+  return svgOf(play(sheet, PET_HEIGHT * 2, false, outfitOf(species, look)?.png), PET_HEIGHT * 2)
+}
+
+// What the pet wears over the sheet this look plays; null before the first gift.
+export function outfitOf(species: Species, look: Look): Outfit | null {
+  return SPECIES[species].outfits[(look.outfit ?? 0) - 1]?.[moodOf(look)] ?? null
 }
 
 // The tool-call puff of a species that has one, as its own SVG to lay over the pet;

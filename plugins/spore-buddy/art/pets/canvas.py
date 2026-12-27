@@ -34,7 +34,7 @@ def blush(c):
 
 class Frame:
     def __init__(self, w=W, h=H):
-        self.w, self.h, self.px, self.anchor = w, h, {}, {}
+        self.w, self.h, self.px, self.anchor, self.worn = w, h, {}, {}, {}
 
     def put(self, x, y, colour, only_empty=False):
         if 0 <= x < self.w and 0 <= y < self.h and not (only_empty and (x, y) in self.px):

@@ -12,6 +12,8 @@ PORE = {'L': '#fff6e2', 'l': '#dcc8aa', 'd': '#7a5a58', 'D': '#4a2f3f'}
 GLOW = {1: ['#fff3c4', '#ffe08a', '#f2b552'], 2: ['#fffbe0', '#ffe9a0', '#ffc653']}
 EMBER = '#ff9d3d'  # deep in the pore while it glows
 ZEDS_X = 58
+BOW_AT = (-.58, .16)
+CROWN_AT = (6, 12)  # beside the pore, which puffs
 # half width, top and bottom of the ball, face row, hands' row and lift, tilt
 KEYS = {
     'rest': (22, 20, 57, 34, 44, 0, 0), 'in': (22, 18, 57, 32, 43, 0, 0),
@@ -81,7 +83,8 @@ def draw(key, lag, glow):
         px = {(x + (tilt if y < top + 9 else 2 if y < top + 18 else 1 if y < arm - 4 else 0), y): v
               for (x, y), v in px.items()}
     return px, {'face': (CX - 10 + tilt // 2, face), 'top': top, 'pore': (CX + tilt, top + 1),
-                'hand': (CX + rx + 4, arm - 4)}
+                'hand': (CX + rx + 4, arm - 4),
+                'cap': (top, rx, bottom - top + 1, tilt), 'toes': (rx - 8, bottom)}
 
 
 PORE_AT_REST = (CX, KEYS['rest'][1] + 1)

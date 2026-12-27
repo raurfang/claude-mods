@@ -527,6 +527,156 @@
    "bfa0120097cdc118"
   ]
  },
+ "button:outfit-1": {
+  "asleep": [
+   "fe2f0ffb2e39c6e9"
+  ],
+  "asleep:hover": [
+   "ced73248e624051d"
+  ],
+  "bounce": [
+   "31c7e1b30e8b2011"
+  ],
+  "bounce:hover": [
+   "d7a26a99f641cddf"
+  ],
+  "cheer": [
+   "a8fad4204bd3f265"
+  ],
+  "cheer:hover": [
+   "bde4348864ee26d7"
+  ],
+  "drowsy": [
+   "023303ef6418220a"
+  ],
+  "drowsy:hover": [
+   "c7340b533fc50216"
+  ],
+  "hop": [
+   "73c600397613a981"
+  ],
+  "hop:hover": [
+   "0fe695689ea4c597"
+  ],
+  "lantern": [
+   "9f5f9fad3cb759d4"
+  ],
+  "lantern-nap": [
+   "f191a0fe090d3742"
+  ],
+  "lantern-nap:hover": [
+   "72388378cb5f1554"
+  ],
+  "lantern:hover": [
+   "6847db9de2b171ba"
+  ],
+  "sad": [
+   "41e1684959f5eb34"
+  ],
+  "sad:hover": [
+   "36f202b1ed1557ff"
+  ]
+ },
+ "button:outfit-2": {
+  "asleep": [
+   "814c920e0e1e9e30"
+  ],
+  "asleep:hover": [
+   "7edff5cb0588e2b5"
+  ],
+  "bounce": [
+   "d8bd9ab315d0a740"
+  ],
+  "bounce:hover": [
+   "7c2b90de4210e68c"
+  ],
+  "cheer": [
+   "582f612f5a7a3738"
+  ],
+  "cheer:hover": [
+   "3784081a12deed53"
+  ],
+  "drowsy": [
+   "fa2affd882dc8844"
+  ],
+  "drowsy:hover": [
+   "97dfc4e379ee8a13"
+  ],
+  "hop": [
+   "fc291908f4ce94ed"
+  ],
+  "hop:hover": [
+   "57e4c91af68c1ae1"
+  ],
+  "lantern": [
+   "75ffc4c12db38ea8"
+  ],
+  "lantern-nap": [
+   "443b0bc2adf4b4c3"
+  ],
+  "lantern-nap:hover": [
+   "ab2923365973cdc4"
+  ],
+  "lantern:hover": [
+   "b955e550d8d57853"
+  ],
+  "sad": [
+   "e3f04fe9172193f2"
+  ],
+  "sad:hover": [
+   "313c5bff4de54fa5"
+  ]
+ },
+ "button:outfit-3": {
+  "asleep": [
+   "23133e238d339646"
+  ],
+  "asleep:hover": [
+   "de1bb273ab9ec86a"
+  ],
+  "bounce": [
+   "dd7fe35460b4a2a2"
+  ],
+  "bounce:hover": [
+   "ab9f90de99e987b8"
+  ],
+  "cheer": [
+   "469d7b3ca95937d1"
+  ],
+  "cheer:hover": [
+   "f667236be5a8e64e"
+  ],
+  "drowsy": [
+   "626c0d14722ac3db"
+  ],
+  "drowsy:hover": [
+   "9bfb11e215b45a29"
+  ],
+  "hop": [
+   "e26a07e4c2df6182"
+  ],
+  "hop:hover": [
+   "dc672f69769f08fe"
+  ],
+  "lantern": [
+   "05af0e57125d9fa8"
+  ],
+  "lantern-nap": [
+   "89683bc2628c102a"
+  ],
+  "lantern-nap:hover": [
+   "f6a728dd9c5606d0"
+  ],
+  "lantern:hover": [
+   "3236654a977441e4"
+  ],
+  "sad": [
+   "0aad85114527da61"
+  ],
+  "sad:hover": [
+   "8c5bbc875e7e7497"
+  ]
+ },
  "chanterelle": {
   "asleep": [
    "2bf0fb2881fcbad7",
@@ -1053,6 +1203,156 @@
    "8350fb4aff64ff5a",
    "8350fb4aff64ff5a",
    "8350fb4aff64ff5a"
+  ]
+ },
+ "chanterelle:outfit-1": {
+  "asleep": [
+   "e4641ca56c59329f"
+  ],
+  "asleep:hover": [
+   "85327d64c7077690"
+  ],
+  "bounce": [
+   "3159652e9f456f5d"
+  ],
+  "bounce:hover": [
+   "ff9267bafe54ddf0"
+  ],
+  "cheer": [
+   "a827d4258565e86b"
+  ],
+  "cheer:hover": [
+   "a1ede6befbdabfbb"
+  ],
+  "drowsy": [
+   "6673cb39b7d1a7b0"
+  ],
+  "drowsy:hover": [
+   "daedbbec910f8fe8"
+  ],
+  "hop": [
+   "2c4cf3361574fd31"
+  ],
+  "hop:hover": [
+   "3c7e455214f79fe8"
+  ],
+  "lantern": [
+   "df3701059573f107"
+  ],
+  "lantern-nap": [
+   "1ab0867d4b508ba3"
+  ],
+  "lantern-nap:hover": [
+   "69ff2edd5c044a91"
+  ],
+  "lantern:hover": [
+   "dd4979c83e2469d2"
+  ],
+  "sad": [
+   "aabe874812fb5582"
+  ],
+  "sad:hover": [
+   "7e7ca2fb0160523f"
+  ]
+ },
+ "chanterelle:outfit-2": {
+  "asleep": [
+   "03af36053cdf0f08"
+  ],
+  "asleep:hover": [
+   "41d92ebc8aa53067"
+  ],
+  "bounce": [
+   "f89a1cf411e1b64e"
+  ],
+  "bounce:hover": [
+   "6a458a42e99d6aa4"
+  ],
+  "cheer": [
+   "e50900bfdcab24ca"
+  ],
+  "cheer:hover": [
+   "7b84dacd810d7efd"
+  ],
+  "drowsy": [
+   "b8369dd136e7e382"
+  ],
+  "drowsy:hover": [
+   "f252e74b1ec2bef6"
+  ],
+  "hop": [
+   "ad61090c0516c152"
+  ],
+  "hop:hover": [
+   "50cfcadc9310d030"
+  ],
+  "lantern": [
+   "15b4f6043a264c03"
+  ],
+  "lantern-nap": [
+   "a93474b500755997"
+  ],
+  "lantern-nap:hover": [
+   "f846228a6df01208"
+  ],
+  "lantern:hover": [
+   "5fe1687d668db6b0"
+  ],
+  "sad": [
+   "4d4d66cc07f0472c"
+  ],
+  "sad:hover": [
+   "c9e3d5de49ba6b43"
+  ]
+ },
+ "chanterelle:outfit-3": {
+  "asleep": [
+   "ae6912d942001915"
+  ],
+  "asleep:hover": [
+   "3d42d2184533b79c"
+  ],
+  "bounce": [
+   "5ee05cd930056b7b"
+  ],
+  "bounce:hover": [
+   "aac20b5e713b7c4a"
+  ],
+  "cheer": [
+   "e8d9ad4573a985c7"
+  ],
+  "cheer:hover": [
+   "f7603143d5f56ab6"
+  ],
+  "drowsy": [
+   "08a8362a2b45e73b"
+  ],
+  "drowsy:hover": [
+   "84c844110846d0a5"
+  ],
+  "hop": [
+   "a98c9f82afa49c59"
+  ],
+  "hop:hover": [
+   "0f92541f67380206"
+  ],
+  "lantern": [
+   "9c0ffe74ba6a38b1"
+  ],
+  "lantern-nap": [
+   "d42879e716496f20"
+  ],
+  "lantern-nap:hover": [
+   "9213df042e759238"
+  ],
+  "lantern:hover": [
+   "eaa39a1873be07e6"
+  ],
+  "sad": [
+   "488ebfaf490bf761"
+  ],
+  "sad:hover": [
+   "99a6bec52c4c358c"
   ]
  },
  "effects": {
@@ -1601,6 +1901,156 @@
    "2f68873519b42e7f",
    "2f68873519b42e7f",
    "2f68873519b42e7f"
+  ]
+ },
+ "fly-agaric:outfit-1": {
+  "asleep": [
+   "24065bc7305ac344"
+  ],
+  "asleep:hover": [
+   "f31be5bdd4f7387a"
+  ],
+  "bounce": [
+   "4bfbcd793b154604"
+  ],
+  "bounce:hover": [
+   "fc27ed1ccf3357a5"
+  ],
+  "cheer": [
+   "c06309dc04843486"
+  ],
+  "cheer:hover": [
+   "0dc62d35438eee02"
+  ],
+  "drowsy": [
+   "7c1b75993eb49761"
+  ],
+  "drowsy:hover": [
+   "b27f53e6f74d64dd"
+  ],
+  "hop": [
+   "8cb86df17eb11949"
+  ],
+  "hop:hover": [
+   "cf0462ae20d576e5"
+  ],
+  "lantern": [
+   "33641e87c09a6990"
+  ],
+  "lantern-nap": [
+   "ec50ddf9d4c27a42"
+  ],
+  "lantern-nap:hover": [
+   "05137ae0b8040061"
+  ],
+  "lantern:hover": [
+   "4a262744aae45964"
+  ],
+  "sad": [
+   "dd99dd4f4370d494"
+  ],
+  "sad:hover": [
+   "6c31d6226c1f7e5e"
+  ]
+ },
+ "fly-agaric:outfit-2": {
+  "asleep": [
+   "1e9f630d26db1ed0"
+  ],
+  "asleep:hover": [
+   "fc2e5087c06c71a2"
+  ],
+  "bounce": [
+   "1b3efd2d9f9772f9"
+  ],
+  "bounce:hover": [
+   "5fb4c71d69bd11b1"
+  ],
+  "cheer": [
+   "c0600109d7528836"
+  ],
+  "cheer:hover": [
+   "ed0ad69e76e79823"
+  ],
+  "drowsy": [
+   "ac5c3d85e47ebcc2"
+  ],
+  "drowsy:hover": [
+   "68dea14c20e29050"
+  ],
+  "hop": [
+   "2105437012c67f47"
+  ],
+  "hop:hover": [
+   "f88c95ae977ab481"
+  ],
+  "lantern": [
+   "6f9a6e0215b40700"
+  ],
+  "lantern-nap": [
+   "b9ad35ad510ea016"
+  ],
+  "lantern-nap:hover": [
+   "3ca842be969727ee"
+  ],
+  "lantern:hover": [
+   "5732376f25c7dde6"
+  ],
+  "sad": [
+   "c575f339aace1a6c"
+  ],
+  "sad:hover": [
+   "7c9f6784c499342e"
+  ]
+ },
+ "fly-agaric:outfit-3": {
+  "asleep": [
+   "d1061fe45c147163"
+  ],
+  "asleep:hover": [
+   "66f366dfe85642ab"
+  ],
+  "bounce": [
+   "3f2c05570cecd8f1"
+  ],
+  "bounce:hover": [
+   "25af73c31faad269"
+  ],
+  "cheer": [
+   "6ead1d9d83bc5bb1"
+  ],
+  "cheer:hover": [
+   "cfa42e43c37aba25"
+  ],
+  "drowsy": [
+   "f3ffead002e6d3c1"
+  ],
+  "drowsy:hover": [
+   "bb2fac374c0b0b25"
+  ],
+  "hop": [
+   "2511b6422cc78243"
+  ],
+  "hop:hover": [
+   "d124024a1f277a72"
+  ],
+  "lantern": [
+   "8042c873bc4571b2"
+  ],
+  "lantern-nap": [
+   "371cbbd33d96e3f8"
+  ],
+  "lantern-nap:hover": [
+   "39571fd28931ae47"
+  ],
+  "lantern:hover": [
+   "4333ec95d1790634"
+  ],
+  "sad": [
+   "87c98c7c6ff7c27f"
+  ],
+  "sad:hover": [
+   "515d7e0db715765c"
   ]
  },
  "monster:beetle:boss": {
@@ -2527,6 +2977,156 @@
    "5df08515e6f5b624"
   ]
  },
+ "morel:outfit-1": {
+  "asleep": [
+   "9620f3536d64a337"
+  ],
+  "asleep:hover": [
+   "35862ec0e55d8e29"
+  ],
+  "bounce": [
+   "e3ba7a021f6a5a69"
+  ],
+  "bounce:hover": [
+   "29422199a618dfed"
+  ],
+  "cheer": [
+   "855c5224337526a6"
+  ],
+  "cheer:hover": [
+   "80079c9cc7884458"
+  ],
+  "drowsy": [
+   "7937edbacd8282e6"
+  ],
+  "drowsy:hover": [
+   "cc6f069f9fb19e68"
+  ],
+  "hop": [
+   "75f14eb6d4260717"
+  ],
+  "hop:hover": [
+   "4c04902364b5561a"
+  ],
+  "lantern": [
+   "e2cbf2cb4d39de66"
+  ],
+  "lantern-nap": [
+   "84ce70aa7aeafe47"
+  ],
+  "lantern-nap:hover": [
+   "f6cc0aa89b0f8ee2"
+  ],
+  "lantern:hover": [
+   "04d307c22d6dbb5b"
+  ],
+  "sad": [
+   "992063ae2ef8cb3e"
+  ],
+  "sad:hover": [
+   "b7b8f46b5376cf56"
+  ]
+ },
+ "morel:outfit-2": {
+  "asleep": [
+   "921542385b2b2bfd"
+  ],
+  "asleep:hover": [
+   "e671037463bda278"
+  ],
+  "bounce": [
+   "49db144398502a83"
+  ],
+  "bounce:hover": [
+   "d28e3bd4b28536e1"
+  ],
+  "cheer": [
+   "05117d6a412efcc0"
+  ],
+  "cheer:hover": [
+   "86b1c771a6a1b1ed"
+  ],
+  "drowsy": [
+   "1f37aa7a484459fc"
+  ],
+  "drowsy:hover": [
+   "3dc6bf5bae9b9253"
+  ],
+  "hop": [
+   "5db9353a92a6a54e"
+  ],
+  "hop:hover": [
+   "f015793fcab7a477"
+  ],
+  "lantern": [
+   "801368143949f0ea"
+  ],
+  "lantern-nap": [
+   "bbbd754b2471ef65"
+  ],
+  "lantern-nap:hover": [
+   "a492f673b5e19266"
+  ],
+  "lantern:hover": [
+   "4d130c981f8dae6e"
+  ],
+  "sad": [
+   "0bf74fe3cc0e94f0"
+  ],
+  "sad:hover": [
+   "61645e5201205d9c"
+  ]
+ },
+ "morel:outfit-3": {
+  "asleep": [
+   "ee4ee69b3c1de0c8"
+  ],
+  "asleep:hover": [
+   "ffe31036e7ab419c"
+  ],
+  "bounce": [
+   "56e7388a3a60d4f7"
+  ],
+  "bounce:hover": [
+   "4776cfc8525a0c94"
+  ],
+  "cheer": [
+   "054dbd955857351f"
+  ],
+  "cheer:hover": [
+   "3300a14441e866ba"
+  ],
+  "drowsy": [
+   "10835bdceaebba4e"
+  ],
+  "drowsy:hover": [
+   "38308ac59b1dc5a6"
+  ],
+  "hop": [
+   "49a5afbc1e25a19d"
+  ],
+  "hop:hover": [
+   "6434b964d8c8bbd7"
+  ],
+  "lantern": [
+   "ce09fff2d7cc12ec"
+  ],
+  "lantern-nap": [
+   "303236bdcfaa0c75"
+  ],
+  "lantern-nap:hover": [
+   "15e834c587777385"
+  ],
+  "lantern:hover": [
+   "71887dbd01a213ef"
+  ],
+  "sad": [
+   "611054ce10c8905b"
+  ],
+  "sad:hover": [
+   "5c94f111a3ec2908"
+  ]
+ },
  "puffball": {
   "asleep": [
    "5a9d4ac9e6c22ba5",
@@ -3063,6 +3663,156 @@
    "5e3aba48d9ed6785",
    "dfd569385f120d3f",
    "de676bae28a48001"
+  ]
+ },
+ "puffball:outfit-1": {
+  "asleep": [
+   "10a0889ccd0a3e7f"
+  ],
+  "asleep:hover": [
+   "83036f747fb5301d"
+  ],
+  "bounce": [
+   "8ffc0d11a52bf548"
+  ],
+  "bounce:hover": [
+   "c53cfec28c2216cc"
+  ],
+  "cheer": [
+   "db54620412991852"
+  ],
+  "cheer:hover": [
+   "cfec616115a28490"
+  ],
+  "drowsy": [
+   "7bc65c17d2e73dc4"
+  ],
+  "drowsy:hover": [
+   "7f15c2b7547471c3"
+  ],
+  "hop": [
+   "d420b716ce889550"
+  ],
+  "hop:hover": [
+   "bd3f970e6749e074"
+  ],
+  "lantern": [
+   "d0b49bfced0b286f"
+  ],
+  "lantern-nap": [
+   "344bd1ae4dcc4818"
+  ],
+  "lantern-nap:hover": [
+   "3c2c32192bff0728"
+  ],
+  "lantern:hover": [
+   "a6ff8faacaf48cab"
+  ],
+  "sad": [
+   "a0cf84389d3868fc"
+  ],
+  "sad:hover": [
+   "ccaeb53514dd156b"
+  ]
+ },
+ "puffball:outfit-2": {
+  "asleep": [
+   "6827bc555fa92035"
+  ],
+  "asleep:hover": [
+   "2f89e05006634865"
+  ],
+  "bounce": [
+   "7d8774977d2f57e0"
+  ],
+  "bounce:hover": [
+   "664b2b6e5b6a45d7"
+  ],
+  "cheer": [
+   "945f6a81ab2ff38c"
+  ],
+  "cheer:hover": [
+   "79093b7658ca5c8f"
+  ],
+  "drowsy": [
+   "c28ae6ee0137cfca"
+  ],
+  "drowsy:hover": [
+   "ef926f5b2d46e120"
+  ],
+  "hop": [
+   "5ede85b20d2bd42b"
+  ],
+  "hop:hover": [
+   "949eab96a9603352"
+  ],
+  "lantern": [
+   "13c98099ecc5dfc7"
+  ],
+  "lantern-nap": [
+   "d83fa17d2154257b"
+  ],
+  "lantern-nap:hover": [
+   "0d609101b22ca83a"
+  ],
+  "lantern:hover": [
+   "7b92a2ffd39dedf1"
+  ],
+  "sad": [
+   "0705769cdb68a856"
+  ],
+  "sad:hover": [
+   "707639cf3e4a7303"
+  ]
+ },
+ "puffball:outfit-3": {
+  "asleep": [
+   "eef45539f993a1cc"
+  ],
+  "asleep:hover": [
+   "7f045bf3d1d180ae"
+  ],
+  "bounce": [
+   "aa25678843b4443a"
+  ],
+  "bounce:hover": [
+   "df936497db20812b"
+  ],
+  "cheer": [
+   "d111f14e8204b599"
+  ],
+  "cheer:hover": [
+   "b51d4b4b2c25b7a1"
+  ],
+  "drowsy": [
+   "034764feacc939fe"
+  ],
+  "drowsy:hover": [
+   "5c935e9a37599038"
+  ],
+  "hop": [
+   "77012abec9bd5ad6"
+  ],
+  "hop:hover": [
+   "832120dd08b3a8b9"
+  ],
+  "lantern": [
+   "e4b5d812c92de58f"
+  ],
+  "lantern-nap": [
+   "e1e09a367ee9cf8a"
+  ],
+  "lantern-nap:hover": [
+   "83b7b513b6f856e0"
+  ],
+  "lantern:hover": [
+   "6ca919dd464e644d"
+  ],
+  "sad": [
+   "b88d9b254d0bad82"
+  ],
+  "sad:hover": [
+   "4846690fcd7e04cc"
   ]
  }
 }

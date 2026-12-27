@@ -4,8 +4,9 @@ import type { Pose } from '../choose'
 export type { Feeling } from '../../../types'
 
 // What a drawing is asked to show. `isAwake` is false while Claude is idle: the pet naps.
-// A `feeling` after a test run comes before both, for as long as it plays.
-export type Look = { pose: Pose; isAwake: boolean; feeling?: Feeling | null }
+// A `feeling` after a test run comes before both, for as long as it plays. `outfit` counts the
+// gifts petting has earned (../outfit.ts); the desktop pet wears them.
+export type Look = { pose: Pose; isAwake: boolean; feeling?: Feeling | null; outfit?: number }
 
 // The sheet a look plays: the effort's pose while awake, the nap while idle, or the
 // nap beside a lantern turned low after an xhigh/max turn; or a feeling, played once.
@@ -19,7 +20,13 @@ export type Sheet = { frames: number; fps: number; png: string }
 // The same animation as painted rows, for the pet beside the message box, which can draw no
 // picture (art/rows.py has the format). A pet's `pictures` are the hovered frames, then the
 // plain ones.
-export type RowSheet = { frames: number; fps: number; colours: string; rows: string; pictures: string }
+export type RowSheet = Painted & { frames: number; fps: number }
+export type Painted = { colours: string; rows: string; pictures: string }
+
+// What a pet wears over one of its sheets, transparent elsewhere: as a PNG laid out like the
+// sheet, and as painted rows. Those hold each picture once; `order` has one digit (art/rows.py)
+// for each picture of the pet's own RowSheet.
+export type Outfit = Painted & { png: string; order: string }
 
 // One species' drawing. Each species is one file in this folder; ./index.ts holds the
 // species x pose matrix, so new art replaces a file without touching how the model
@@ -31,6 +38,8 @@ export type SpeciesArt = {
   sheets: Record<Mood, Sheet>
   // The same as painted rows, for the pet beside the message box.
   rows: Record<Mood, RowSheet>
+  // Desktop: what it wears with one gift, with two and with all three.
+  outfits: ReadonlyArray<Record<Mood, Outfit>>
   // The terminal's one-line pet, such as "(o.o)"; `isDozing` shuts the eyes.
   face: (look: Look, isDozing: boolean) => string
   // The terminal colour of `face` (an Ink colour name or #hex).

@@ -18,8 +18,8 @@ Themes behind the conversation, a mushroom by the message box, a sarcastic mate 
 
 | Mod | What it does | Where it draws | Version |
 | --- | --- | --- | --- |
-| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.23.1` |
-| [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.16.1` |
+| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.24.0` |
+| [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.17.0` |
 | [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.0` |
 
 ## Looks
@@ -184,6 +184,9 @@ at the top of this page. The effort level picks how it moves:
 The puffball also puffs a cloud of spores on every tool call. Press Pet on the band and pixel
 hearts rise beside the mushroom (a pink ♥ by the face in the terminal). Beside the message box a click
 on it does the same, and pointing at it opens a speech bubble that says what Claude is doing. In the terminal the mushroom is one line of text that steps on a clock.
+
+Pets are counted across sessions, and they earn the mushroom an outfit on the desktop: a bow at 10,
+rubber boots at 50 and a crown at 100. It wears all it has earned.
 
 When Claude runs your tests, the mushroom reacts to the result: it cheers under confetti when they pass
 and slumps under a small rain cloud when some fail. Beside the message box its bubble says so by itself. `/spore-buddy cheer` and `/spore-buddy sad` show both.

@@ -11,14 +11,16 @@ The pets (art/pets/):
 4. The pet's box stays put: in no frame does a body stand lower than its feet row.
 5. The hearts and the tool-call puff end on an empty frame; the two moods played once
    (cheer, sad) start and end on the pet at rest.
+6. Each outfit petting earns (outfit.py): its colours declared, nothing at the frame's edge,
+   and no pixel of a mouth hidden under it.
 The monsters (monsters.py), each kind at each size:
-6. The same for their colours, the frame's edge and their bodies (a beetle's legs may
+7. The same for their colours, the frame's edge and their bodies (a beetle's legs may
    enclose a hole); the last knockedOut frame empty; the last hit frame the same as
    idle frame 0; the hovered idle frames filling exactly the plain ones' pixels, since
    the vector hover layer can repaint a pixel but never empty one.
 All of it:
-7. Every frame is the one that was approved: art/approved.json holds a hash per
-   frame. To accept a deliberate change, look at the new frames first, then rerun with
+8. Every frame is the one that was approved: art/approved.json holds a hash per
+   frame, and one per mood of each outfit. To accept a deliberate change, look at the new frames first, then rerun with
    --approve (generate.py --approve does the same) and commit approved.json with it.
 """
 
@@ -26,12 +28,13 @@ import hashlib
 import json
 import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import monsters  # noqa: E402
-from pets import canvas, effects, moods, puffball  # noqa: E402
+from pets import canvas, effects, moods, outfit, puffball  # noqa: E402
 
 APPROVED = os.path.join(HERE, 'approved.json')
 
@@ -131,6 +134,39 @@ def pet_problems(name):
     return problems
 
 
+MOUTH = {canvas.rgb(canvas.FACE['m']), canvas.rgb(canvas.FACE['n'])}
+
+
+def outfit_sheets(name, stage):
+    return {mood + (':hover' if hover else ''): frames for hover in (False, True)
+            for mood, (frames, _fps) in moods.sheets(name, hover, stage).items()}
+
+
+def outfit_check(name):
+    """One species in every outfit: what is wrong, and a hash per mood."""
+    problems, pins = [], {}
+    pal = palette(moods.SPECIES[name]) | colours_in(vars(outfit))
+    bare = outfit_sheets(name, 0)
+    for stage in range(1, outfit.STAGES + 1):
+        pins[f'{name}:outfit-{stage}'] = {}
+        for mood, frames in outfit_sheets(name, stage).items():
+            what = f'{name} {mood}, outfit {stage}'
+            try:
+                check_frames(frames, pal)
+            except AssertionError as e:
+                problems.append(f'{what}: {e}')
+            # `worn` still has what the frame's edge cut off.
+            if any(y < 1 or not 0 < x < F.w - 1 for F in frames for x, y in F.worn):
+                problems.append(f'{what}: touches the frame edge')
+            hidden = [i for i, (A, B) in enumerate(zip(bare[mood], frames))
+                      if any(v in MOUTH and B.px[q] != v for q, v in A.px.items())]
+            if hidden:
+                problems.append(f'{what}: hides the mouth in frames {hidden}')
+            joined = ''.join(map(frame_hash, frames)).encode()
+            pins[f'{name}:outfit-{stage}'][mood] = [hashlib.sha256(joined).hexdigest()[:16]]
+    return problems, pins
+
+
 def once_problems():
     problems = []
     for what, frames in (('hearts', effects.hearts()[0]), ('tool-call puff', puffball.tool_call()[0])):
@@ -162,7 +198,7 @@ def hashes():
 
 
 def monster_problems():
-    """Everything wrong with the monster sheets, one line each (check 6)."""
+    """Everything wrong with the monster sheets, one line each (check 7)."""
     pal = set().union(*(colours_in(v) for m in (canvas, effects, monsters) for v in vars(m).values()))
     problems = []
     for kind in monsters.KINDS:
@@ -196,13 +232,18 @@ def monster_problems():
 
 
 def run(approve=False):
+    with ProcessPoolExecutor(min(len(moods.SPECIES), os.cpu_count() or 1)) as pool:
+        outfits = list(pool.map(outfit_check, moods.SPECIES))
     problems = [p for name in moods.SPECIES for p in pet_problems(name)] + once_problems()
+    problems += [p for bad, _pins in outfits for p in bad]
     if problems:
         sys.exit('Pets:\n  ' + '\n  '.join(problems))
     problems = monster_problems()
     if problems:
         sys.exit('Monster art:\n  ' + '\n  '.join(problems))
     now = hashes()
+    for _bad, pins in outfits:
+        now.update(pins)
     if approve or not os.path.exists(APPROVED):
         with open(APPROVED, 'w') as fh:
             json.dump(now, fh, indent=1, sort_keys=True)
@@ -227,9 +268,11 @@ def run(approve=False):
     if changed:
         sys.exit('Approved frames changed (look at them, then rerun with --approve):\n  '
                  + '\n  '.join(changed))
-    pets = sum(len(v) for name, m in now.items() if not name.startswith('monster:') for v in m.values())
+    pets = sum(len(v) for name, m in now.items() if not name.startswith('monster:') and ':outfit-' not in name
+               for v in m.values())
     mons = sum(len(v) for name, m in now.items() if name.startswith('monster:') for v in m.values())
     print(f'monsters: {len(monsters.KINDS)} kinds, {mons} frames, palette and shape ok')
+    print(f'outfits: {outfit.STAGES} for each of {len(moods.SPECIES)} species, colours, edges and mouths ok')
     print('pets:', pets, 'frames, palette and shape ok; every frame matches art/approved.json')
 
 

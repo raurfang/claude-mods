@@ -1,6 +1,6 @@
 {
   "name": "spore-buddy",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "description": "A pixel-art mushroom-person mascot beside the message box or above it: its species follows the model (or a random pick, as an option), its motion the effort; naps while idle, cheers when the tests pass and is sad when they fail. Code-review findings stand beside it as pixel monsters that Claude's edits knock out (a boss fight)",
   "types": "./types/index.d.ts",
   "userConfig": {

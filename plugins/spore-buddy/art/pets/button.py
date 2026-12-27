@@ -11,6 +11,8 @@ GILL = ['#dcb3a8', '#c2958c', '#96716f', '#6d5056']
 GLOW = {1: ['#fff0c0', '#ffd488', '#ee9f5c', '#b06c50'], 2: ['#fffbe0', '#ffe6a0', '#ffbf60', '#cc8450']}
 KEYS = capped.keys(a=21, h=18)
 ZEDS_X = 58
+BOW_AT = (-.56, .3)
+CROWN_AT = (4, 0)
 FIBRES = [(-.74, .22), (-.42, .34), (-.05, .2), (.26, .38), (.6, .27)]  # (u, how far up)
 
 
@@ -26,4 +28,5 @@ def draw(key, lag, glow):
         fleck = v < -.3 and c._hash(round(u * 11), round(v * 9)) > .93 and u > -.2
         px[x, y] = CAP[min(6, i + 1)] if fibre or fleck else CAP[i]
     return px, {'face': (CX - 10 + k.tilt // 2, k.face), 'top': k.rim - k.h + 1 + lag, 'hand': capped.hand(k),
+                'cap': (k.rim - k.h + 1 + lag, k.a, k.h, k.tilt // 2), 'toes': (k.half, 56),
                 'over': capped.hands_up(k, c.WHITE_STEM) if k.up else {}}

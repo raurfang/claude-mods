@@ -1,10 +1,11 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
-import { FEELING_MS, heartsSvg, HEARTS_MS, mascotSvg, moodOf, PET_HEIGHT, PET_WIDTH, PET_WINDOW, puffSvg, SPECIES, terminalPet, TICK_MS } from './pet/art'
+import { FEELING_MS, heartsSvg, HEARTS_MS, mascotSvg, moodOf, outfitOf, PET_HEIGHT, PET_WIDTH, PET_WINDOW, puffSvg, SPECIES, terminalPet, TICK_MS } from './pet/art'
 import { effortLevel, isSpecies, poseFor, randomSpecies, speciesFor } from './pet/choose'
 import type { Species } from './pet/choose'
 import type { Feeling, Look } from './pet/art'
 import { FOLDER_SCRIPT, folderLine, WAITING_SCRIPT, waitingLine } from './pet/start-line'
+import { giftAt, stageFor } from './pet/outfit'
 import { feelingAfter } from './pet/test-run'
 import type { BesideMessage, BesideProps } from './pet/beside'
 import { bubble } from './pet/bubble'
@@ -45,7 +46,7 @@ const toolCalls = atom({ plugin: 'spore-buddy', key: 'toolCalls' } as const, 0)
 const toolCallAt = atom({ plugin: 'spore-buddy', key: 'toolCallAt' } as const, 0)
 // When the Pet button was last pressed: hearts rise for HEARTS_MS after it.
 const petAt = atom({ plugin: 'spore-buddy', key: 'petAt' } as const, null)
-// How the pet took the latest test run, for as long as its sheet plays.
+// How the pet took the latest test run or a gift, for as long as its sheet plays.
 const feeling = atom({ plugin: 'spore-buddy', key: 'feeling' } as const, null)
 // What the pet says before the first message; null for its usual line.
 const startLine = atom({ plugin: 'spore-buddy', key: 'startLine' } as const, null)
@@ -99,9 +100,10 @@ function storedPets(value: unknown): number {
 // $.store is the pet counter, shared by every session; $.state only mirrors it for drawing.
 // A pet adds one to the larger of the two, so a session never writes a count lower than
 // another session stored. Presses queue, so two quick ones each read the other's write.
+// Some pets bring a gift: the pet puts it on, cheers and says thank you.
 let petQueue: Promise<void> = Promise.resolve()
 
-function addPet($: EngineInterface): Promise<void> {
+function addPet($: EngineInterface, isWorking: boolean): Promise<void> {
   petQueue = petQueue.then(async () => {
     const current = await read($, pets)
     let total = current + 1
@@ -112,6 +114,11 @@ function addPet($: EngineInterface): Promise<void> {
       // Without a store the pet still counts for this session.
     }
     await update($, pets, n => Math.max(n, total))
+    const gift = giftAt(total)
+    $.ui.toast(gift ? `${total} pets: Spore Buddy earned ${gift.name}.` : petToast(isWorking))
+    if (gift) {
+      await feel($, 'cheer', gift.thanks)
+    }
   }).catch(() => {})
 
   return petQueue
@@ -223,13 +230,14 @@ async function feelingNow($: EngineInterface): Promise<Feeling | null> {
 }
 
 // Show a feeling once, then clear it, which redraws the pet. The same feeling again while
-// it plays changes nothing: its loop would not start over, and would be cut off midway.
-async function feel($: EngineInterface, kind: Feeling): Promise<void> {
-  if ((await feelingNow($)) === kind) {
+// it plays changes nothing: its loop would not start over, and would be cut off midway. A
+// gift always starts it: the new outfit is a new picture, and that begins from its start.
+async function feel($: EngineInterface, kind: Feeling, thanks?: string): Promise<void> {
+  if (thanks === undefined && (await feelingNow($)) === kind) {
     return
   }
   const at = await $.clock.now()
-  await update($, feeling, () => ({ kind, at }))
+  await update($, feeling, () => (thanks === undefined ? { kind, at } : { kind, at, thanks }))
   $.clock.after(FEELING_MS[kind] + 1, () => {
     update($, feeling, f => (f?.at === at && f.kind === kind ? null : f)).catch(() => {})
   })
@@ -389,14 +397,19 @@ async function isFighting($: EngineInterface): Promise<boolean> {
 }
 
 async function lookOf($: EngineInterface, isWorking: boolean): Promise<Look> {
-  return { pose: poseFor(await read($, effort)), isAwake: isWorking, feeling: await feelingNow($) }
+  return {
+    pose: poseFor(await read($, effort)),
+    isAwake: isWorking,
+    feeling: await feelingNow($),
+    outfit: stageFor(await read($, pets)),
+  }
 }
 
 // What the pet says outside a fight.
 async function lineOf($: EngineInterface, isWorking: boolean): Promise<string> {
   const felt = await feelingNow($)
   if (felt) {
-    return FEELING_LINES[felt]
+    return (await read($, feeling))?.thanks ?? FEELING_LINES[felt]
   }
   const atStart = isWorking ? null : await read($, startLine)
 
@@ -678,7 +691,8 @@ export const register: Register = (on, options) => {
     const { isWorking } = e.props
     const fits = e.props.maxColumns >= COLUMNS
     const isShown = (side === 'left' || fits) && !(await isFighting($))
-    const { rows, toolCall } = SPECIES[await speciesNow($, isRandom)]
+    const species = await speciesNow($, isRandom)
+    const { rows, toolCall } = SPECIES[species]
     const look = await lookOf($, isWorking)
     const mood = moodOf(look)
     const puff = toolCall ? { calls: await read($, toolCalls), sheet: toolCall.rows, pores: toolCall.pores[mood] } : null
@@ -689,7 +703,14 @@ export const register: Register = (on, options) => {
     const isSpeaking = isShown && ((await read($, isHovered)) || Boolean(look.feeling))
     const speechBubble =
       isSpeaking && place !== null ? bubble({ Box, Text }, await lineOf($, isWorking), { side, ...place }) : null
-    const props = { pet: isShown ? rows[mood] : null, side, hasRoom: fits, isWorking, puff } satisfies BesideProps
+    const props = {
+      pet: isShown ? rows[mood] : null,
+      outfit: isShown ? outfitOf(species, look) : null,
+      side,
+      hasRoom: fits,
+      isWorking,
+      puff,
+    } satisfies BesideProps
     if (side === 'left') {
       // From a cell with no width, at the box's right edge, the region floats left over the
       // whole pane.
@@ -720,8 +741,7 @@ export const register: Register = (on, options) => {
   on('ui.message', async ($, e) => {
     const said = e.data as BesideMessage
     if (said.petted) {
-      void addPet($)
-      $.ui.toast(petToast(said.petted.isWorking))
+      void addPet($, said.petted.isWorking)
     }
     // Every write redraws, so only what changed is written.
     if ((await read($, hasRoom)) !== said.hasRoom) {
@@ -775,8 +795,7 @@ export const register: Register = (on, options) => {
       nowMs($)
         .then(now => startHearts($, now))
         .catch(() => {})
-      void addPet($)
-      $.ui.toast(petToast(isWorking))
+      void addPet($, isWorking)
     }
     const hide = () => update($, isHidden, () => true)
 

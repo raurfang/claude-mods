@@ -85,7 +85,7 @@ test('/look on a hand-copied folder checks it, records it as local and switches'
   expect(text.startsWith('Switched to Harbor (was Pixel Almanac).')).toBe(true)
   expect(text.endsWith('Added as a local look; /look install someone/harbor gets updates from the library.')).toBe(true)
   expect(lock['someone/harbor'].source).toBe('local')
-  expect(lock['someone/harbor'].version).toBe('1.0.0')
+  expect(lock['someone/harbor'].version).toBe(BUNDLED['night-drive']?.look.version)
   expect(lock['someone/harbor'].files).toEqual({
     'look.json': await sha256(fake.files.get(`${ROOT}/someone/harbor/look.json`) ?? ''),
     'scenes/drive.svg': await sha256(fake.files.get(`${ROOT}/someone/harbor/scenes/drive.svg`) ?? ''),

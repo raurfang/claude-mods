@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from . import button, canvas as c, chanterelle, effects as fx, fly_agaric, morel, puffball
+from . import button, canvas as c, chanterelle, effects as fx, fly_agaric, morel, outfit, puffball
 from .canvas import Frame
 
 SPECIES = {m.NAME: m for m in (fly_agaric, chanterelle, puffball, morel, button)}
@@ -27,13 +27,18 @@ def outlined_body(name, key, lag, glow, lean):
 
 def frame(sp, key='rest', dy=0, lag=0, eyes='open', mouth='smile', look=0, lean=0, glow=0, nod=0):
     """One frame: the body in pose `key`, `dy` pixels off the ground (negative up), the
-    cap `lag` pixels behind, the face on it, the ground shadow."""
+    cap `lag` pixels behind, the face on it, the ground shadow.
+    `F.worn` is what the pet wears, as drawn."""
     body, a = outlined_body(sp.NAME, key, lag, glow, lean)
     px, shift, F = dict(body), c.sway(lean), Frame()
     fx_, fy = a['face'][0] + look + shift(a['face'][1] + 3), a['face'][1] + nod
+    boots, headwear = outfit.on_toes(a['toes'], lean), outfit.on_cap(sp, a['cap'], lean)
+    px.update(boots)  # before the face: a mouth low in a squash lies over them
     c.face(px, fx_, fy, eyes, mouth)
-    for (x, y), v in px.items():
+    px.update({q: v for q, v in boots.items() if px[q] == c.blush(v)})  # the cheeks tint skin only
+    for (x, y), v in {**px, **headwear}.items():
         F.put(x, y + dy, v)
+    F.worn = {(x, y + dy): v for (x, y), v in {**boots, **headwear}.items()}
     for (x, y), v in a.get('over', {}).items():
         F.put(x, y + dy, v)
     c.shadow(F, -dy)
@@ -168,8 +173,14 @@ def sad(sp):
     return out, 8
 
 
-def sheets(name, hover=False):
-    """Every mood of a species: {mood: (frames, fps)}; `hover` draws the hovered face."""
+def sheets(name, hover=False, stage=0):
+    """Every mood of a species: {mood: (frames, fps)}; `hover` draws the hovered face, `stage`
+    what petting has earned (outfit.py)."""
+    with outfit.wearing(stage):
+        return _sheets(name, hover)
+
+
+def _sheets(name, hover):
     sp = SPECIES[name]
     make = {'asleep': asleep, 'drowsy': drowsy, 'hop': hop, 'bounce': bounce, 'lantern': lantern,
             'lantern-nap': lambda s: asleep(s, lantern=True), 'cheer': cheer, 'sad': sad}

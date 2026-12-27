@@ -14,6 +14,8 @@ KEYS['tall'].h, KEYS['land'].h, KEYS['land'].a = 31, 26, 21
 KEYS['land'].face, KEYS['squash'].face = 48, 47
 KEYS['slump'].face, KEYS['slump-in'].face = 46, 45
 ZEDS_X = 56
+BOW_AT = (-.6, .34)
+CROWN_AT = (8, 0)  # worn low: nothing is free over the cap in the highest hop
 
 
 def cells(u, v):
@@ -59,4 +61,5 @@ def draw(key, lag, glow):
                     colour = AMBER[glow][2 if dy < -.12 else 1 if dy < .12 else 0]
             px[x + tilt, y] = colour
     return px, {'face': (CX - 10 + k.tilt // 2, k.face), 'top': top, 'hand': capped.hand(k),
+                'cap': (top, k.a, k.h, k.tilt), 'toes': (k.half, 56),
                 'over': capped.hands_up(k, c.STEM) if k.up else {}}

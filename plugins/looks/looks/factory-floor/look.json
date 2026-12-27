@@ -3,7 +3,7 @@
   "id": "factory-floor",
   "author": "raurfang",
   "name": "Factory Floor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Concrete gray with hazard yellow, a press stamping crates onto a conveyor, and a lamp lit on the night shift.",
   "license": "CC-BY-4.0",
   "tags": [
@@ -21,6 +21,10 @@
       "pro": "#8f7cff"
     },
     "contrast": "more",
+    "codeTheme": {
+      "light": "github-light-high-contrast",
+      "dark": "github-dark-dimmed"
+    },
     "light": {
       "gray": {
         "anchors": {

@@ -60,3 +60,27 @@ for (const [id, { scenes }] of Object.entries(BUNDLED)) {
     }
   })
 }
+
+// The code themes of Claude.app 20.3155.1, by mode. The app drops a name it does not offer, or one
+// given for the other mode, and says nothing, so a typo would only show as an unchanged code block.
+const CODE_THEMES = {
+  light: [
+    'claude-light', 'github-light', 'github-light-high-contrast', 'pierre-light', 'vscode-light', 'one-light',
+    'catppuccin-latte', 'solarized-light', 'vitesse-light', 'min-light', 'rose-pine-dawn', 'slack-ochin',
+  ],
+  dark: [
+    'claude-dark', 'github-dark', 'github-dark-dimmed', 'github-dark-high-contrast', 'pierre-dark', 'vscode-dark',
+    'one-dark-pro', 'dracula', 'dracula-soft', 'catppuccin-mocha', 'nord', 'solarized-dark', 'vitesse-dark',
+    'min-dark', 'monokai', 'tokyo-night', 'night-owl', 'rose-pine', 'ayu-dark', 'slack-dark',
+  ],
+}
+
+for (const id of Object.keys(BUNDLED)) {
+  test(`bundled ${id} pairs a code theme the app offers with each mode`, async () => {
+    const result = loadBundled(id, new Date(2026, 10, 22))
+    const codeTheme = result.ok ? result.look.theme.colors?.codeTheme : undefined
+
+    expect(CODE_THEMES.light.includes(codeTheme?.light ?? '')).toBe(true)
+    expect(CODE_THEMES.dark.includes(codeTheme?.dark ?? '')).toBe(true)
+  })
+}

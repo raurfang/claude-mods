@@ -1,3 +1,4 @@
+import { OUTFITS } from './outfits/fly-agaric.generated'
 import { ROWS } from './rows/fly-agaric.generated'
 import { SHEETS } from './sheets/fly-agaric.generated'
 import type { SpeciesArt } from './types'
@@ -8,5 +9,6 @@ export const flyAgaric: SpeciesArt = {
   color: 'red',
   sheets: SHEETS,
   rows: ROWS,
+  outfits: OUTFITS,
   face: (look, isDozing) => (isDozing ? '(-.-)' : '(o.o)'),
 }

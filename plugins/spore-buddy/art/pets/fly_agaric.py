@@ -12,6 +12,8 @@ GILL = ['#f7e4c6', '#e2c69e', '#b99475', '#8a6758']
 GLOW = {1: ['#fff3c4', '#ffdc84', '#f0a94e', '#b87440'], 2: ['#fffbe0', '#ffe9a0', '#ffc653', '#d08a40']}
 KEYS = capped.keys(a=25, h=22)
 ZEDS_X = 60
+BOW_AT = (-.58, .34)
+CROWN_AT = (5, 0)
 # spots on the cap: longitude and latitude in degrees, size in pixels
 SPOTS = [(-38, 40, 4.4), (12, 58, 3.9), (47, 30, 4.0), (2, 24, 3.4), (-68, 17, 3.3), (76, 12, 2.9),
          (27, 9, 2.8), (-26, 8, 2.9), (-14, 76, 2.4)]
@@ -39,4 +41,5 @@ def draw(key, lag, glow):
             elif d < 1.4 and dy > 0 and dx + dy > r * .6:  # the shade a raised spot throws
                 px[q] = CAP[min(6, i + 1)]
     return px, {'face': (CX - 10 + k.tilt // 2, k.face), 'top': k.rim - k.h + 1 + lag, 'hand': capped.hand(k),
+                'cap': (k.rim - k.h + 1 + lag, k.a, k.h, k.tilt // 2), 'toes': (k.half, 56),
                 'over': capped.hands_up(k, c.STEM) if k.up else {}}

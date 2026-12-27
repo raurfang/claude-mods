@@ -3,7 +3,7 @@
   "id": "datamatics",
   "author": "raurfang",
   "name": "Datamatics",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Black and white only, so the status hues are the only colour; a barcode field drifts along the bottom with a sine line through it.",
   "license": "CC-BY-4.0",
   "tags": [
@@ -20,6 +20,10 @@
       "pro": "#a78bfa"
     },
     "contrast": "more",
+    "codeTheme": {
+      "light": "github-light-high-contrast",
+      "dark": "min-dark"
+    },
     "light": {
       "roles": {
         "accent": "#111111"

@@ -7,6 +7,8 @@ import { fakeLibrary, installedFiles } from './fake-library'
 import { engine, fakeStore, START, TYPED } from './harness'
 
 const ROOT = '/Users/x/.claude/looks'
+// The bundled Night Drive's own version, which the fake library serves it at.
+const NIGHT_DRIVE = BUNDLED['night-drive']?.look.version ?? ''
 const AT = '2026-11-21T10:00:00.000Z'
 
 function lockOf(files: Map<string, string>): Record<string, any> {
@@ -174,7 +176,7 @@ test('a first install whose writes stop partway says how to finish it', async ($
   fake.failWrites.add(`${ROOT}/raurfang/night-drive/scenes/drive.svg`)
   const text = (await $.command.run({ command: 'look', args: 'install raurfang/night-drive', ...TYPED })).text ?? ''
 
-  expect(text.startsWith('The install of raurfang/night-drive 1.0.0 stopped partway: ')).toBe(true)
+  expect(text.startsWith(`The install of raurfang/night-drive ${NIGHT_DRIVE} stopped partway: `)).toBe(true)
   expect(text.endsWith('/look install raurfang/night-drive finishes it.')).toBe(true)
-  expect(lockOf(fake.files)['raurfang/night-drive'].pending).toBe('1.0.0')
+  expect(lockOf(fake.files)['raurfang/night-drive'].pending).toBe(NIGHT_DRIVE)
 })

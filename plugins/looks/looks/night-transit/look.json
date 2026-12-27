@@ -3,7 +3,7 @@
   "id": "night-transit",
   "author": "raurfang",
   "name": "Night Transit",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Midnight-blue enamel, white by day, whose status colours are four line inks, with a small transit map in the corner and two slow trains.",
   "license": "CC-BY-4.0",
   "tags": [
@@ -21,6 +21,10 @@
       "pro": "#9b7bff"
     },
     "contrast": "more",
+    "codeTheme": {
+      "light": "github-light-high-contrast",
+      "dark": "night-owl"
+    },
     "light": {
       "gray": {
         "anchors": {

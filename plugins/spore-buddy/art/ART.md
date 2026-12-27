@@ -15,6 +15,7 @@ It writes:
   the plain ones.
 - `hooks/pet/art/sheets/<species>.generated.ts`: the same pictures as base64 PNGs.
   Each species file in `hooks/pet/art/` (such as `fly-agaric.ts`) imports its own.
+- `hooks/pet/art/outfits/<species>.generated.ts`: what petting earns, as a layer over them.
 
 It then runs `art/test_art.py`: every colour declared, nothing on the frame's edge, every
 body in one piece with a closed outline and no hole, and every frame identical to the
@@ -156,6 +157,31 @@ other mod's text right under the pet.
 Checked on 2026-12-27 by running these trees through the layout functions of Claude.app
 20.3155.1; not yet seen in the app. Whether the band's edge fade touches a high hop is open.
 
+### Outfits
+
+Petting earns three pieces, and the pet wears all it has earned: a blue bow at 10 pets, blue
+rubber boots at 50, a gold crown at 100 (`hooks/pet/outfit.ts`; the drawings are in
+`art/pets/outfit.py`). On the pet that earns one it plays `cheer` and says thank you. The
+terminal pet says so too, and wears nothing.
+
+- **A layer, not new pets**: each piece is laid over the drawn body, so the bare frames keep
+  every pixel. `generate.py` writes what an outfit adds to every frame of every mood
+  (`hooks/pet/art/outfits/`) and checks that the two together are the dressed frame.
+- **Place**: the bow and the crown hang on the cap (its squash, lag and tilt) and move as a
+  whole in a lean. Each species names its places (`BOW_AT`, `CROWN_AT`). The morel wears
+  its crown low, since nothing is free over its cap in the highest hop; the puffball wears it
+  beside its pore, which puffs.
+- **Order**: the boots lie under the face, so a mouth low in a squash still shows, and the
+  blush never tints them. Hands thrown up, the lantern and the effects lie over everything.
+- **Not a scarf**: the capped species have their face on the stem right over the toes, and a
+  scarf there read as a skirt.
+- **In the band** the outfit is a second `<image>` in the pet's own `Svg`, moved by the one
+  clock. **Beside the box** its Boxes come after the pet's, and those it covers whole are left
+  out (`dressed` in `hooks/pet/rows.ts`).
+
+`art/sheets/<species>-outfit.png` shows the pet at rest bare, with one piece, two and three.
+Checked on 2026-12-28 with the test kit and in a browser; not seen in the app yet.
+
 ### Beside the message box
 
 By default the desktop pet stands to the right of the message box (`userConfig.place`,
@@ -169,8 +195,8 @@ That place draws only `Box`, `Text` and `Client`, so `hooks/pet/beside.tsx`, a `
 paints each frame as coloured Boxes. `generate.py` writes every sheet a second time, as
 painted rows (`art/rows.py`, `hooks/pet/art/rows/`), and fails when a picture of them
 differs from the PNG sheet by one pixel or takes over 620 Boxes. The largest, the morel
-with its lantern, takes 574. With the hearts over it, its tree is about 84,000 characters;
-a `Client` may draw 100,000 (`tests/beside.test.tsx` holds it to that).
+with its lantern, takes 574. In the whole outfit and with the hearts over it, its tree is about 87,000 characters;
+a `Client` may draw 100,000 (`tests/beside.test.tsx` and `tests/outfit.test.tsx` hold it to that).
 
 - Size: Boxes are placed in cells of the app's code font, 7.8 x 16 px at 13 px Anthropic
   Mono (`hooks/pet/place.ts`). Another code font or size scales the pet.
@@ -289,6 +315,7 @@ hovered idle frames filling exactly the plain ones' pixels. The frames are pinne
 Files in `art/pets/`:
 
 - `canvas.py`: the frame, the light, the outline, stem, feet and hands, the face.
+- `outfit.py`: the bow, the boots and the crown, and how each hangs on the body.
 - `capped.py`: the thirteen poses as a table of whole numbers (`keys`), the dome and the gills.
 - `fly_agaric.py`, `chanterelle.py`, `morel.py`, `button.py`, `puffball.py`: each has its
   ramps and one function, `draw(key, lag, glow)`, that returns the body's pixels and where
