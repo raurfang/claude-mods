@@ -111,6 +111,55 @@ def spores(F, f, frames, top, count, glowing, spread, avoid=None):
             grid(F, ['ss', 'sS'], x, y, C, only_empty=True)
 
 
+PAPER = [('#ff5f8a', '#c9386a'), ('#ffc54d', '#c9842a'), ('#8fd0f8', '#4c8fc4'), ('#9a8cff', '#6a58c8'),
+         ('#7fd08a', '#3f9558')]
+BITS = (['aab', 'abb'], ['.aa', 'aab', 'bb.'], ['aa', 'aa', 'bb'], ['aa.', 'aab', '.bb'])
+
+
+def confetti(F, f):
+    """Paper bits falling behind the pet from frame 4 on, each on a track of its own."""
+    for i in range(18):
+        t = f - 4 - i * 7 % 18 * .55
+        x = 9 + i * 37 % 18 * 4.5 + (0, 1, 2, 1)[int(t) // 2 % 4]
+        y = 2 + t * (2.7 + i % 3 * .3)
+        if t >= 0 and y <= 57:
+            a, b = PAPER[i % 5]
+            grid(F, BITS[(i + int(t) // 3) % 4], round(x), round(y), {'a': a, 'b': b}, only_empty=True)
+
+
+CLOUD = ['.......OOOOO........', '.....OOcccccOO......', '..OOOcccccccccOOO...', '.OcccccccccccccddO..',
+         'OcccccccccccccddddO.', 'OccccccccccccddddddO', 'OcddcccccddddddddddO', '.OddddddddddddddddO.',
+         '..OOOOOOOOOOOOOOOO..']
+CLOUDLET = ['...OOOO...', '.OOcccdOO.', 'OccccdddOO', 'OdddddddO.', '.OOOOOOO..']
+VAPOUR = {'O': OUTLINE, 'c': '#b9b4c6', 'd': '#8f88a3'}
+WATER = {'b': '#5aa6e0', 'w': '#cfeaff', 'B': '#3d7fb8'}
+
+
+def rain(F, f, first, last):
+    """A small cloud raining beside the pet from frame `first` to `last`."""
+    if not first <= f <= last:
+        return
+    if f in (first, last):
+        grid(F, CLOUDLET, 73, 11, VAPOUR)
+        return
+    dx = (0, 0, 1, 1, 1, 0, 0, 0)[f // 2 % 8]
+    if first + 3 <= f < last - 1:
+        for i, x in enumerate((70, 75, 80, 85)):
+            y = 19 + (f * 4 + i * 17) % 44
+            if y < 57:
+                grid(F, ['bw', 'bb', 'bB', 'BB'], x + dx, y, WATER, only_empty=True)
+            else:
+                grid(F, ['b..b'], x + dx - 1, FOOT, WATER, only_empty=True)
+    grid(F, CLOUD, 68 + dx, 8, VAPOUR)
+
+
+def tear(F, t, mouth):
+    """A tear down the left cheek, `t` frames old, gone before it reaches the toes."""
+    x, y = mouth[0] - 11, mouth[1] - 1 + 2 * t
+    if y < 56:
+        grid(F, ['.b.', 'bwb', 'bbB', '.B.'] if t else ['.b', '.b'], x, y, WATER)
+
+
 LAMP = ['...MMMM...', '..mmMMNN..', '.mMMMMMNN.', 'MLLLLLLLLN', 'MLLLFFLLLN', 'MLLFFFFLLN',
         'MLLFffFLLN', 'MLLLffLLLN', 'MLLLLLLLLN', '.MMMMNNNN.', '..NNNNNN..']
 FLICKER = [0, 1, 0, 2, 1, 0, 1, 2]

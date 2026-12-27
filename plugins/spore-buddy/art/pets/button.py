@@ -25,4 +25,5 @@ def draw(key, lag, glow):
         fibre = any(x == CX + round(f * k.a) and v > -reach for f, reach in FIBRES)
         fleck = v < -.3 and c._hash(round(u * 11), round(v * 9)) > .93 and u > -.2
         px[x, y] = CAP[min(6, i + 1)] if fibre or fleck else CAP[i]
-    return px, {'face': (CX - 10 + k.tilt // 2, k.face), 'top': k.rim - k.h + 1 + lag, 'hand': capped.hand(k)}
+    return px, {'face': (CX - 10 + k.tilt // 2, k.face), 'top': k.rim - k.h + 1 + lag, 'hand': capped.hand(k),
+                'over': capped.hands_up(k, c.WHITE_STEM) if k.up else {}}

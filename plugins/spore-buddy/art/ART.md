@@ -42,11 +42,12 @@ source. The model and effort that pick the species and pose are read in
   - A stem with a slight belly, two toes with a gap between them, two round hands.
   - Eyes 5x6 px, both with the catch light at the top left, pink cheeks, an 8 px smile.
     The blush is one fixed colour per skin tone, not a translucent pixel.
-- **Motion**: ten key poses, moved by whole pixels and held for whole frames. A pose is
+- **Motion**: thirteen key poses, moved by whole pixels and held for whole frames. A pose is
   drawn once and cached, so a part that does not move keeps every pixel.
   - Poses: rest, breath in and out, an anticipation squash, a bolder landing squash, a
     take-off stretch, an air pose with the hands up, a head-tilted nap in three
-    breaths, and a pose holding the lantern. A squash is wider and lower.
+    breaths, a pose holding the lantern, a pose with both hands thrown up in front of the
+    cap's rim (outlined, or they are lost on the gills), and a slump in two breaths. A squash is wider and lower.
   - The cap is its own layer and lags the stem by a frame, 1-2 px: on take-off, on every
     breath and on each bob of the lantern float.
   - A lean (drowsy) is whole rows moved sideways, up to 4 px, the toes fixed.
@@ -87,16 +88,36 @@ Between turns (`look.isAwake` false) every species plays its `asleep` sheet, or
 | bounce | high effort | 21 | 16 | three hops of 12 px back to back; sparkly eyes in the air; spores rising off the cap |
 | lantern | xhigh, max | 32 | 16 | floats 2-6 px, bobbing in held steps; the gills (warts, pits, flank) glow in two solid steps; glowing spores; a lantern on a stick swings between three positions |
 | lantern-nap | idle after an xhigh/max turn | 32 | 8 | the `asleep` loop with the lantern set down beside it, turned low; its side glints are on for half the loop |
+| cheer | once, after a test run that passed | 36 | 14 | two hops of 12 px with the hands up and the eyes shut for joy, confetti falling behind it, then two waves from the ground |
+| sad | once, after a test run that failed | 36 | 8 | a slump with slanted eyes and a frown, two sighs, two tears; a small cloud rains beside it; then it pulls itself together |
 
 Every species plays the same steps and holds (`pets/moods.py`). On the morel, spores
 start behind the cap, because the cap leaves too little room above it.
+
+### Feelings
+
+`cheer` (2.6 s) and `sad` (4.5 s) play once over whatever the pet was doing, also when the
+turn ends meanwhile. Both start and end on the pet at rest (`test_art.py` checks it), so the
+change shows as a small jump only when the pet was in the air or asleep. Under Reduce
+Motion they stand on that first frame.
+
+`feelingAfter` in `hooks/pet/test-run.ts` reads the main loop's Bash calls: the command must
+run tests, and the runner's summary line must say how they went, since a pipe such as
+`| tail` hides the exit code. Without a summary, a failed command counts only when it ran
+nothing but the tests. Anything unclear, a run in the background or a subagent's run shows
+nothing. A test that is meant to fail first makes the pet sad too: the mod cannot tell.
+
+Tried on 2026-12-27 on 747 test-like commands from this project's own sessions: no feeling
+went the wrong way. Not seen in the app yet; `/spore-buddy cheer` and `/spore-buddy sad`
+play them.
 
 ### Hover
 
 On the desktop the face reacts while the pointer is over the pet. Asleep it peeks: the
 closed eyes open under a heavy lid. Awake it is delighted: sparkly eyes and an open grin,
 with no blink, half-shut eye or nod. The body, the glances, the holds and every effect
-stay as they are. `canvas.HOVER` maps each mood to `PEEK` or `DELIGHT`.
+stay as they are. Sad, it looks up without a tear and smiles. `canvas.HOVER` maps each mood to
+`PEEK`, `DELIGHT` or `COMFORT`.
 
 The `Svg` mode that draws a PNG gets no pointer, so the SVG cannot react by itself. The
 band does it instead:
@@ -240,7 +261,7 @@ hovered idle frames filling exactly the plain ones' pixels. The frames are pinne
   `isInteractive`) draws a PNG and runs SMIL, and gets no pointer. The pets, the puff and
   the hearts use image mode; the vector monsters use interactive mode for their hover.
 - `Svg.source` is capped at 131,072 characters; `generate.py` fails a sheet over it. The
-  largest pet sheet, hover included, is about 12,000 characters. The SVG paths of 0.9.1
+  largest pet sheet, hover included, is about 20,000 characters. The SVG paths of 0.9.1
   took up to 59,000.
 - `BesidePrompt`, the cell beside the message box, takes no `Svg` and no `Image` on the
   desktop. The pet stands there drawn from Boxes ("Beside the message box").
@@ -260,12 +281,12 @@ hovered idle frames filling exactly the plain ones' pixels. The frames are pinne
 Files in `art/pets/`:
 
 - `canvas.py`: the frame, the light, the outline, stem, feet and hands, the face.
-- `capped.py`: the ten poses as a table of whole numbers (`keys`), the dome and the gills.
+- `capped.py`: the thirteen poses as a table of whole numbers (`keys`), the dome and the gills.
 - `fly_agaric.py`, `chanterelle.py`, `morel.py`, `button.py`, `puffball.py`: each has its
   ramps and one function, `draw(key, lag, glow)`, that returns the body's pixels and where
   the face, the hand and the cap's top are.
-- `effects.py`: z's, bubble, puff, spores, lantern, hearts.
-- `moods.py`: the six moods and the list of species.
+- `effects.py`: z's, bubble, puff, spores, lantern, hearts, confetti, rain, tear.
+- `moods.py`: the eight moods and the list of species.
 
 Up to 0.9.1 the pets were character grids fixed by hand, because an earlier renderer
 scaled a shape by a fraction in every frame and its outline and shading crawled. This

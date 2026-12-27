@@ -1,4 +1,5 @@
-// Night Drive Vector: a plum bubble with a neon edge, and a slow synth drone.
+// Night Drive Vector: a plum bubble with a neon edge, and a night road with
+// the radio on.
 
 import type { Flair } from '../lib/flair'
 
@@ -41,14 +42,22 @@ export const nightDriveVector: Flair = {
     },
     ToolUse: { color: 'text-secondary', backgroundColor: 'surface-1', fontFamily: ['mono'], radius: 6, paddingX: 10, paddingY: 4 },
   },
-  // A minor throughout, so a cue never clashes with the drone.
+  // A minor throughout, so a cue never clashes with the chord.
   sound: {
+    // The engine plays the drones as one 16-second loop and rounds a tremolo to whole turns of it:
+    // 0.0625 Hz is one, 0.125 Hz two. Only the scattered layers keep it from repeating.
     ambience: {
-      reverb: 0.5,
+      reverb: 0.45,
       layers: [
-        { wave: 'saw', drone: true, notes: ['A2', 'E3'], gain: 0.06, filter: { type: 'lowpass', hz: 180, to: 480 }, tremolo: { hz: 0.06, depth: 0.3 } },
-        { wave: 'triangle', drone: true, notes: ['A3', 'C4'], gain: 0.025, tremolo: { hz: 0.05, depth: 0.6 } },
-        { wave: 'bell', scatter: 0.03, notes: ['A4', 'C5', 'E5', 'G5'], gain: 0.03, release: 3, pan: 0.3 },
+        // The cabin, and the tyres.
+        { wave: 'brown', drone: true, gain: 0.1, filter: { type: 'lowpass', hz: 130, to: 210 }, tremolo: { hz: 0.0625, depth: 0.2 } },
+        { wave: 'pink', drone: true, gain: 0.022, filter: { type: 'bandpass', hz: 380, to: 620 }, tremolo: { hz: 0.125, depth: 0.3 } },
+        // The radio: a dark chord that breathes.
+        { wave: 'saw', drone: true, notes: ['A2', 'E3', 'G3'], gain: 0.026, filter: { type: 'lowpass', hz: 200, to: 440 }, tremolo: { hz: 0.0625, depth: 0.6 } },
+        { wave: 'triangle', drone: true, notes: ['C4', 'E4'], gain: 0.009, tremolo: { hz: 0.125, depth: 0.9 } },
+        // A car goes by, and now and then three falling notes.
+        { wave: 'pink', scatter: 0.022, gain: 0.115, attack: 1.5, release: 2.4, pan: -0.4, filter: { type: 'bandpass', hz: 950, to: 350 } },
+        { wave: 'bell', scatter: 0.02, notes: ['E5', 'C5', 'A4'], step: 0.5, gain: 0.021, attack: 0.01, release: 2.6, pan: 0.3 },
       ],
     },
     cues: {

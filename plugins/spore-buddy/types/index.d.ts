@@ -1,5 +1,7 @@
 export type ToolName = string
 export type EffortLevel = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+// How the pet takes a test run: they passed, or some failed.
+export type Feeling = 'cheer' | 'sad'
 export type Species = 'fly-agaric' | 'chanterelle' | 'puffball' | 'morel' | 'button'
 
 // The boss fight's state. The contract must be self-contained (no import), so this
@@ -42,6 +44,8 @@ declare module 'claude-code' {
       toolCallAt: number
       // When the Pet button was last pressed (ms since the epoch), while its hearts play; null otherwise.
       petAt: number | null
+      // How the pet took the latest test run and when (ms since the epoch), while it shows; null otherwise.
+      feeling: { kind: Feeling; at: number } | null
       // The species drawn for this session while the randomSpecies option is on; null until picked.
       randomSpecies: Species | null
       // Whether the gutter beside the desktop's message box has room for the pet.

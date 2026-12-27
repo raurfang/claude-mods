@@ -19,6 +19,7 @@ KEYS = {
     'tall': (19, 15, 57, 31, 42, 0, 0), 'air': (22, 20, 57, 34, 42, 4, 0),
     'sleep': (22, 20, 57, 35, 47, 0, 3), 'sleep-in': (22, 18, 57, 33, 46, 0, 3),
     'sleep-out': (23, 23, 57, 37, 48, 0, 3), 'lantern': (22, 20, 57, 34, 44, 0, 0),
+    'cheer': (22, 20, 57, 34, 44, 12, 0), 'slump': (23, 23, 57, 38, 50, 0, 0), 'slump-in': (23, 22, 57, 37, 49, 0, 0),
 }
 MOUTH_OF_PORE = ['..LLLLLL..', '.LLddddLL.', 'LLdDDDDdLl', 'LldDDDDdll', '.lldddddl.', '..llllll..']
 WART = {

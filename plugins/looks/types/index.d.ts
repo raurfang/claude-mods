@@ -3,7 +3,8 @@
 // The scene of the look on screen: what the Backdrop hook draws when the backdrop's scene key
 // equals `key`. `taps` counts the clicks the scene answered since the look came on screen.
 // `since` is when that was, in epoch milliseconds, and `ran` the seconds its animations had run when
-// the drawing last changed.
+// the drawing last changed. `isStopped` holds the animations there: those of a scene that moves
+// only while Claude works, while Claude does not.
 export type SceneState = {
   key: string
   source: string
@@ -12,6 +13,7 @@ export type SceneState = {
   taps: number
   since: number
   ran: number
+  isStopped: boolean
 }
 
 // One look in the browse pane. `ref` is the bare id for a bundled look (its library copy merges

@@ -129,6 +129,12 @@ def svg_paths(layer, classes):
 TAP_MARK = '/*tap*/'
 TAP_CSS = f'svg{{--t:0s}}.tap{{display:none}}{TAP_MARK}'
 
+# A scene that moves only while Claude works carries WORK_CSS there instead. The mod holds its
+# motion at --t while Claude has nothing to do, and shows class `idle` in place of class `work`.
+# Drawn without the mod, the scene moves.
+WORK_MARK = '/*work*/'
+WORK_CSS = f'svg{{--t:0s}}.idle{{display:none}}{WORK_MARK}'
+
 
 def delay_css(seconds, is_carried):
     return f'calc({seconds:g}s - var(--t))' if is_carried else f'{seconds:g}s'
@@ -166,7 +172,7 @@ def assemble(groups, particles, motion, night_of, w, h):
         for mode, layer in (('d', day), ('n', night)):
             if layer is not None and layer.px:
                 body += f'<g class="{mode}">{svg_paths(layer, classes)}</g>'
-        body += ''.join(particle_svg(p, classes, w, h, TAP_MARK in motion) for p in particles if p.anchor == key)
+        body += ''.join(particle_svg(p, classes, w, h, TAP_MARK in motion or WORK_MARK in motion) for p in particles if p.anchor == key)
         parts.append(f'<svg{attrs}>{body}</svg>')
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" shape-rendering="crispEdges">'
             f'<style>{css}</style>{"".join(parts)}</svg>')

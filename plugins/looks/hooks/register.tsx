@@ -4,14 +4,14 @@ import { atom, read, update } from 'claude-code'
 import { runLook } from './commands'
 import { applyCurrent } from './lib/apply'
 import { libraryBase } from './lib/library'
-import { drawnSource, tapped } from './lib/tap'
+import { drawnSource, paced, tapped } from './lib/tap'
 import { lockSnapshot, registerPane, syncPane } from './pane'
 
 export const PLUGIN = 'looks'
 
 // The same atom lib/apply.ts writes (the engine's scan wants it written in each file that uses
 // it); keep the shape tag the same in both.
-const sceneAtom = atom({ plugin: 'looks', key: 'scene' } as const, null, { shape: 'scene-3' })
+const sceneAtom = atom({ plugin: 'looks', key: 'scene' } as const, null, { shape: 'scene-4' })
 
 export const register: Register = (on, options) => {
   const base = libraryBase(options.library)
@@ -75,6 +75,13 @@ export const register: Register = (on, options) => {
     ) : (
       svg
     )
+  })
+
+  // `waiting` is Claude waiting for the person, so nothing works then either.
+  on('session.state', async ($, e, next) => {
+    await update($, sceneAtom, scene => paced(scene, e.status === 'busy', Date.now()))
+
+    return next(e)
   })
 
   // On the desktop alone: a phone's window shape is outside what lib/tap.ts's areas cover.

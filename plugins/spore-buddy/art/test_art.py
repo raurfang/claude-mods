@@ -9,7 +9,8 @@ The pets (art/pets/):
 3. The body holds together in every frame, effects left out: one piece, no gap in its
    outline, no enclosed hole.
 4. The pet's box stays put: in no frame does a body stand lower than its feet row.
-5. The hearts and the tool-call puff end on an empty frame.
+5. The hearts and the tool-call puff end on an empty frame; the two moods played once
+   (cheer, sad) start and end on the pet at rest.
 The monsters (monsters.py), each kind at each size:
 6. The same for their colours, the frame's edge and their bodies (a beetle's legs may
    enclose a hole); the last knockedOut frame empty; the last hit frame the same as
@@ -119,6 +120,10 @@ def pet_problems(name):
         edge = [i for i, F in enumerate(frames) if any(y == 0 or x in (0, F.w - 1) for x, y in F.px)]
         if edge:
             problems.append(f'{name} {mood}: frames {edge} touch the frame edge')
+    for mood in moods.ONCE:
+        frames, rest = moods.sheets(name)[mood][0], moods.frame(sp).px
+        if frames[0].px != rest or frames[-1].px != rest:
+            problems.append(f'{name} {mood}: does not start and end at rest')
     for (body, key, lag, glow, lean) in sorted(moods.drawn):
         if body == name:
             px, _anchor = moods.outlined_body(body, key, lag, glow, lean)

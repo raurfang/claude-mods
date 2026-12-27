@@ -1,9 +1,10 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
-import { heartsSvg, HEARTS_MS, mascotSvg, moodOf, PET_HEIGHT, PET_WIDTH, PET_WINDOW, puffSvg, SPECIES, terminalPet, TICK_MS } from './pet/art'
+import { FEELING_MS, heartsSvg, HEARTS_MS, mascotSvg, moodOf, PET_HEIGHT, PET_WIDTH, PET_WINDOW, puffSvg, SPECIES, terminalPet, TICK_MS } from './pet/art'
 import { effortLevel, isSpecies, poseFor, randomSpecies, speciesFor } from './pet/choose'
 import type { Species } from './pet/choose'
-import type { Look } from './pet/art'
+import type { Feeling, Look } from './pet/art'
+import { feelingAfter } from './pet/test-run'
 import type { BesideMessage, BesideProps } from './pet/beside'
 import { COLUMNS, ROWS } from './pet/place'
 import type { EffortLevel } from '../types'
@@ -42,6 +43,8 @@ const toolCalls = atom({ plugin: 'spore-buddy', key: 'toolCalls' } as const, 0)
 const toolCallAt = atom({ plugin: 'spore-buddy', key: 'toolCallAt' } as const, 0)
 // When the Pet button was last pressed: hearts rise for HEARTS_MS after it.
 const petAt = atom({ plugin: 'spore-buddy', key: 'petAt' } as const, null)
+// How the pet took the latest test run, for as long as its sheet plays.
+const feeling = atom({ plugin: 'spore-buddy', key: 'feeling' } as const, null)
 // This session's random species, kept in $.state so a reload (such as the option's own
 // change) keeps the same mushroom.
 const randomPick = atom({ plugin: 'spore-buddy', key: 'randomSpecies' } as const, null)
@@ -68,6 +71,8 @@ function toolLabel(tool: string): string {
 
   return name.replace(/_+/g, ' ').trim() || tool
 }
+
+const FEELING_LINES: Record<Feeling, string> = { cheer: 'The tests pass!', sad: 'Some tests failed...' }
 
 function speech(isWorking: boolean, tool: string | null, petCount: number): string {
   if (isWorking) {
@@ -201,6 +206,26 @@ async function startHearts($: EngineInterface, now: number): Promise<void> {
   } catch {
     // Without a clock the wall-time check drops them on the next redraw.
   }
+}
+
+// The feeling that shows now, by wall time, like the hearts.
+async function feelingNow($: EngineInterface): Promise<Feeling | null> {
+  const current = await read($, feeling)
+
+  return current !== null && (await nowMs($)) - current.at < FEELING_MS[current.kind] ? current.kind : null
+}
+
+// Show a feeling once, then clear it, which redraws the pet. The same feeling again while
+// it plays changes nothing: its loop would not start over, and would be cut off midway.
+async function feel($: EngineInterface, kind: Feeling): Promise<void> {
+  if ((await feelingNow($)) === kind) {
+    return
+  }
+  const at = await $.clock.now()
+  await update($, feeling, () => ({ kind, at }))
+  $.clock.after(FEELING_MS[kind] + 1, () => {
+    update($, feeling, f => (f?.at === at && f.kind === kind ? null : f)).catch(() => {})
+  })
 }
 
 // Write the wall-time changes of the fight (gone monsters, an old event) when there are any.
@@ -357,12 +382,13 @@ async function isFighting($: EngineInterface): Promise<boolean> {
 }
 
 async function lookOf($: EngineInterface, isWorking: boolean): Promise<Look> {
-  return { pose: poseFor(await read($, effort)), isAwake: isWorking }
+  return { pose: poseFor(await read($, effort)), isAwake: isWorking, feeling: await feelingNow($) }
 }
 
 const USAGE =
   'Usage: /spore-buddy shows or hides the mascot; /spore-buddy random switches the random mushroom on or off; ' +
   '/spore-buddy right, left and band put it to the right of the message box, to its left or above it (desktop); ' +
+  '/spore-buddy cheer and sad play what it does after a test run; ' +
   '/spore-buddy fight plays a sample boss fight (then fight hit, fight ko, fight march or fight clear).'
 
 // The demo commands go through the same helper a real event does.
@@ -396,6 +422,11 @@ async function demoFight($: EngineInterface, sub: string): Promise<string> {
 
 function petToast(isWorking: boolean): string {
   return isWorking ? 'Spore Buddy wiggles happily, still busy.' : 'Spore Buddy stirs and smiles in its sleep.'
+}
+
+const FELT: Record<Feeling, string> = {
+  cheer: 'Spore Buddy cheers, as after a passing test run.',
+  sad: 'Spore Buddy is sad, as after a failing test run.',
 }
 
 const NO_DEMO = 'No demo fight: run /spore-buddy fight first.'
@@ -436,8 +467,8 @@ export const register: Register = (on, options) => {
       await $.command.register({
         name: 'spore-buddy',
         description:
-          'Show or hide the mushroom mascot; "random" switches between a random mushroom and one per model; "right", "left" and "band" choose its place on the desktop; "fight" plays a sample boss fight',
-        argumentHint: '[random|right|left|band|fight]',
+          'Show or hide the mushroom mascot; "random" switches between a random mushroom and one per model; "right", "left" and "band" choose its place on the desktop; "cheer" and "sad" play what it does after a test run; "fight" plays a sample boss fight',
+        argumentHint: '[random|right|left|band|cheer|sad|fight]',
       })
     } catch {
       // Without the command the band still shows, and Hide still works.
@@ -453,6 +484,11 @@ export const register: Register = (on, options) => {
     }
     if (arg === 'beside' || arg === 'right' || arg === 'left' || arg === 'band') {
       return { text: await setPlace($, arg === 'right' ? 'beside' : arg) }
+    }
+    if (arg === 'cheer' || arg === 'sad') {
+      await feel($, arg)
+
+      return { text: FELT[arg] }
     }
     if (arg === 'fight' || arg.startsWith('fight ')) {
       return { text: await demoFight($, arg.slice('fight'.length).trim()) }
@@ -501,7 +537,13 @@ export const register: Register = (on, options) => {
 
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const out = await next(e)
-    if (isDone(out) && isSendOff(String((e as { command?: unknown }).command ?? ''))) {
+    const command = String((e as { command?: unknown }).command ?? '')
+    // A subagent's runs are its own: only the main loop's move the pet.
+    const felt = e.agentId === undefined ? feelingAfter(command, out) : null
+    if (felt !== null) {
+      await feel($, felt).catch(() => {})
+    }
+    if (isDone(out) && isSendOff(command)) {
       await fightEvent($, [MARCH_MS, EVENT_MS], (f, now) => marchAll(f, now)).catch(() => {})
     }
 
@@ -629,7 +671,6 @@ export const register: Register = (on, options) => {
     const monsters = standing(current, now)
     const drawn = monsters.slice(0, MAX_DRAWN)
     const more = monsters.length - drawn.length
-    const line = battleLine(current, now) ?? speech(isWorking, tool, petCount)
     const pet = () => {
       // The hearts first, so they rise on the press rather than after the store write.
       nowMs($)
@@ -643,6 +684,8 @@ export const register: Register = (on, options) => {
     const species = await speciesNow($, isRandom)
     const look = await lookOf($, isWorking)
     const art = SPECIES[species]
+    const line =
+      battleLine(current, now) ?? (look.feeling ? FEELING_LINES[look.feeling] : speech(isWorking, tool, petCount))
 
     if (e.surface === 'desktop') {
       const { Box, Button, Svg, Text } = $.ui.resolve(e)

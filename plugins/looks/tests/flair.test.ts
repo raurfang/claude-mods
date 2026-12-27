@@ -151,6 +151,20 @@ test('Pixel Almanac sounds like the season it shows', async () => {
   }
 })
 
+// The two Night Drives share a road and a key: a car passes in both, and no cue clashes with the chord.
+test('both Night Drives drive the same road in A minor', async () => {
+  for (const ref of ['night-drive', 'night-drive-vector']) {
+    const { ambience, cues } = FLAIR[ref]?.sound ?? {}
+    const layers = ambience?.layers ?? []
+    const notes = [...layers, ...Object.values(cues ?? {}).flatMap(cue => cue.layers)].flatMap(layer => ('notes' in layer ? layer.notes : []))
+
+    expect(layers.some(layer => 'drone' in layer && layer.wave === 'brown')).toBe(true)
+    expect(layers.some(layer => 'scatter' in layer && layer.filter?.type === 'bandpass')).toBe(true)
+    expect(layers.some(layer => 'scatter' in layer && 'notes' in layer && layer.notes.join() === 'E5,C5,A4')).toBe(true)
+    expect(notes.filter(note => !/^[A-G]\d$/.test(String(note)))).toEqual([])
+  }
+})
+
 // A session sets only today's season, so a second plugin sets the sound it is handed. It is loaded
 // from its own source, so it reads nothing of this file.
 const player: Register = on => {

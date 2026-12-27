@@ -9,15 +9,16 @@ from .canvas import CX, OUTLINE
 
 class Key:
     """One pose: the cap's half width and height, its rim row, the stem's half width,
-    the face's top row, the hands' row and lift, and the cap's tilt."""
+    the face's top row, the hands' row and lift, and the cap's tilt. With `up` the hands are in front of the
+    cap's rim instead of at the sides."""
 
-    def __init__(self, a, h, rim, half, face, arm, lift=0, tilt=0, raised=False):
+    def __init__(self, a, h, rim, half, face, arm, lift=0, tilt=0, raised=False, up=False):
         self.a, self.h, self.rim, self.half, self.face = a, h, rim, half, face
-        self.arm, self.lift, self.tilt, self.raised = arm, lift, tilt, raised
+        self.arm, self.lift, self.tilt, self.raised, self.up = arm, lift, tilt, raised, up
 
 
 def keys(a, h, rim=39, half=12, face=44, arm=52):
-    """The ten poses from the rest pose. A squash keeps the volume: wider and lower."""
+    """The thirteen poses from the rest pose. A squash keeps the volume: wider and lower."""
     k = {
         'rest': Key(a, h, rim, half, face, arm),
         'in': Key(a, h, rim - 2, half, face - 2, arm - 1),
@@ -29,6 +30,9 @@ def keys(a, h, rim=39, half=12, face=44, arm=52):
         'sleep-in': Key(a, h, rim - 2, half, face - 2, arm + 1, tilt=2),
         'sleep-out': Key(a, h, rim + 2, half, face + 1, arm + 3, tilt=2),
         'lantern': Key(a, h, rim, half, face, arm, raised=True),
+        'cheer': Key(a, h, rim, half, face, arm, lift=10, up=True),
+        'slump': Key(a + 1, h - 1, rim + 3, half + 1, face + 2, arm + 5),
+        'slump-in': Key(a, h - 1, rim + 2, half + 1, face + 1, arm + 4),
     }
     return k
 
@@ -81,6 +85,18 @@ def gills(k, lag, tones, rows=5):
             near = abs(x + .5 - CX) < k.half
             i = min(3, (0 if rib == 1 else 1 if rib == 2 else 2) + (j == rows - 1) + (x > CX + k.a * .4) + near)
             out[x + (k.tilt and 2), k.rim + 1 + j + lag] = tones[i]
+    return out
+
+
+def hands_up(k, ramp):
+    """Both hands thrown up in front of the cap's rim, with an outline of their own: without
+    it a cream hand is lost on the cream gills."""
+    out = {}
+    for (x, y), v in c.arms(ramp, k.half, k.arm, k.lift).items():
+        out[x + (-4 if x < CX else 4), y - 1] = v
+    for x, y in list(out):
+        for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            out.setdefault(q, OUTLINE)
     return out
 
 

@@ -1,11 +1,15 @@
+import type { Feeling } from '../../../types'
 import type { Pose } from '../choose'
 
+export type { Feeling } from '../../../types'
+
 // What a drawing is asked to show. `isAwake` is false while Claude is idle: the pet naps.
-export type Look = { pose: Pose; isAwake: boolean }
+// A `feeling` after a test run comes before both, for as long as it plays.
+export type Look = { pose: Pose; isAwake: boolean; feeling?: Feeling | null }
 
 // The sheet a look plays: the effort's pose while awake, the nap while idle, or the
-// nap beside a lantern turned low after an xhigh/max turn.
-export type Mood = Pose | 'asleep' | 'lantern-nap'
+// nap beside a lantern turned low after an xhigh/max turn; or a feeling, played once.
+export type Mood = Pose | 'asleep' | 'lantern-nap' | Feeling
 
 // One pixel-art animation: `frames` frames side by side in one base64 PNG, one image
 // pixel per art pixel, played at `fps`. Made by art/generate.py; see art/ART.md for the

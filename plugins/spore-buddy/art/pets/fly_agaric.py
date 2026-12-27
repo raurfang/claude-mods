@@ -38,4 +38,5 @@ def draw(key, lag, glow):
                 px[q] = SPOT[min(3, tone)]
             elif d < 1.4 and dy > 0 and dx + dy > r * .6:  # the shade a raised spot throws
                 px[q] = CAP[min(6, i + 1)]
-    return px, {'face': (CX - 10 + k.tilt // 2, k.face), 'top': k.rim - k.h + 1 + lag, 'hand': capped.hand(k)}
+    return px, {'face': (CX - 10 + k.tilt // 2, k.face), 'top': k.rim - k.h + 1 + lag, 'hand': capped.hand(k),
+                'over': capped.hands_up(k, c.STEM) if k.up else {}}

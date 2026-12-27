@@ -12,6 +12,7 @@ AMBER = {1: ['#d98a3e', '#b4662e', '#8a4628'], 2: ['#f0a94c', '#cc7834', '#9c522
 KEYS = capped.keys(a=18, h=29, rim=42, half=12, face=46, arm=53)
 KEYS['tall'].h, KEYS['land'].h, KEYS['land'].a = 31, 26, 21
 KEYS['land'].face, KEYS['squash'].face = 48, 47
+KEYS['slump'].face, KEYS['slump-in'].face = 46, 45
 ZEDS_X = 56
 
 
@@ -57,4 +58,5 @@ def draw(key, lag, glow):
                 if lit:
                     colour = AMBER[glow][2 if dy < -.12 else 1 if dy < .12 else 0]
             px[x + tilt, y] = colour
-    return px, {'face': (CX - 10 + k.tilt // 2, k.face), 'top': top, 'hand': capped.hand(k)}
+    return px, {'face': (CX - 10 + k.tilt // 2, k.face), 'top': top, 'hand': capped.hand(k),
+                'over': capped.hands_up(k, c.STEM) if k.up else {}}

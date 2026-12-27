@@ -1,4 +1,4 @@
-"""The six moods, the same steps and holds for every species, so the family moves alike."""
+"""The eight moods, the same steps and holds for every species, so the family moves alike."""
 
 from functools import lru_cache
 
@@ -6,7 +6,8 @@ from . import button, canvas as c, chanterelle, effects as fx, fly_agaric, morel
 from .canvas import Frame
 
 SPECIES = {m.NAME: m for m in (fly_agaric, chanterelle, puffball, morel, button)}
-MOODS = ('asleep', 'drowsy', 'hop', 'bounce', 'lantern', 'lantern-nap')
+MOODS = ('asleep', 'drowsy', 'hop', 'bounce', 'lantern', 'lantern-nap', 'cheer', 'sad')
+ONCE = ('cheer', 'sad')  # played once after a test run, not in a loop
 
 
 def timeline(*steps):
@@ -32,6 +33,8 @@ def frame(sp, key='rest', dy=0, lag=0, eyes='open', mouth='smile', look=0, lean=
     fx_, fy = a['face'][0] + look + shift(a['face'][1] + 3), a['face'][1] + nod
     c.face(px, fx_, fy, eyes, mouth)
     for (x, y), v in px.items():
+        F.put(x, y + dy, v)
+    for (x, y), v in a.get('over', {}).items():
         F.put(x, y + dy, v)
     c.shadow(F, -dy)
     F.anchor = {'mouth': (fx_ + 11, fy + 7 + dy), 'top': a['top'] + dy, 'hand': (a['hand'][0], a['hand'][1] + dy)}
@@ -126,11 +129,50 @@ def lantern(sp):
     return frames, 16
 
 
+JUMP = [('squash', 0, 0), ('land', 0, 0), ('tall', -4, 2), ('tall', -9, 0), ('cheer', -12, 0), ('cheer', -12, 0),
+        ('cheer', -11, 0), ('cheer', -6, 0), ('land', 0, 0), ('squash', 0, 0)]
+
+
+def cheer(sp):
+    """36 frames at 14 fps, played once: two jumps with the hands up under confetti, then two
+    more waves from the ground. It starts and ends at rest."""
+    wave = [('cheer', 0, 0)] * 3 + [('rest', 0, 0)]
+    steps = ([('rest', 0, 0, 'open', 'smile')]
+             + [(*pose, 'happy', 'open') for pose in JUMP * 2 + [('in', 0, 0)] + wave * 2]
+             + [('rest', 0, 0, 'happy', 'smile')] * 3 + [('rest', 0, 0, 'open', 'smile')] * 3)
+    frames = [frame(sp, *step) for step in steps]
+    for f, F in enumerate(frames):
+        fx.confetti(F, f)
+    return frames, 14
+
+
+def sad(sp):
+    """36 frames at 8 fps, played once: it slumps and sighs, a cloud rains beside it, two tears
+    roll; then it pulls itself together. It starts and ends at rest."""
+    steps = timeline(
+        (1, ('rest', 0, 'open', 'smile')), (1, ('rest', 0, 'open', 'o')), (1, ('squash', 0, 'sad', 'o')),
+        (1, ('slump', 1, 'sad', 'frown')), (5, ('slump', 0, 'sad', 'frown')),
+        (1, ('slump-in', 1, 'sad', 'frown')), (4, ('slump-in', 0, 'sad', 'frown')),
+        (1, ('slump', -1, 'sad-shut', 'frown')), (5, ('slump', 0, 'sad', 'frown')),
+        (1, ('slump-in', 1, 'sad', 'frown')), (4, ('slump-in', 0, 'sad', 'frown')),
+        (4, ('slump', 0, 'sad-shut', 'frown')), (2, ('squash', 0, 'open', 'o')),
+        (2, ('in', 0, 'open', 'smile')), (3, ('rest', 0, 'open', 'smile')))
+    out = []
+    for f, (key, lag, eyes, mouth) in enumerate(steps):
+        F = frame(sp, key, lag=lag, eyes=eyes, mouth=mouth)
+        fx.rain(F, f, 3, 30)
+        since = min((f - start for start in (7, 19) if f >= start), default=None)
+        if since is not None and since < 7 and not c.is_hovered():
+            fx.tear(F, since, F.anchor['mouth'])
+        out.append(F)
+    return out, 8
+
+
 def sheets(name, hover=False):
     """Every mood of a species: {mood: (frames, fps)}; `hover` draws the hovered face."""
     sp = SPECIES[name]
     make = {'asleep': asleep, 'drowsy': drowsy, 'hop': hop, 'bounce': bounce, 'lantern': lantern,
-            'lantern-nap': lambda s: asleep(s, lantern=True)}
+            'lantern-nap': lambda s: asleep(s, lantern=True), 'cheer': cheer, 'sad': sad}
     out = {}
     for mood in MOODS:
         if hover:

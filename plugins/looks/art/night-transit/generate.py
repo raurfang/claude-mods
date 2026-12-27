@@ -5,7 +5,7 @@ drawn octilinear (only 0, 45 and 90 degrees) with round joins, station ticks and
 rings, over a faint river. The lines run off the top and right edges, and a radial mask fades
 them out toward the transcript, so the map reads as a corner of a larger network. Two trains
 crawl along the lines whose ends both leave the map, dwelling at each station, so a loop never
-shows a jump. Station names are deploy-pipeline stops, for the dry humour in PRODUCT.md.
+shows a jump. The mod runs them while Claude works and holds them otherwise. Station names are deploy-pipeline stops, for the dry humour in PRODUCT.md.
 
 Code draws this one: a transit map is straight lines at fixed angles, which an image model
 renders less exactly than a few dozen coordinates do. Day (white enamel) and night (midnight
@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from pixelsvg import write_svgs  # noqa: E402
+from pixelsvg import WORK_CSS, delay_css, write_svgs  # noqa: E402
 
 # The shared canvas: 288 units are the window's height, so one unit is about 2 points in a
 # typical window; pinned top-right (xMaxYMin) the map keeps its size in any window shape.
@@ -74,13 +74,13 @@ STATIONS = [
 TRAINS = [('red', 0.30), ('green', 0.72)]
 
 
-def css():
+def css(motion):
     day = ''.join(f'.f-{k}{{fill:{d}}}.s-{k}{{stroke:{d}}}' for k, (d, _) in COLOURS.items())
     night = ''.join(f'.f-{k}{{fill:{n}}}.s-{k}{{stroke:{n}}}' for k, (_, n) in COLOURS.items())
     return (
-        f'{day}@media (prefers-color-scheme: dark){{{night}}}'
+        f'{WORK_CSS}{day}@media (prefers-color-scheme: dark){{{night}}}'
         '.lab{font:600 3.4px system-ui,-apple-system,"Helvetica Neue",sans-serif;letter-spacing:.45px}'
-        '.hubl{font-weight:700}'
+        f'.hubl{{font-weight:700}}{motion}'
     )
 
 
@@ -111,27 +111,24 @@ def fmt(v):
 
 
 def train(name, rest):
-    """A train that runs the line's own path at SPEED and waits DWELL at each station, as SMIL
-    animateMotion: keyPoints (fractions of the path's length) against keyTimes, calcMode linear,
-    so a dwell is two key times at one key point and the train follows the line exactly.
+    """A train that runs the line's own path at SPEED and waits DWELL at each station: its drawing
+    and its CSS. A key frame at every bend and station, linear between them, so the train follows
+    the line exactly and a wait is two key frames at one place. In CSS, not SMIL, because no rule
+    can hold what SMIL moves.
 
     The group's transform parks it at a station, which is what shows when the desktop takes the
-    animation out for reduced motion. animateMotion's offset is added after that transform, so
-    the motion path is the line's path shifted by minus that station. `rest` (0-1 of the cycle)
-    picks the station nearest that point of the loop and sets the begin offset."""
+    animation out for reduced motion; the animation's transform replaces it. `rest` (0-1 of the
+    cycle) picks the station nearest that point of the loop and sets where in the loop it starts."""
     r = route(name)
-    events = []  # (time, distance along the line)
-    t = d = 0.0
-    events.append((t, d))
+    events = [(0.0, r[0][0])]  # (time, place)
+    t = 0.0
     for (a, _), (b, is_station) in zip(r, r[1:]):
-        step = dist(a, b)
-        t += step / SPEED
-        d += step
-        events.append((t, d))
+        t += dist(a, b) / SPEED
+        events.append((t, b))
         if is_station:
             t += DWELL
-            events.append((t, d))
-    total, length = t, d
+            events.append((t, b))
+    total = t
     # The time each station is reached, from the route walk above.
     reached, t = [], 0.0
     for (a, _), (b, is_station) in zip(r, r[1:]):
@@ -141,14 +138,13 @@ def train(name, rest):
             t += DWELL
     target = total * rest
     rx, ry = min(reached, key=lambda e: abs(e[0] - target))[1]
-    path = 'M' + 'L'.join(f'{fmt(x - rx)} {fmt(y - ry)}' for x, y in LINES[name])
-    key_times = ';'.join(fmt(tt / total) for tt, _ in events)
-    key_points = ';'.join(fmt(dd / length) for _, dd in events)
-    return (f'<g transform="translate({rx} {ry})">'
+    frames = ''.join(f'{fmt(100 * tt / total)}%{{transform:translate({fmt(x)}px,{fmt(y)}px)}}'
+                     for tt, (x, y) in events)
+    motion = (f'.tr-{name}{{animation:tr-{name} {total:.1f}s linear infinite {delay_css(-round(total * rest, 1), True)}}}'
+              f'@keyframes tr-{name}{{{frames}}}')
+    return (f'<g class="tr-{name}" transform="translate({rx} {ry})">'
             f'<circle r="2.1" class="f-ring"/><circle r="1.5" class="f-stop"/><circle r=".75" class="f-{name}"/>'
-            f'<animateMotion path="{path}" dur="{total:.1f}s" begin="{-total * rest:.1f}s" '
-            f'repeatCount="indefinite" calcMode="linear" keyTimes="{key_times}" keyPoints="{key_points}"/>'
-            '</g>')
+            '</g>'), motion
 
 
 def river():
@@ -195,10 +191,10 @@ def build():
     # points down, behind the first lines of the transcript.
     corner = f'translate({W} 0) scale({SCALE}) translate({-W} 0)'
     body = mask + (f'<g mask="url(#corner)"><g transform="{corner}">{river()}{lines()}{stations()}'
-                   f'{"".join(trains)}</g></g>')
+                   f'{"".join(drawing for drawing, _ in trains)}</g></g>')
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">'
-        f'<style>{css()}</style>'
+        f'<style>{css("".join(motion for _, motion in trains))}</style>'
         f'<svg width="100%" height="100%" viewBox="0 0 {W} {H}" preserveAspectRatio="xMaxYMin slice">{body}</svg>'
         '</svg>'
     )

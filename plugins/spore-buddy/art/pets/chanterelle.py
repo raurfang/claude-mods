@@ -52,4 +52,5 @@ def draw(key, lag, glow):
                 px[x + tilt, y] = CAP[i]
                 if glow and w > .45:  # the flank that faces the lantern
                     px[x + tilt, y] = CAP[max(1, i - 2 - (glow == 2))]
-    return px, {'face': (CX - 10 + k.tilt // 2, k.face + 1), 'top': top, 'hand': capped.hand(k)}
+    return px, {'face': (CX - 10 + k.tilt // 2, k.face + 1), 'top': top, 'hand': capped.hand(k),
+                'over': capped.hands_up(k, c.GOLD_STEM) if k.up else {}}

@@ -18,8 +18,8 @@ Themes behind the conversation, a mushroom by the message box, a sarcastic mate 
 
 | Mod | What it does | Where it draws | Version |
 | --- | --- | --- | --- |
-| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.19.3` |
-| [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.13.0` |
+| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.22.0` |
+| [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.14.0` |
 | [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.0` |
 
 ## Looks
@@ -184,6 +184,9 @@ at the top of this page. The effort level picks how it moves:
 The puffball also puffs a cloud of spores on every tool call. Press Pet on the band and pixel
 hearts rise beside the mushroom (a pink ♥ by the face in the terminal). Beside the message box a click
 on it does the same. In the terminal the mushroom is one line of text that steps on a clock.
+
+When Claude runs your tests, the mushroom reacts to the result: it cheers under confetti when they pass
+and slumps under a small rain cloud when some fail. `/spore-buddy cheer` and `/spore-buddy sad` show both.
 
 <p align="center">
 <img src="assets/spore-buddy/monsters.svg" alt="The four pixel monsters: a beetle, a snail, a ghost and a slime">

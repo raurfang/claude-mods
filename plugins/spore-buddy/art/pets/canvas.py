@@ -180,7 +180,13 @@ EYES = {
     'half': (1, ['lllll', 'OOOOO', 'OWOOO', 'OOOiO', '.OOO.']),
     'blink': (3, ['OOOOO']),
     'closed': (3, ['O...O', 'OO.OO', '.OOO.']),
+    'happy': (1, ['..O..', '.OOO.', 'OO.OO', 'O...O']),
+    'sad': (0, ['...OO', '.OOOO', 'OWWOO', 'OWOOO', 'OOOiO', '.OOO.']),
+    'sad-shut': (3, ['OOOOO', '.OOO.']),
 }
+# the sad eyes slant outwards, so the right one has a drawing of its own; the catch light
+# stays on the left
+RIGHT_EYES = {'sad': ['OO...', 'OOOO.', 'OWWOO', 'OWOOO', 'OOOiO', '.OOO.']}
 EYE_X = (1, 14)
 CHEEKS = ['kkkkk..........kkkkk', 'kkkkk..........kkkkk', '.kkk............kkk.']
 MOUTHS = {
@@ -188,6 +194,7 @@ MOUTHS = {
     'open': ['mmmmmmmm', 'mWWWWWWm', '.mnnnnm.', '..mnnm..'],
     'o': ['........', '...mm...', '...mm...'],
     'sleep': ['........', '...zz...'],
+    'frown': ['........', '..mmmm..', '.mm..mm.', '.m....m.'],
     'none': [],
 }
 
@@ -202,20 +209,30 @@ def DELIGHT(eyes, mouth):
     return 'sparkle', 'open'
 
 
+def COMFORT(eyes, mouth):
+    """Sad and hovered: it looks up, dry-eyed, and smiles."""
+    return ('open' if eyes.startswith('sad') else eyes), ('smile' if mouth in ('frown', 'o') else mouth)
+
+
 HOVER = {'asleep': PEEK, 'lantern-nap': PEEK,
-         'drowsy': DELIGHT, 'hop': DELIGHT, 'bounce': DELIGHT, 'lantern': DELIGHT}
+         'drowsy': DELIGHT, 'hop': DELIGHT, 'bounce': DELIGHT, 'lantern': DELIGHT,
+         'cheer': DELIGHT, 'sad': COMFORT}
 _hover = None
 
 
 @contextmanager
 def hovered(mapping):
-    """Draw every face inside the block through `mapping` (PEEK or DELIGHT)."""
+    """Draw every face inside the block through `mapping` (PEEK, DELIGHT or COMFORT)."""
     global _hover
     _hover = mapping
     try:
         yield
     finally:
         _hover = None
+
+
+def is_hovered():
+    return _hover is not None
 
 
 def face(px, x, y, eyes='open', mouth='smile'):
@@ -228,8 +245,8 @@ def face(px, x, y, eyes='open', mouth='smile'):
             if ch == 'k' and q in px and px[q] not in (OUTLINE, OUTLINE_LIT):
                 px[q] = blush(px[q])
     top, eye = EYES[eyes]
-    for ex in EYE_X:
-        for j, row in enumerate(eye):
+    for ex, drawing in zip(EYE_X, (eye, RIGHT_EYES.get(eyes, eye))):
+        for j, row in enumerate(drawing):
             for i, ch in enumerate(row):
                 if ch != '.':
                     px[x + ex + i, y + top + j] = FACE[ch]

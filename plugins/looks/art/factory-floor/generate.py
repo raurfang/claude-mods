@@ -4,7 +4,8 @@ Pixel art. Crates leave the press's slot and step along the belt off the right e
 and rollers turn with them and the press stamps once per crate. Light mode is the day shift,
 dark mode the night shift. Everything is drawn in day colours and NIGHT maps each one to its
 night colour, so both modes are designed. Night-only layers add the light: the lamp's cone, the
-beacon's glow and the green it throws on the press.
+beacon's glow and the green it throws on the press. The mod runs the scene while Claude works
+and holds it otherwise, with the rod up and the beacon out.
 
 Everything here is straight edges, rivets and stripes, so it is drawn in code at real size.
 
@@ -21,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from pixelsvg import Layer, Particle, assemble, rgb, write_svgs  # noqa: E402
+from pixelsvg import WORK_CSS, Layer, Particle, assemble, delay_css, rgb, write_svgs  # noqa: E402
 
 W, H = 512, 288
 
@@ -45,6 +46,7 @@ COPPER = [('#ffc49a', '#e09466'), ('#f0a070', '#c47548'), ('#cc7444', '#97522e')
 IRON = [('#e0e7ee', '#8a96a3'), ('#bcc6d0', '#6a7581'), ('#919eac', '#4d5864'),
         ('#68747f', '#363e48'), ('#4a545e', '#262c33')]
 GREEN = [('#b6f2c3', '#d5ffe0'), ('#2fb34f', '#4ade6a'), ('#1f7a36', '#2fa94c')]
+DOME_OUT = [('#7f9a88', '#4a5a50'), ('#4e6b58', '#26332b'), ('#3a5243', '#1a241e')]  # unlit glass
 BTN_AMBER = ('#ee8a00', '#ff9f1a')
 BTN_RED = ('#e0464b', '#ff5a5f')
 SHADE_HI = ('#8a96a2', '#46505a')
@@ -63,7 +65,7 @@ TINT_G = [('#4f6e5c', '#4f6e5c'), ('#3c5548', '#3c5548')]   # steel lit green by
 
 ALL = ([OUTLINE, SLOT, SLOT_DEEP, SCREEN, READOUT, READOUT_DIM, RUBBER_HI, RUBBER, TREAD, HAZARD,
         HAZARD_HI, HAZARD_BK, BTN_AMBER, BTN_RED, SHADE_HI, SHADE, SHADE_IN, CABLE, HOSE, HOSE_HI,
-        BULB_OFF, BULB_ON, BULB_HOT] + S + COPPER + IRON + GREEN + CONE + GLOW_G + TINT_G)
+        BULB_OFF, BULB_ON, BULB_HOT] + S + COPPER + IRON + GREEN + DOME_OUT + CONE + GLOW_G + TINT_G)
 NIGHT = dict(ALL)
 assert len(NIGHT) == len(ALL), 'two parts share a day colour'
 
@@ -204,7 +206,7 @@ def press(front):
         for n in ((x, y + 1), (x + 1, y)):
             if n not in {(a, b) for a, b in hose}:
                 front.set(*n, HOSE[0])
-    # The beacon on the top-left corner: a caged green dome, steady (the machine is running).
+    # The beacon on the top-left corner: a caged green dome, lit while the machine runs.
     bx = BX0 + 3
     rect(front, bx, TOP - 2, bx + 6, TOP - 1, OUTLINE[0])
     rect(front, bx + 1, TOP - 2, bx + 5, TOP - 2, S[3][0])
@@ -221,6 +223,13 @@ def press(front):
     front.set(bx + 2, TOP - 5, GREEN[0][0])
     rect(front, bx + 1, TOP - 4, bx + 5, TOP - 4, OUTLINE[0])  # the cage's band
     return hx0 + 7, bx
+
+
+def beacon_out(front, bx):
+    """The dome with its light off, over the lit one: the machine stands."""
+    glass = dict(zip((c[0] for c in GREEN), (c[0] for c in DOME_OUT)))
+    return [(x, y, glass[c]) for (x, y), c in front.px.items()
+            if bx <= x <= bx + 6 and TOP - 8 <= y <= TOP - 1 and c in glass]
 
 
 def beacon_light(night, front, bx):
@@ -414,9 +423,9 @@ def lamp(layer, day, night):
 
 def motion():
     frame = 1 / SPEED
-    css = ['.t1,.t2,.t3,.rd{opacity:0}',
+    css = [WORK_CSS, '.t1,.t2,.t3,.rd{opacity:0}',
            f'.t0,.t1,.t2,.t3{{animation:belt {4 * frame:g}s infinite}}']
-    css += [f'.t{p}{{animation-delay:{-(4 - p) * frame:g}s}}' for p in (1, 2, 3)]
+    css += [f'.t{p}{{animation-delay:{delay_css(-((4 - p) % 4) * frame, True)}}}' for p in range(4)]
     css.append('@keyframes belt{0%,24.9%{opacity:1}25%,100%{opacity:0}}')
     for k in range(CRATES):
         offset = FIRST + SPACING * k
@@ -426,8 +435,8 @@ def motion():
     # The rod is down for the first tenth of each period, timed to when a crate is at START.
     at_start = ((SPACING - FIRST) / SPEED) % PERIOD
     delay = -((PERIOD - at_start) % PERIOD)
-    css.append(f'.ru{{animation:ru {PERIOD:g}s infinite {delay:g}s}}'
-               f'.rd{{animation:rd {PERIOD:g}s infinite {delay:g}s}}')
+    css.append(f'.ru{{animation:ru {PERIOD:g}s infinite {delay_css(delay, True)}}}'
+               f'.rd{{animation:rd {PERIOD:g}s infinite {delay_css(delay, True)}}}')
     css.append('@keyframes ru{0%,9.9%{opacity:0}10%,100%{opacity:1}}'
                '@keyframes rd{0%,9.9%{opacity:1}10%,100%{opacity:0}}')
     return ''.join(css)
@@ -437,10 +446,11 @@ ANCHOR = 'width="100%" height="100%" viewBox="0 0 {w} {h}" preserveAspectRatio="
 
 
 def build():
-    back, crates_layer, front, front_n, top, top_d, top_n = (Layer(W, H) for _ in range(7))
+    back, crates_layer, front, top, top_d, top_n = (Layer(W, H) for _ in range(6))
     belt(back)
     rod_x, beacon_x = press(front)
-    beacon_light(front_n, front, beacon_x)
+    glow = Layer(W, H)
+    beacon_light(glow, front, beacon_x)
     lamp(top, top_d, top_n)
     particles = []
     rest = Layer(W, H)  # the crates where they rest, for the preview
@@ -451,24 +461,30 @@ def build():
         particles.append(Particle('crates', f'k{k}', pixels, -(FIRST + SPACING * k) / SPEED))
         for x, y, c in pixels:
             rest.set(x, y, c)
-    particles.append(Particle('front', 'ru', rod(rod_x, False), 0))
-    particles.append(Particle('front', 'rd', rod(rod_x, True), 0))
+    particles.append(Particle('rod', 'ru', rod(rod_x, False), 0))
+    particles.append(Particle('rod', 'rd', rod(rod_x, True), 0))
+    dark = Layer(W, H)
+    for x, y, c in rod(rod_x, False) + beacon_out(front, beacon_x):
+        dark.set(x, y, c)
     frames = belt_frames()
     bottom = ' ' + ANCHOR.format(w=W, h=H, par='xMaxYMax')
     groups = [('back', bottom, back, None, None)] + [
         (f't{p}', f' class="t{p}"' + bottom, frames[p], None, None) for p in range(4)
     ] + [
         ('crates', bottom, crates_layer, None, None),
-        ('front', bottom, front, None, front_n),
+        ('front', bottom, front, None, None),
+        ('rod', ' class="work"' + bottom, None, None, glow),
+        ('idle', ' class="idle"' + bottom, dark, None, None),
         ('top', ' ' + ANCHOR.format(w=W, h=H, par='xMaxYMin'), top, top_d, top_n),
     ]
     source = assemble(groups, particles, motion(), night_of, W, H)
     # The particles carry their own animation-delay in a style attribute; the rod's sits in CSS.
-    source = source.replace(' style="animation-delay:0s"', '')
+    source = source.replace(f' style="animation-delay:{delay_css(0, True)}"', '')
     rod_up = Layer(W, H)
     for x, y, c in rod(rod_x, False):
         rod_up.set(x, y, c)
-    return source, [back, frames[0], rest, front, rod_up, top], [top_d], [front_n, top_n]
+    standing = [back, frames[0], rest, front, dark, top]
+    return source, [back, frames[0], rest, front, rod_up, top], [top_d], [glow, top_n], standing
 
 
 def preview(layers, day_layers, night_layers, is_night, path):
@@ -481,10 +497,13 @@ def preview(layers, day_layers, night_layers, is_night, path):
 
 
 def main():
-    source, layers, day_layers, night_layers = build()
+    source, layers, day_layers, night_layers, standing = build()
     os.makedirs(os.path.join(HERE, 'previews'), exist_ok=True)
     preview(layers, day_layers, night_layers, False, os.path.join(HERE, 'previews', 'day.png'))
     preview(layers, day_layers, night_layers, True, os.path.join(HERE, 'previews', 'night.png'))
+    lamp_only = night_layers[1:]
+    preview(standing, day_layers, lamp_only, False, os.path.join(HERE, 'previews', 'day-idle.png'))
+    preview(standing, day_layers, lamp_only, True, os.path.join(HERE, 'previews', 'night-idle.png'))
     print(f'floor: {len(source)} characters')
     out = os.path.join(MOD, 'looks', 'factory-floor', 'scenes')
     print('wrote', write_svgs(out, {'floor': source}))

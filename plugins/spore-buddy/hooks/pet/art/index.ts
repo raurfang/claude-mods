@@ -11,9 +11,9 @@ import { morel } from './morel'
 import { puffball } from './puffball'
 import { FRAME } from './sheets/frame.generated'
 import { HEARTS } from './sheets/hearts.generated'
-import type { Frame, Look, Mood, PoseArt, Sheet, SpeciesArt } from './types'
+import type { Feeling, Frame, Look, Mood, PoseArt, Sheet, SpeciesArt } from './types'
 
-export type { Frame, Look, Mood, PoseArt, Sheet, SpeciesArt } from './types'
+export type { Feeling, Frame, Look, Mood, PoseArt, Sheet, SpeciesArt } from './types'
 
 export const SPECIES: Record<Species, SpeciesArt> = {
   'fly-agaric': flyAgaric,
@@ -81,6 +81,24 @@ export const POSES: Record<Pose, PoseArt> = {
   },
 }
 
+// The terminal's feelings: the eyes put in place of the species' own, and the frames.
+const FEELINGS: Record<Feeling, { eye: string; frames: readonly Frame[] }> = {
+  cheer: {
+    eye: '^',
+    frames: [
+      { lead: ' ', trail: " *'." },
+      { lead: '', trail: ' .*' },
+    ],
+  },
+  sad: {
+    eye: ';',
+    frames: [
+      { lead: '', trail: ' ,' },
+      { lead: '', trail: ' .' },
+    ],
+  },
+}
+
 // One CSS pixel per art pixel, so an art pixel is a whole number of screen pixels.
 export const PET_WIDTH = FRAME.width
 export const PET_HEIGHT = FRAME.height
@@ -92,9 +110,12 @@ export const PET_WINDOW = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
 // Svg.source is capped at this many characters; the tests hold every sheet to it.
 export const SOURCE_LIMIT = 131_072
 
-// Which sheet a look plays: the pose while awake; asleep, the nap, with the lantern
+// Which sheet a look plays: a feeling while there is one; the pose while awake; asleep, the nap, with the lantern
 // set down beside it after an xhigh/max turn (the terminal's " [.]").
 export function moodOf(look: Look): Mood {
+  if (look.feeling) {
+    return look.feeling
+  }
   if (look.isAwake) {
     return look.pose
   }
@@ -166,22 +187,31 @@ export function heartsSvg(petAt: number): string {
   return svgOf(`<g id="hearts-${Math.floor(petAt)}">${play(HEARTS, PET_HEIGHT, true)}</g>`, PET_HEIGHT)
 }
 
+// How long each feeling plays, in milliseconds: its sheet, once. Every species has the
+// same number of frames.
+const feelingMs = ({ frames, fps }: Sheet): number => Math.round((frames / fps) * 1000)
+export const FEELING_MS: Record<Feeling, number> = {
+  cheer: feelingMs(flyAgaric.sheets.cheer),
+  sad: feelingMs(flyAgaric.sheets.sad),
+}
+
 export type TerminalPet = { lead: string; face: string; trail: string; color: string }
 
 // The terminal pet at clock tick `tick`. `isPuffing` adds the species' toolCall text.
 export function terminalPet(species: Species, look: Look, tick: number, isPuffing = false): TerminalPet {
   const art = SPECIES[species]
   const pose = POSES[look.pose]
-  const frames = pose.frames(look.isAwake)
-  const frame: Frame = frames[Math.floor(Math.max(0, tick) / pose.ticksPerFrame(look.isAwake)) % frames.length] ?? {
-    lead: '',
-    trail: '',
-  }
+  const feeling = look.feeling ? FEELINGS[look.feeling] : null
+  const frames = feeling?.frames ?? pose.frames(look.isAwake)
+  const ticksPerFrame = feeling ? 1 : pose.ticksPerFrame(look.isAwake)
+  const frame: Frame = frames[Math.floor(Math.max(0, tick) / ticksPerFrame) % frames.length] ?? { lead: '', trail: '' }
   const puff = isPuffing && art.toolCall ? ` ${art.toolCall.text}` : ''
 
   return {
     lead: frame.lead,
-    face: art.face(look, frame.isDozing ?? !look.isAwake),
+    face: feeling
+      ? art.face(look, false).replace(/[oO]/g, feeling.eye)
+      : art.face(look, frame.isDozing ?? !look.isAwake),
     trail: frame.trail + puff,
     color: art.color,
   }

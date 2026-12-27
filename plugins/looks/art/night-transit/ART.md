@@ -17,13 +17,16 @@ uv run python plugins/looks/art/night-transit/generate.py
   lines of the transcript. A radial mask fades it toward the transcript; lines run off the top
   and right edges, so it reads as a corner of a larger network.
 - **Trains.** Two, on the red and green lines, the two whose ends both leave the map, so the loop
-  restarts out of sight. SMIL `animateMotion` runs each along its line's own path at 3 units
-  (about 6 points) a second; `keyPoints` against `keyTimes` (`calcMode="linear"`) hold 4 s at each
-  station. The route sits in `animateMotion`'s `path` attribute, because the look checker refuses
-  the word `href`, so `<mpath>` is out. The group's `transform` parks a train at a station for
-  reduced motion, and the motion path is the line shifted by minus that station, since
-  `animateMotion` adds its offset after the transform. A moving scene goes through the desktop's
-  backdrop player, whose element list includes `animateMotion`.
+  restarts out of sight. A CSS animation runs each along its line at 3 units (about 6 points) a
+  second, with a key frame at every bend and station, and holds 4 s at each station. The group's
+  `transform` parks a train at a station for reduced motion.
+- **Only while Claude works.** Since 0.22.0 the trains stand where they are while Claude waits for
+  the person or has nothing to do, on a stretch between two stations too, and go on from there. It
+  works as in `../factory-floor/ART.md`. The trains ran on SMIL `animateMotion` before, which no
+  rule can hold.
+- **Checked** on 2026-12-27 in Chrome with the scene code of Claude.app 20.3155.1, at eight times of
+  the loop in both modes: the trains are where SMIL had them, to less than a pixel, and a held map
+  counts as moving. Not seen in the app yet.
 - **Labels.** Deploy-pipeline stops (Draft, Review, Merge Central, Staging, Hotfix, Rollback), in
   muted 3.4-unit caps; only Merge Central is bold.
 

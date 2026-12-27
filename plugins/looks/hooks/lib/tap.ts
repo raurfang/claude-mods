@@ -10,12 +10,23 @@
 // The app hears no click on the backdrop while a question, a menu or a dialog is open anywhere in
 // the session, the box with buttons under a finished turn included.
 
+//
+// Factory Floor and Night Transit move only while Claude works, with the mark /*work*/ in the same
+// place: while one stands, its animations are held at --t, and class `idle` shows instead of class `work`. The
+// animations stay in the drawing: without them the app would take another way to draw it.
+
 import type { SceneState } from '../../types'
 import { sceneKey } from './scene-key'
 
 type Area = { left: number; right: number; top: number; bottom: number }
 
 export const TAP_MARK = '/*tap*/'
+
+export const WORK_MARK = '/*work*/'
+
+const WORKS: ReadonlySet<string> = new Set([sceneKey('factory-floor', 'floor'), sceneKey('night-transit', 'map')])
+
+const STANDS = '.work{display:none}.idle{display:inline}*{animation-play-state:paused!important}'
 
 const AREAS: Readonly<Record<string, Area>> = {
   // The lamp.
@@ -28,9 +39,9 @@ const AREAS: Readonly<Record<string, Area>> = {
 
 export type Tap = { scene: string; x: number; y: number }
 
-// Seconds the scene has run at `now`, for its next drawing.
+// Seconds the scene has run at `now`, for its next drawing. A scene that stands runs no further.
 export function secondsRun(scene: SceneState, now: number): number {
-  return Math.max(0, Math.round((now - scene.since) / 100) / 10)
+  return scene.isStopped ? scene.ran : Math.max(0, Math.round((now - scene.since) / 100) / 10)
 }
 
 // The scene after a click: one tap more when it hit, the same object when it did not.
@@ -52,13 +63,23 @@ export function carried(shown: SceneState | null, next: SceneState): SceneState 
   }
   const ran = shown.source === next.source ? shown.ran : secondsRun(shown, next.since)
 
-  return { ...next, taps: shown.taps, since: shown.since, ran }
+  return { ...next, taps: shown.taps, since: shown.since, ran, isStopped: shown.isStopped }
+}
+
+// The scene as Claude starts to work or stops: the same object for a look that moves all the time.
+// `since` moves on by as long as the scene stood, so its time goes on from where it stopped.
+export function paced(scene: SceneState | null, isBusy: boolean, now: number): SceneState | null {
+  if (scene === null || !WORKS.has(scene.key) || scene.isStopped === !isBusy) {
+    return scene
+  }
+
+  return isBusy ? { ...scene, isStopped: false, since: now - scene.ran * 1_000 } : { ...scene, ran: secondsRun(scene, now), isStopped: true }
 }
 
 // The source to draw. It depends on the state alone, so a redraw for another reason gives the
 // same text and leaves the animations running.
-export function drawnSource({ source, taps, ran }: SceneState): string {
-  const shows = taps % 2 === 1 ? '.tap{display:inline}.rest{display:none}' : ''
+export function drawnSource({ key, source, taps, ran, isStopped }: SceneState): string {
+  const shows = isStopped ? STANDS : taps % 2 === 1 ? '.tap{display:inline}.rest{display:none}' : ''
 
-  return ran === 0 && shows === '' ? source : source.replace(TAP_MARK, `svg{--t:${ran}s}${shows}`)
+  return ran === 0 && shows === '' ? source : source.replace(WORKS.has(key) ? WORK_MARK : TAP_MARK, `svg{--t:${ran}s}${shows}`)
 }
