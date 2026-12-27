@@ -1,38 +1,24 @@
-"""Checks for the species drawn from key grids (art/keys/). generate.py runs them
-after every build; they also run alone:
+"""Checks for the art. generate.py runs them after every build; they also run alone:
 
     uv run --with pillow python plugins/spore-buddy/art/test_art.py
 
-1. Every pixel of every frame is opaque or empty (a key-grid frame has no alpha)
-   and its colour is in the species' palette, the shared faces and effects, or a
-   blush of one of those colours.
-2. Nothing is drawn on row 0 of any frame, effects included: a puff or spore that
-   reaches the top edge loses its outline there.
-3. The body holds together in every frame (effects left out): no fill pixel next to
-   transparency without an outline pixel between (an outline hole), and no small
-   piece of fill joined to the rest only through outline (a hand that floats on a
-   dark page).
-4. Every frame is the frame that was approved: art/keys/approved.json holds a hash
-   per frame, per mood, per ported species. A change to a grid, a timing or an
-   effect that touches an approved frame fails here, so a later pass cannot change
-   approved art without saying so. To accept a deliberate change, look at the new
-   frames first, then rerun with --approve (generate.py --approve does the same)
-   and commit approved.json with the art.
-5. The hovered frames (ART.md, "Hover") pass checks 1, 2 and 4 too (as moods named
-   "<mood>:hover"), and each fills exactly the pixels its plain frame fills: the
-   desktop lays the hovered pixels over the plain sheet, and an overlay can repaint
-   a pixel but cannot empty one.
-6. The boss-fight monsters (keys/monsters.py, ART.md "Monsters"): every frame
-   16x16, every pixel opaque or empty and in the monster palette, the shared
-   faces or the ground shadow; the body closed in the idle, hit and march frames
-   (check 3, with the antennae and legs left out: they are 1 px lines); the last
-   knockedOut frame empty; the last hit frame the same as idle frame 0; the
-   hovered idle frames filling exactly the plain ones' pixels. They are pinned
-   like the pets, as "monster:<kind>" with one entry per sheet and "idle:hover".
-7. The hearts on a pet (keys/effects.py, ART.md "Hearts"): every pixel opaque
-   or empty and in the effects palette, nothing on row 0, no outline hole, a
-   heart in every frame but the last, and the last frame empty, since the
-   animation stops on it. They are pinned as "effects": {"hearts": [...]}.
+The pets (art/pets/):
+1. Every pixel of every frame, hovered ones included, is one of the declared colours
+   (the ramps, the face, the effects) or a blush of one. A frame has no alpha.
+2. Nothing touches the frame's top row or its side columns: the edge would cut it.
+3. The body holds together in every frame, effects left out: one piece, no gap in its
+   outline, no enclosed hole.
+4. The pet's box stays put: in no frame does a body stand lower than its feet row.
+5. The hearts and the tool-call puff end on an empty frame.
+The monsters (monsters.py), each kind at each size:
+6. The same for their colours, the frame's edge and their bodies (a beetle's legs may
+   enclose a hole); the last knockedOut frame empty; the last hit frame the same as
+   idle frame 0; the hovered idle frames filling exactly the plain ones' pixels, since
+   the vector hover layer can repaint a pixel but never empty one.
+All of it:
+7. Every frame is the one that was approved: art/approved.json holds a hash per
+   frame. To accept a deliberate change, look at the new frames first, then rerun with
+   --approve (generate.py --approve does the same) and commit approved.json with it.
 """
 
 import hashlib
@@ -43,58 +29,114 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from keys import PORTED, effects, faces, hover_sheets, monsters  # noqa: E402
-from keys.compose import OUTLINE, blush, check_frames, hexrgb  # noqa: E402
+import monsters  # noqa: E402
+from pets import canvas, effects, moods, puffball  # noqa: E402
 
-APPROVED = os.path.join(HERE, 'keys', 'approved.json')
-SHADOW = ['#4f4054']
-
-
-def palette(mod):
-    base = [hexrgb(c) for c in mod.PALETTE + faces.COLOURS + effects.COLOURS + SHADOW]
-    return base + [blush(c) for c in base]
+APPROVED = os.path.join(HERE, 'approved.json')
 
 
-EFFECTS = ('zeds', 'bubble', 'spores', 'lantern', 'resting_lantern', 'puff')
+def check_frames(frames, palette):
+    """Every pixel in the palette (a Frame has no alpha)."""
+    for i, F in enumerate(frames):
+        bad = sorted(set(F.px.values()) - palette)
+        if bad:
+            raise AssertionError(f'frame {i}: colours outside the palette: {bad[:4]}')
 
 
-def body_sheets(mod):
-    """The species' sheets drawn with every effect left out."""
-    saved = {n: getattr(effects, n) for n in EFFECTS}
-    try:
-        for n in EFFECTS:
-            setattr(effects, n, lambda *a, **k: None)
-        getattr(mod, '_CACHE', {}).clear()
-        return dict(mod.sheets())
-    finally:
-        for n, f in saved.items():
-            setattr(effects, n, f)
-        getattr(mod, '_CACHE', {}).clear()
+def colours_in(value):
+    """Every '#rrggbb' in a module constant, however deep."""
+    if isinstance(value, str):
+        return {canvas.rgb(value)} if len(value) == 7 and value[0] == '#' else set()
+    if isinstance(value, dict):
+        return set().union(*map(colours_in, value.values()))
+    if isinstance(value, (list, tuple)):
+        return set().union(set(), *map(colours_in, value))
+    return set()
 
 
-def body_problems(F):
-    """Outline holes and floating pieces in one body-only frame (the frame's own
-    size: 48x32 for a pet, 16x16 for a monster)."""
-    out = hexrgb(OUTLINE)
-    shadow = {hexrgb(c) for c in SHADOW}
-    fill = {p for p, c in F.px.items() if c != out and c not in shadow and p[1] != F.h - 1}
-    holes = [(x, y) for (x, y) in fill
-             for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))
-             if 0 <= q[0] < F.w and 0 <= q[1] < F.h and q not in F.px]
-    pieces, left = [], set(fill)
+def palette(sp):
+    skin = set().union(*(colours_in(v) for m in (canvas, sp) for v in vars(m).values()))
+    return skin | {canvas.blush(c) for c in skin} | set().union(*(colours_in(v) for v in vars(effects).values()))
+
+
+def neighbours(x, y):
+    return (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)
+
+
+def pieces(points):
+    left, out = set(points), []
     while left:
         stack = [left.pop()]
         piece = set(stack)
         while stack:
-            x, y = stack.pop()
-            for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            for q in neighbours(*stack.pop()):
                 if q in left:
                     left.remove(q)
                     piece.add(q)
                     stack.append(q)
-        pieces.append(piece)
-    floating = [min(p) for p in pieces if len(p) < 20]
-    return sorted(set(holes))[:3], floating[:3]
+        out.append(piece)
+    return out
+
+
+def shape_problems(px, w=canvas.W, h=canvas.H, foot=canvas.FOOT, may_enclose=False):
+    """What is wrong with one body, a {pixel: colour} without effects or shadow."""
+    problems = []
+    plum = {canvas.rgb(canvas.OUTLINE), canvas.rgb(canvas.OUTLINE_LIT)}
+    gaps = sorted(p for p, c in px.items() if canvas.rgb(c) not in plum and any(q not in px for q in neighbours(*p)))
+    if gaps:
+        problems.append(f'no outline at {gaps[:3]}')
+    if len(pieces(px)) > 1:
+        problems.append(f'in {len(pieces(px))} pieces')
+    empty = {(x, y) for x in range(-1, w + 1) for y in range(-1, h + 1)} - set(px)
+    holes = [min(p) for p in pieces(empty) if (-1, -1) not in p]
+    if holes and not may_enclose:
+        problems.append(f'a hole at {holes[:3]}')
+    low = max(y for _x, y in px)
+    if low > foot:
+        problems.append(f'stands on row {low}, below its feet row {foot}')
+    return problems
+
+
+def pet_sheets(name):
+    out = {}
+    for mood, (frames, _fps) in moods.sheets(name).items():
+        out[mood] = frames
+    for mood, (frames, _fps) in moods.sheets(name, hover=True).items():
+        out[f'{mood}:hover'] = frames
+    if name == puffball.NAME:
+        out['tool-call'] = puffball.tool_call()[0]
+    return out
+
+
+def pet_problems(name):
+    sp, problems = moods.SPECIES[name], []
+    pal = palette(sp)
+    for mood, frames in pet_sheets(name).items():
+        try:
+            check_frames(frames, pal)
+        except AssertionError as e:
+            problems.append(f'{name} {mood}: {e}')
+        edge = [i for i, F in enumerate(frames) if any(y == 0 or x in (0, F.w - 1) for x, y in F.px)]
+        if edge:
+            problems.append(f'{name} {mood}: frames {edge} touch the frame edge')
+    for (body, key, lag, glow, lean) in sorted(moods.drawn):
+        if body == name:
+            px, _anchor = moods.outlined_body(body, key, lag, glow, lean)
+            problems += [f'{name} {key} (lag {lag}, lean {lean}): {p}' for p in shape_problems(px)]
+    return problems
+
+
+def once_problems():
+    problems = []
+    for what, frames in (('hearts', effects.hearts()[0]), ('tool-call puff', puffball.tool_call()[0])):
+        if frames[-1].px:
+            problems.append(f'{what}: the last frame is not empty')
+        blank = [i for i, F in enumerate(frames[:-1]) if not F.px]
+        if blank:
+            problems.append(f'{what}: frames {blank} are empty before the end')
+        if any(y == 0 or x == F.w - 1 for F in frames for x, y in F.px):
+            problems.append(f'{what}: touches the frame edge')
+    return problems
 
 
 def frame_hash(F):
@@ -102,116 +144,56 @@ def frame_hash(F):
 
 
 def hashes():
-    out = {}
-    for name, mod in sorted(PORTED.items()):
-        out[name] = {mood: [frame_hash(F) for F in frames] for mood, (frames, _fps) in mod.sheets().items()}
-        if hasattr(mod, 'tool_call'):
-            out[name]['tool-call'] = [frame_hash(F) for F in mod.tool_call()[0]]
-        for mood, frames in hover_sheets(mod).items():
-            out[name][f'{mood}:hover'] = [frame_hash(F) for F in frames]
+    out = {name: {mood: [frame_hash(F) for F in frames] for mood, frames in pet_sheets(name).items()}
+           for name in sorted(moods.SPECIES)}
     for kind in monsters.KINDS:
-        pins = {sheet: [frame_hash(F) for F in frames] for sheet, (frames, _fps) in monsters.sheets(kind).items()}
-        pins['idle:hover'] = [frame_hash(F) for F in monsters.hover(kind)]
-        out[f'monster:{kind}'] = pins
+        for size in monsters.SIZES:
+            pins = {sheet: [frame_hash(F) for F in frames]
+                    for sheet, (frames, _fps) in monsters.sheets(kind, size).items()}
+            pins['idle:hover'] = [frame_hash(F) for F in monsters.hover(kind, size)]
+            out[f'monster:{kind}:{size}'] = pins
     out['effects'] = {'hearts': [frame_hash(F) for F in effects.hearts()[0]]}
     return out
 
 
-def hearts_problems():
-    """Everything wrong with the hearts on a pet (check 7), one line each."""
-    frames, _fps = effects.hearts()
-    problems = []
-    try:
-        check_frames(frames, [hexrgb(c) for c in effects.COLOURS])
-    except AssertionError as e:
-        problems.append(f'hearts: {e}')
-    top = [i for i, F in enumerate(frames) if any(y == 0 for (_x, y) in F.px)]
-    if top:
-        problems.append(f'hearts: frames {top} draw on row 0, the top edge')
-    if frames[-1].px:
-        problems.append('hearts: the last frame is not empty')
-    for i, F in enumerate(frames[:-1]):
-        if not F.px:
-            problems.append(f'hearts: frame {i} is empty before the end')
-        holes, _floating = body_problems(F)
-        if holes:
-            problems.append(f'hearts frame {i}: outline hole next to {holes}')
-    return problems
-
-
-MONSTER_BODY = ('idle', 'hit', 'march')  # knockedOut has stars and a poof, not a body
-
-
 def monster_problems():
     """Everything wrong with the monster sheets, one line each (check 6)."""
-    pal = [hexrgb(c) for c in monsters.PALETTE + faces.COLOURS + SHADOW]
+    pal = set().union(*(colours_in(v) for m in (canvas, effects, monsters) for v in vars(m).values()))
     problems = []
     for kind in monsters.KINDS:
-        sheets = monsters.sheets(kind)
-        if tuple(sheets) != monsters.SHEETS:
-            problems.append(f'{kind}: sheets {tuple(sheets)}, expected {monsters.SHEETS}')
-            continue
-        hovered = monsters.hover(kind)
-        plain = sheets['idle'][0]
-        bodies = monsters.sheets(kind, lines=False)  # antennae and legs are 1 px lines
-        every = dict(sheets, **{'idle:hover': (hovered, 0)})
-        for sheet, (frames, _fps) in every.items():
-            sized = [i for i, F in enumerate(frames) if (F.w, F.h) != (16, 16) or F.image().size != (16, 16)]
-            if sized:
-                problems.append(f'{kind} {sheet}: frames {sized} are not 16x16')
-            try:
-                check_frames(frames, pal)
-            except AssertionError as e:
-                problems.append(f'{kind} {sheet}: {e}')
-            if sheet in MONSTER_BODY:
-                for i, F in enumerate(bodies[sheet][0]):
-                    holes, floating = body_problems(F)
-                    if holes:
-                        problems.append(f'{kind} {sheet} frame {i}: outline hole next to {holes}')
-                    if floating:
-                        problems.append(f'{kind} {sheet} frame {i}: a piece joined only through outline at {floating}')
-        if sheets['knockedOut'][0][-1].px:
-            problems.append(f'{kind} knockedOut: the last frame is not empty')
-        if sheets['hit'][0][-1].px != plain[0].px:
-            problems.append(f'{kind} hit: the last frame is not idle frame 0')
-        if len(hovered) != len(plain):
-            problems.append(f'{kind} idle:hover: {len(hovered)} frames, idle has {len(plain)}')
-        moved = [i for i, (A, B) in enumerate(zip(plain, hovered)) if A.px.keys() != B.px.keys()]
-        if moved:
-            problems.append(f'{kind} idle: hovered frames {moved} fill other pixels than the plain ones')
+        for size, side in monsters.SIZES.items():
+            what, sheets = f'{kind} {size}', monsters.sheets(kind, size)
+            assert tuple(sheets) == monsters.SHEETS
+            hovered, plain = monsters.hover(kind, size), sheets['idle'][0]
+            for sheet, frames in {**{n: f for n, (f, _fps) in sheets.items()}, 'idle:hover': hovered}.items():
+                try:
+                    check_frames(frames, pal)
+                except AssertionError as e:
+                    problems.append(f'{what} {sheet}: {e}')
+                if any((F.w, F.h) != (side, side) for F in frames):
+                    problems.append(f'{what} {sheet}: a frame is not {side}x{side}')
+                edge = [i for i, F in enumerate(frames) if any(y == 0 or x in (0, side - 1) for x, y in F.px)]
+                if edge:
+                    problems.append(f'{what} {sheet}: frames {edge} touch the frame edge')
+            if sheets['knockedOut'][0][-1].px:
+                problems.append(f'{what} knockedOut: the last frame is not empty')
+            if sheets['hit'][0][-1].px != plain[0].px:
+                problems.append(f'{what} hit: the last frame is not idle frame 0')
+            moved = [i for i, (A, B) in enumerate(zip(plain, hovered)) if A.px.keys() != B.px.keys()]
+            if moved or len(hovered) != len(plain):
+                problems.append(f'{what} idle: hovered frames {moved} fill other pixels than the plain ones')
+    for pose in sorted(monsters.drawn):
+        px, _face = monsters.body(*pose)
+        side = monsters.SIZES[pose[1]]
+        problems += [f'{pose}: {p}' for p in
+                     shape_problems(px, side, side, side - 3, may_enclose=pose[0] == 'beetle')]
     return problems
 
 
 def run(approve=False):
-    for name, mod in sorted(PORTED.items()):
-        pal = palette(mod)
-        sheets = dict(mod.sheets())
-        if hasattr(mod, 'tool_call'):
-            sheets['tool-call'] = mod.tool_call()
-        for mood, frames in hover_sheets(mod).items():
-            plain = sheets[mood][0]
-            moved = [i for i, (A, B) in enumerate(zip(plain, frames)) if A.px.keys() != B.px.keys()]
-            if moved:
-                sys.exit(f'{name} {mood}: hovered frames {moved} fill other pixels than the plain ones')
-            sheets[f'{mood}:hover'] = (frames, 0)
-        for mood, (frames, _fps) in sheets.items():
-            try:
-                check_frames(frames, pal)
-            except AssertionError as e:
-                sys.exit(f'{name} {mood}: {e}')
-            top = [i for i, F in enumerate(frames) if any(y == 0 for (_x, y) in F.px)]
-            if top:
-                sys.exit(f'{name} {mood}: frames {top} draw on row 0, the top edge')
-        for mood, (frames, _fps) in body_sheets(mod).items():
-            for i, F in enumerate(frames):
-                holes, floating = body_problems(F)
-                if holes:
-                    sys.exit(f'{name} {mood} frame {i}: outline hole next to {holes}')
-                if floating:
-                    sys.exit(f'{name} {mood} frame {i}: a piece joined only through outline at {floating}')
-    problems = hearts_problems()
+    problems = [p for name in moods.SPECIES for p in pet_problems(name)] + once_problems()
     if problems:
-        sys.exit('Hearts:\n  ' + '\n  '.join(problems))
+        sys.exit('Pets:\n  ' + '\n  '.join(problems))
     problems = monster_problems()
     if problems:
         sys.exit('Monster art:\n  ' + '\n  '.join(problems))
@@ -226,8 +208,8 @@ def run(approve=False):
     with open(APPROVED) as fh:
         was = json.load(fh)
     changed = []
-    for name, moods in now.items():
-        for mood, hs in moods.items():
+    for name, pins in now.items():
+        for mood, hs in pins.items():
             old = was.get(name, {}).get(mood)
             if old is None:
                 changed.append(f'{name} {mood}: not approved yet')
@@ -243,7 +225,7 @@ def run(approve=False):
     pets = sum(len(v) for name, m in now.items() if not name.startswith('monster:') for v in m.values())
     mons = sum(len(v) for name, m in now.items() if name.startswith('monster:') for v in m.values())
     print(f'monsters: {len(monsters.KINDS)} kinds, {mons} frames, palette and shape ok')
-    print('key-grid art: palette ok,', pets + mons, 'frames match art/keys/approved.json')
+    print('pets:', pets, 'frames, palette and shape ok; every frame matches art/approved.json')
 
 
 if __name__ == '__main__':

@@ -1,3 +1,4 @@
+import { ROWS, TOOL_CALL_ROWS } from './rows/puffball.generated'
 import { PORES, SHEETS, TOOL_CALL } from './sheets/puffball.generated'
 import type { SpeciesArt } from './types'
 
@@ -6,6 +7,7 @@ export const puffball: SpeciesArt = {
   name: 'puffball',
   color: 'white',
   sheets: SHEETS,
+  rows: ROWS,
   face: (look, isDozing) => (isDozing ? '(- -)' : '(o o)'),
-  toolCall: { sheet: TOOL_CALL, pores: PORES, text: '*puff*' },
+  toolCall: { sheet: TOOL_CALL, rows: TOOL_CALL_ROWS, pores: PORES, text: '*puff*' },
 }

@@ -7,7 +7,7 @@ low in the right margin beside the band over the prompt box (115 units wide, bot
 wide with its bottom at 226 it floated too high.
 
 ```bash
-uv run --python 3.12 --with vtracer --with pillow --with numpy \
+uv run --python 3.12 --with vtracer==0.6.15 --with pillow --with numpy \
     python plugins/looks/art/candy-console/generate.py            # add --from painting.png for a new one
 ```
 
@@ -33,13 +33,41 @@ arrives in two layers:
    alpha is the largest around each pixel, so the crisp Svg never peeks out. The picture pass
    adds steam over the painting: one soft wisp swaying up 18 units from the mug's
    rim, which the generator finds in the asset (topmost pink in the left 18%) and writes into the
-   shader. Shader points run bottom-up, as in GL. `still` turns the steam off.
+   shader. Shader points run bottom-up, as in GL. Under Reduce Motion no shader
+   plays and the Svg shows alone.
 
-`claude plugin validate` costs it at 103 ms once on a weak GPU (13 ms on a fast one) and 8.9 ms
-a frame for the steam (1.6 ms fast), at 30 fps.
+`claude plugin validate` costs it at 55 ms once on a weak GPU (13 ms on a fast one) and 10 ms
+a frame for the steam and the lamp (3.1 ms fast), at 30 fps.
+
+## Night
+
+Dark mode is the same painting in a dusky room, with the lamp lit. A map of the light (`DUSK` where
+none falls, white where the lamp shines: `POOL` on the shelf, `BULB` in the shade's opening) is drawn
+just above the painting. A filter on both slides the map down over the painting and multiplies it in,
+inside the painting's own alpha. The paths are not repeated, which would pass the 131,072 character
+limit, and there is no `<use>`, since the look checker refuses every `href`. In light mode neither the
+map nor the filter applies, and the lamp is off. Tried and dropped: a multiplied layer clipped to a
+traced outline, which left bright fringes where the outline missed the painting's edge.
+
+The shader paints the Svg's picture once, at start and at a new size. The app starts a new shader when
+the mode changes (its backdrop component is keyed by the mode, read from the code of Claude.app
+20.3155.1), so the night picture is painted too.
+
+## The lamp's switch
+
+A click on the lamp turns it the other way round: off by night, on by day. The hook counts the
+clicks (`hooks/lib/tap.ts`) and hands the shader `flip`, 0 or 1, so the Svg stays the same and nothing
+starts over. The picture pass knows the light at each point, since the generator writes `POOL` and
+`BULB` into it as arithmetic. By night it divides the light map's factor out; by day it adds a warm
+light. It tells the mode from the mug's side, which the lamp never reaches: red 0.98 by day and 0.35 by
+night. Where the Svg shows alone (mobile, Reduce Motion) a click changes nothing.
+
+The app passes no click to a backdrop while a question, a menu or a dialog is open in the session, the box
+with buttons under a finished reply included. The mod cannot work around it.
 
 ## Earlier tries
 
 - A flat illustration (keyboard, mug, plant, books) traced cleanly but looked plain, the
   generated image cut the books at its edge, and placed low it sat behind the composer.
-- vtracer 0.6.15 segfaults on import under Python 3.14; the generator runs under 3.12.
+- vtracer 0.6.15 segfaults on import under Python 3.14; the generator runs under 3.12. A newer vtracer
+  has no `convert_raw_image_to_svg`, so the version is pinned.

@@ -18,7 +18,8 @@ export function sceneOf(theme: ThemeSetArgs | undefined): string | undefined {
   return backdrop !== undefined && 'scene' in backdrop ? backdrop.scene : undefined
 }
 
-export function engine(on: On): Session {
+// `refuses` stands for a build that throws on a theme; the refused theme is recorded too.
+export function engine(on: On, refuses: (theme: ThemeSetArgs) => boolean = () => false): Session {
   const session: Session = {
     themes: [],
     statuses: [],
@@ -28,6 +29,9 @@ export function engine(on: On): Session {
 
   on('theme.set', ($: unknown, e: ThemeSetArgs) => {
     session.themes.push(e)
+    if (refuses(e)) {
+      throw new Error('theme.set: refused by this build')
+    }
 
     return { value: { isDrawn: true, requestId: 'test' } }
   })

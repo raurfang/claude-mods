@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from pixelsvg import Layer as BaseLayer, Particle, assemble, components, hexc, load as load_png, rgb, write_svgs  # noqa: E402
+from pixelsvg import TAP_CSS, Layer as BaseLayer, Particle, assemble, components, hexc, load as load_png, rgb, write_svgs  # noqa: E402
 
 W, H = 512, 288
 SEASONS = ('spring', 'summer', 'autumn', 'winter')
@@ -53,6 +53,7 @@ GROUND = {
 SNOW = ['#8a9cb8', '#c2cfe0', '#e3eaf3', '#ffffff']
 LEAVES = ['#d6702b', '#b4472a', '#d6ab30']
 BLOSSOM = ['#ec93ad', '#fbd0dc']
+COAL, FELT, SCARF = '#2a2730', '#4a4656', '#c43345'    # the snowman's hat
 STAR = ['#6f7aa3', '#c9cde6', '#fffbea']
 MOON = ['#a9a48c', '#d9d3b6', '#f6f1dc', '#fffbea']
 FIREFLY = ['#7f9a3c', '#e6f56a']
@@ -132,6 +133,24 @@ def plant(layer, asset, x0, season, rng):
     return x0, y0, asset.w, asset.h
 
 
+def mirrored(asset):
+    out = BaseLayer(asset.w, asset.h)
+    for (x, y), c in asset.px.items():
+        out.set(asset.w - 1 - x, y, c)
+    return out
+
+
+def top_hat(layer, cx, y):
+    """A top hat with a red band, its brim on row y, centred on cx."""
+    for x in range(cx - 6, cx + 7):
+        layer.set(x, y, COAL)
+    for yy in range(y - 7, y):
+        for x in range(cx - 4, cx + 5):
+            layer.set(x, yy, SCARF if yy in (y - 1, y - 2) else FELT if x == cx - 3 and yy > y - 7 else COAL)
+    for x in range(cx - 3, cx + 3):    # a little snow on its crown
+        layer.set(x, y - 8, SNOW[3])
+
+
 def fence(layer, x0, x1, season):
     base = min(near_top(x) for x in range(x0, x1 + 2))
     obj = Layer()
@@ -188,13 +207,24 @@ def scene(season, sky):
     """Every layer of one season: for each anchor, pixels shown in both modes, day only and
     night only, plus particles. Colours are day colours; night ones come from CSS."""
     rng = random.Random(f'almanac-{season}')
-    L = {k: Layer() for k in ('left', 'right', 'left-d', 'right-d', 'left-n', 'right-n')}
+    L = {k: Layer() for k in ('left', 'right', 'left-d', 'right-d', 'left-n', 'right-n', 'hat')}
     particles = []
     L['mid'] = ground(season, rng)
 
     lx, ly, lw, lh = plant(L['left'], load(f'{season}-left'), 6, season, rng)
     right = load(f'{season}-right')
-    rx, ry, rw, rh = plant(L['right'], right, W - right.w, season, rng)
+    if season == 'winter':
+        # The snowman stood left of the trees, where the message box covers it in most windows and
+        # takes its clicks. It stands in the corner now, under the big tree, facing the page.
+        big, small, snowman = components(right)[:3]
+        trees = BaseLayer(right.w - snowman[1].w, right.h)
+        for x0, piece in (big, small):
+            trees.paste(piece, x0 - snowman[1].w, right.h - piece.h)
+        rx, ry, rw, rh = plant(L['right'], trees, W - trees.w - 18, season, rng)
+        sx, sy, sw, _ = plant(L['right'], mirrored(snowman[1]), W - snowman[1].w - 2, season, rng)
+        top_hat(L['hat'], sx + sw - 1 - 15, sy + 1)
+    else:
+        rx, ry, rw, rh = plant(L['right'], right, W - right.w, season, rng)
     fence(L['left'], lx + lw + 6, lx + lw + 96, season)
 
     # Sky: clouds by day, the moon and stars by night.
@@ -273,7 +303,11 @@ def build(season, sky):
          L[key], L.get(f'{key}-d'), L.get(f'{key}-n'))
         for key in ('mid', 'left', 'right')
     ]
-    return assemble(groups, particles, MOTION, night, W, H), L, particles
+    if not L['hat'].px:
+        return assemble(groups, particles, MOTION, night, W, H), L, particles
+    hat = f' class="tap" width="100%" height="100%" viewBox="0 0 {W} {H}" preserveAspectRatio="{ANCHORS["right"]} slice"'
+    groups.append(('hat', hat, L['hat'], None, None))
+    return assemble(groups, particles, TAP_CSS + MOTION, night, W, H), L, particles
 
 
 def preview(L, particles, mode, path):

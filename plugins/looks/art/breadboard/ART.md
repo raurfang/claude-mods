@@ -57,6 +57,9 @@ Slow, and in whole pixels:
   cycle (7 to 13 s) and offset, so they never fire together.
 - The button is pressed every 10 s: the cap drops a pixel, darker, for 0.6 s.
 - The LED's glow breathes: its rings fade to 30% and back over 5 s each way.
+- A click on the LED puts it out, rings and all, and the next one lights it (`tap` and `rest` classes,
+  `TAP_CSS` in `../pixelsvg.py`). Every delay subtracts `--t`, the time the scene had run, so neither
+  a click nor the clock's redraw each minute starts the pulses over.
 - Under reduced motion the pulses are hidden, the button rests up and the glow stays full. The
   clock still keeps time: it changes by redraw, not by animation.
 

@@ -2,6 +2,8 @@ import type { On } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
+type T = Parameters<TestBody>[0]
+
 const BAND = (isWorking: boolean) =>
   ({
     plugin: 'spore-buddy',
@@ -26,10 +28,54 @@ function engineBand(on: On) {
   })
 }
 
-test('the mascot naps while idle and names the tool while working', async ($, on) => {
+// One main-loop model step (a subagent's with `agentId`) that asks for these tools.
+async function callTools($: T, names: string[], agentId?: string) {
+  uses = names.map(name => ({ name, input: {} }))
+  const input = { turnId: 't1', index: stepIndex++, messageCount: 1, model: 'claude-opus-5-5' }
+  for await (const _ of $.turn.step(agentId === undefined ? input : { ...input, agentId })) {
+    // drain
+  }
+}
+
+let uses: Array<{ name: string; input: unknown }> = []
+let stepIndex = 0
+
+function engineSteps(on: On) {
+  on('turn.step', async function* (_$, e) {
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: uses, stopReason: 'tool_use', usage: null }
+  })
+}
+
+async function workingLine($: T) {
+  const busy = await $.ui.mount({ ...BAND(true), surface: 'terminal' })
+  const text = (await busy.find({ type: 'Text', text: /^(Rummaging|Thinking)/ }))?.text
+  await busy.unmount()
+
+  return text
+}
+
+// A hook that may match every tool turns off web fetch's move to the background, among
+// others (Claude Code 2.1.358), so the mod names tools from the model's step instead.
+test('a tool call by itself is not heard: only the model step names tools', async ($, on) => {
   engineBand(on)
   on('tool.call', () => ({ result: {} }))
-  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await $.tool.call({ tool: 'WebFetch', url: 'https://example.com', prompt: 'x' } as never)
+  expect(await workingLine($)).toBe('Thinking very hard...')
+})
+
+test('of several tools in one step the last is named, and a subagent names none', async ($, on) => {
+  engineBand(on)
+  engineSteps(on)
+  await callTools($, ['Read', 'Grep'])
+  expect(await workingLine($)).toBe('Rummaging through Grep...')
+  await callTools($, ['Bash'], 'a1')
+  expect(await workingLine($)).toBe('Rummaging through Grep...')
+})
+
+test('the mascot naps while idle and names the tool while working', async ($, on) => {
+  engineBand(on)
+  engineSteps(on)
+  await callTools($, ['Bash'])
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const idle = await $.ui.mount({ ...BAND(false), surface })
@@ -48,19 +94,19 @@ test('the mascot naps while idle and names the tool while working', async ($, on
 
 test('an MCP tool is named by its own name, without the mcp__server__ prefix', async ($, on) => {
   engineBand(on)
-  on('tool.call', () => ({ result: {} }))
-  await $.tool.call({ tool: 'mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__batch' } as never)
+  engineSteps(on)
+  await callTools($, ['mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__batch'])
 
   const busy = await $.ui.mount({ ...BAND(true), surface: 'terminal' })
   expect((await busy.find({ type: 'Text', text: /Rummaging/ }))?.text).toBe('Rummaging through batch...')
   await busy.unmount()
 
-  await $.tool.call({ tool: 'mcp__plugin-authoring__scan_secrets' } as never)
+  await callTools($, ['mcp__plugin-authoring__scan_secrets'])
   const again = await $.ui.mount({ ...BAND(true), surface: 'terminal' })
   expect((await again.find({ type: 'Text', text: /Rummaging/ }))?.text).toBe('Rummaging through scan secrets...')
   await again.unmount()
 
-  await $.tool.call({ tool: 'mcp__lonely' } as never)
+  await callTools($, ['mcp__lonely'])
   const bare = await $.ui.mount({ ...BAND(true), surface: 'terminal' })
   expect((await bare.find({ type: 'Text', text: /Rummaging/ }))?.text).toBe('Rummaging through lonely...')
   await bare.unmount()

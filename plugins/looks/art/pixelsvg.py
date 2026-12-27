@@ -122,11 +122,23 @@ def svg_paths(layer, classes):
     return ''.join(out)
 
 
-def particle_svg(p, classes, w, h):
+# A scene that answers a click carries TAP_CSS at the start of its motion rules. What has class
+# `tap` shows after a click, what has class `rest` until one. The mod (hooks/lib/tap.ts) writes at
+# the mark which of the two shows, and --t: how long the scene had run when it was drawn anew.
+# Every delay subtracts --t, so a new drawing carries the motion on instead of starting it over.
+TAP_MARK = '/*tap*/'
+TAP_CSS = f'svg{{--t:0s}}.tap{{display:none}}{TAP_MARK}'
+
+
+def delay_css(seconds, is_carried):
+    return f'calc({seconds:g}s - var(--t))' if is_carried else f'{seconds:g}s'
+
+
+def particle_svg(p, classes, w, h, is_carried=False):
     body = svg_paths(p.layer(w, h), classes)
     if p.inner:
-        body = f'<g class="{p.inner}" style="animation-delay:{p.inner_delay:g}s">{body}</g>'
-    body = f'<g class="{p.cls}" style="animation-delay:{p.delay:g}s">{body}</g>'
+        body = f'<g class="{p.inner}" style="animation-delay:{delay_css(p.inner_delay, is_carried)}">{body}</g>'
+    body = f'<g class="{p.cls}" style="animation-delay:{delay_css(p.delay, is_carried)}">{body}</g>'
     return f'<g class="{p.mode}">{body}</g>' if p.mode else body
 
 
@@ -154,7 +166,7 @@ def assemble(groups, particles, motion, night_of, w, h):
         for mode, layer in (('d', day), ('n', night)):
             if layer is not None and layer.px:
                 body += f'<g class="{mode}">{svg_paths(layer, classes)}</g>'
-        body += ''.join(particle_svg(p, classes, w, h) for p in particles if p.anchor == key)
+        body += ''.join(particle_svg(p, classes, w, h, TAP_MARK in motion) for p in particles if p.anchor == key)
         parts.append(f'<svg{attrs}>{body}</svg>')
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" shape-rendering="crispEdges">'
             f'<style>{css}</style>{"".join(parts)}</svg>')

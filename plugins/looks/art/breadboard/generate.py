@@ -8,6 +8,8 @@ Motion, all slow and in whole pixels: small current pulses run along the straigh
 on its own cycle; the button is pressed every ten seconds; the LED's glow breathes. Under reduced
 motion the pulses are hidden, the button rests up and the glow stays full.
 
+A click on the LED puts it out, glow and all, and the next one lights it again.
+
 Everything is drawn in day colours and NIGHT maps each one to its night colour. Holes, wires and
 parts are straight edges and small grids, drawn in code at real size.
 
@@ -24,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from pixelsvg import Layer, Particle, assemble, rgb, write_svgs  # noqa: E402
+from pixelsvg import TAP_CSS, Layer, Particle, assemble, delay_css, rgb, write_svgs  # noqa: E402
 
 # 288 art pixels are the window's height. The layers are 1024 wide and pinned to the bottom-right,
 # so they scale by the window's height alike and keep one pixel size on wide windows.
@@ -46,6 +48,8 @@ WIRES = {
 }
 PULSE = ('#ffffff', '#ffffff')
 LED = [('#e2ffe9', '#ecfff1'), ('#41d36b', '#5cf08a'), ('#1f8f45', '#2fae58'), ('#17693a', '#1e7a42')]
+# The LED after a click: the same green plastic with no light in it.
+LED_OFF = [('#8fb39b', '#5f7f6a'), ('#3f7350', '#2b5238'), ('#2f5a3d', '#203f2b'), ('#24472f', '#183021')]
 RESISTOR = [('#f2dfb6', '#cdb88d'), ('#e2c995', '#b39d71'), ('#b89e6a', '#8a7650')]
 BANDS = {'red': ('#cf3a2f', '#c4352b'), 'brown': ('#7a4a2a', '#6c4024'), 'gold': ('#c9a227', '#b8931f')}
 CHIP = [('#55595f', '#4a4e55'), ('#2e3034', '#2a2c31'), ('#1b1c1f', '#17181b')]   # epoxy: lit, body, shade
@@ -60,7 +64,7 @@ GLOW_DAY = [('#c7ecd2', '#c7ecd2'), ('#dcf3e3', '#dcf3e3')]      # day only
 GLOW_NIGHT = [('#1f4f2d', '#1f4f2d'), ('#173521', '#173521')]    # night only
 
 ALL = ([HOLE, HOLE_RIM, CHANNEL, RAIL_RED, RAIL_BLUE, SHADOW, PULSE, CHIP_INK, FACE] + SEGMENT + METAL +
-       [c for r in WIRES.values() for c in r] + LED + RESISTOR + list(BANDS.values()) + CHIP +
+       [c for r in WIRES.values() for c in r] + LED + LED_OFF + RESISTOR + list(BANDS.values()) + CHIP +
        BUTTON + CAP + GLOW_DAY + GLOW_NIGHT)
 NIGHT = dict(ALL)
 assert len(NIGHT) == len(ALL), 'two parts share a day colour'
@@ -235,21 +239,24 @@ def resistor(layer, shadow, x, y0, y1):
     tip(layer, x, y1)
 
 
-def led(layer, shadow, xl, xr, y):
-    """A green LED with its legs in the holes at (xl, y) and (xr, y), its dome above them."""
-    hi, mid, lo, dk = (c[0] for c in LED)
+def led(layer, shadow, unlit, xl, xr, y):
+    """A green LED with its legs in the holes at (xl, y) and (xr, y), its dome above them. unlit gets
+    the dome as it looks with no light."""
     cx = (xl + xr + 1) / 2
     x0, x1 = round(cx - 3), round(cx + 2)
     dome_top, flange = y - 13, y - 7
+    for target, colours in ((layer, LED), (unlit, LED_OFF)):
+        hi, mid, lo, dk = (c[0] for c in colours)
+        for yy in range(dome_top, flange):
+            a, b = (x0 + 1, x1 - 1) if yy == dome_top else (x0, x1)
+            for xx in range(a, b + 1):
+                target.set(xx, yy, lo if xx == b or yy == flange - 1 else mid)
+        for xx, yy in ((x0 + 1, dome_top + 1), (x0 + 1, dome_top + 2), (x0 + 2, dome_top + 1)):
+            target.set(xx, yy, hi)
+        for xx in range(x0 - 1, x1 + 2):
+            target.set(xx, flange, dk)
     for yy in range(dome_top, flange):
-        a, b = (x0 + 1, x1 - 1) if yy == dome_top else (x0, x1)
-        for xx in range(a, b + 1):
-            layer.set(xx, yy, lo if xx == b or yy == flange - 1 else mid)
-        shadow.set(b + 1, yy + 1, SHADOW[0])
-    for xx, yy in ((x0 + 1, dome_top + 1), (x0 + 1, dome_top + 2), (x0 + 2, dome_top + 1)):
-        layer.set(xx, yy, hi)
-    for xx in range(x0 - 1, x1 + 2):
-        layer.set(xx, flange, dk)
+        shadow.set((x1 - 1 if yy == dome_top else x1) + 1, yy + 1, SHADOW[0])
     shadow.set(x1 + 2, flange + 1, SHADOW[0])
     for leg in (xl + 1, xr):
         for yy in range(flange + 1, y):
@@ -388,20 +395,21 @@ def display(layer, shadow, c_right):
 
 # ---------------------------------------------------------------- scene
 
-GLOW = '.glow{animation:breathe 5s ease-in-out infinite alternate}@keyframes breathe{from{opacity:1}to{opacity:.3}}'
+NO_DELAY = delay_css(0, True)
+GLOW = f'.glow{{animation:breathe 5s ease-in-out {NO_DELAY} infinite alternate}}' + '@keyframes breathe{from{opacity:1}to{opacity:.3}}'
 PRESS = 10.0                 # seconds between button presses
 PULSE_SPEED = 8.0            # pixels a second
 
 
 def motion(pulses):
-    css = [GLOW, f'.pulse,.bd{{opacity:0}}.seg{{display:none}}{CLOCK_MARK}',
-           f'.bu{{animation:bu {PRESS:g}s infinite}}.bd{{animation:bd {PRESS:g}s infinite}}',
+    css = [TAP_CSS, GLOW, f'.pulse,.bd{{opacity:0}}.seg{{display:none}}{CLOCK_MARK}',
+           f'.bu{{animation:bu {PRESS:g}s {NO_DELAY} infinite}}.bd{{animation:bd {PRESS:g}s {NO_DELAY} infinite}}',
            '@keyframes bu{0%,5.9%{opacity:0}6%,100%{opacity:1}}@keyframes bd{0%,5.9%{opacity:1}6%,100%{opacity:0}}']
     for i, (p, period, delay) in enumerate(pulses):
         travel = p.length / PULSE_SPEED
         f = 100 * travel / period
         dx, dy = p.dx * p.length, p.dy * p.length
-        css.append(f'.p{i}{{animation:p{i} {period:g}s steps({p.length}) infinite {delay:g}s}}')
+        css.append(f'.p{i}{{animation:p{i} {period:g}s steps({p.length}) infinite {delay_css(delay, True)}}}')
         css.append(f'@keyframes p{i}{{0%{{transform:translate(0,0);opacity:1}}'
                    f'{f:.2f}%{{transform:translate({dx}px,{dy}px);opacity:1}}'
                    f'{f + 0.01:.2f}%,100%{{transform:translate({dx}px,{dy}px);opacity:0}}}}')
@@ -412,7 +420,7 @@ ANCHOR = 'width="100%" height="100%" viewBox="0 0 {w} {h}" preserveAspectRatio="
 
 
 def build():
-    board, glow_d, glow_n, shadow, parts = (Layer(W, H) for _ in range(5))
+    board, glow_d, glow_n, shadow, parts, unlit = (Layer(W, H) for _ in range(6))
     pulses = []
     # The rail: two rows of holes, a red line above them and a blue one below, + and - signs.
     for c in rail_cols():
@@ -454,7 +462,7 @@ def build():
     pulses.append(jumper_v(parts, shadow, c1, rows[10], rows[15], 'red'))
     pulses.append(jumper_v(parts, shadow, c0, rows[18], rows[23], 'green'))
     resistor(parts, shadow, c1, rows[21], rows[25])
-    cx, cy = led(parts, shadow, c0, c1, rows[-1])
+    cx, cy = led(parts, shadow, unlit, c0, c1, rows[-1])
     glow(glow_d, glow_n, board, parts, cx, cy)
     for key in list(shadow.px):        # a shadow never covers a hole
         if board.px.get(key) == HOLE[0]:
@@ -468,12 +476,13 @@ def build():
     a = ' ' + ANCHOR.format(w=W, h=H, par='xMaxYMax')
     groups = [
         ('board', a, board, None, None),
-        ('glow', ' class="glow"' + a, None, glow_d, glow_n),
+        ('glow', ' class="glow rest"' + a, None, glow_d, glow_n),
         ('shadow', a, shadow, None, None),
         ('parts', a, parts, None, None),
+        ('unlit', ' class="tap"' + a, unlit, None, None),
     ]
     source = assemble(groups, particles, motion(timed), night_of, W, H)
-    source = source.replace(' style="animation-delay:0s"', '')
+    source = source.replace(f' style="animation-delay:{NO_DELAY}"', '')
     rest = Layer(W, H)   # the button up, and 12:34 on the clock, for the preview
     for x, y, c in cap_up:
         rest.set(x, y, c)

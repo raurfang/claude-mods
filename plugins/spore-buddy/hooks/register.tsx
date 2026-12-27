@@ -1,12 +1,14 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
-import { heartsSvg, HEARTS_MS, mascotSvg, PET_HEIGHT, PET_WIDTH, puffSvg, SPECIES, terminalPet, TICK_MS } from './pet/art'
+import { heartsSvg, HEARTS_MS, mascotSvg, moodOf, PET_HEIGHT, PET_WIDTH, PET_WINDOW, puffSvg, SPECIES, terminalPet, TICK_MS } from './pet/art'
 import { effortLevel, isSpecies, poseFor, randomSpecies, speciesFor } from './pet/choose'
 import type { Species } from './pet/choose'
 import type { Look } from './pet/art'
+import type { BesideMessage, BesideProps } from './pet/beside'
+import { COLUMNS, ROWS } from './pet/place'
 import type { EffortLevel } from '../types'
 import { demoHit, demoKnockOut, firstDemo, startDemo } from './fight/demo'
-import { monsterAlt, monsterSvg, terminalMonster, MONSTER_FRAME, ZOOM } from './fight/art'
+import { monsterAlt, monsterSvg, terminalMonster, MONSTER_SIDE } from './fight/art'
 import {
   applyEdit,
   applyReport,
@@ -43,8 +45,12 @@ const petAt = atom({ plugin: 'spore-buddy', key: 'petAt' } as const, null)
 // This session's random species, kept in $.state so a reload (such as the option's own
 // change) keeps the same mushroom.
 const randomPick = atom({ plugin: 'spore-buddy', key: 'randomSpecies' } as const, null)
-// The userConfig field behind the random toggle.
+// Whether the gutter beside the message box is wide enough for the pet: its Client there
+// says so. False until it does, so the pet starts in the band.
+const hasRoom = atom({ plugin: 'spore-buddy', key: 'hasRoom' } as const, false)
+// The userConfig fields behind the random toggle and the pet's place on the desktop.
 const RANDOM_FIELD = 'randomSpecies'
+const PLACE_FIELD = 'place'
 const PETS_KEY = 'pets'
 // How long the terminal shows a tool call's puff, in milliseconds.
 const PUFF_MS = 900
@@ -112,6 +118,18 @@ async function setEffort($: EngineInterface, value: EffortLevel | null): Promise
   if ((await read($, effort)) !== value) {
     await update($, effort, () => value)
   }
+}
+
+// The tools a model step asks for: the last one is named, and all of them count for the puff.
+async function noteTools($: EngineInterface, uses: ReadonlyArray<{ name: string }>): Promise<void> {
+  const last = uses[uses.length - 1]
+  if (last === undefined) {
+    return
+  }
+  await update($, lastTool, () => last.name)
+  await update($, toolCalls, n => n + uses.length)
+  const now = await $.clock.now()
+  await update($, toolCallAt, () => now)
 }
 
 // The terminal animates by redrawing on a clock tick. The timer starts with the first
@@ -283,18 +301,18 @@ async function speciesNow($: EngineInterface, isRandom: boolean): Promise<Specie
   return speciesFor(await read($, model))
 }
 
-// The config row of the random toggle. Its key is `<plugin>.<field>`; the plugin part can
+// The config row of an option. Its key is `<plugin>.<field>`; the plugin part can
 // carry the marketplace (`spore-buddy@claude-mods`), so match the field and the name.
-async function randomRow($: EngineInterface) {
+async function configRow($: EngineInterface, field: string) {
   const rows = await $.config.list()
 
-  return rows.find(row => row.key.endsWith(`.${RANDOM_FIELD}`) && row.key.startsWith('spore-buddy'))
+  return rows.find(row => row.key.endsWith(`.${field}`) && row.key.startsWith('spore-buddy'))
 }
 
 // Flip the option as the config menu would; the engine then reloads the mod with it.
 async function toggleRandom($: EngineInterface, current: boolean): Promise<string> {
   try {
-    const row = await randomRow($)
+    const row = await configRow($, RANDOM_FIELD)
     const isOn = typeof row?.value === 'boolean' ? row.value : current
     const result = await $.config.set({ key: row?.key ?? `spore-buddy.${RANDOM_FIELD}`, value: !isOn })
     if (result.deny) {
@@ -309,12 +327,42 @@ async function toggleRandom($: EngineInterface, current: boolean): Promise<strin
   }
 }
 
+// Set the place option as the config menu would; the engine then reloads the mod with it.
+const PLACES = {
+  beside: 'Spore Buddy stands to the right of the message box where there is room, else in the band above it.',
+  left: 'Spore Buddy stands to the left of the message box where there is room, else in the band above it.',
+  band: 'Spore Buddy stands in the band above the message box.',
+}
+
+async function setPlace($: EngineInterface, place: keyof typeof PLACES): Promise<string> {
+  try {
+    const row = await configRow($, PLACE_FIELD)
+    const result = await $.config.set({ key: row?.key ?? `spore-buddy.${PLACE_FIELD}`, value: place })
+    if (result.deny) {
+      return `Spore Buddy could not change its place: ${result.deny}`
+    }
+
+    return PLACES[place]
+  } catch (error) {
+    return `Spore Buddy could not change its place: ${error instanceof Error ? error.message : String(error)}`
+  }
+}
+
+// The boss fight needs the band: its monsters and its line have no room beside the box.
+async function isFighting($: EngineInterface): Promise<boolean> {
+  const now = await nowMs($)
+  const current = await read($, fight)
+
+  return standing(current, now).length > 0 || battleLine(current, now) !== null
+}
+
 async function lookOf($: EngineInterface, isWorking: boolean): Promise<Look> {
   return { pose: poseFor(await read($, effort)), isAwake: isWorking }
 }
 
 const USAGE =
   'Usage: /spore-buddy shows or hides the mascot; /spore-buddy random switches the random mushroom on or off; ' +
+  '/spore-buddy right, left and band put it to the right of the message box, to its left or above it (desktop); ' +
   '/spore-buddy fight plays a sample boss fight (then fight hit, fight ko, fight march or fight clear).'
 
 // The demo commands go through the same helper a real event does.
@@ -346,11 +394,19 @@ async function demoFight($: EngineInterface, sub: string): Promise<string> {
   return USAGE
 }
 
+function petToast(isWorking: boolean): string {
+  return isWorking ? 'Spore Buddy wiggles happily, still busy.' : 'Spore Buddy stirs and smiles in its sleep.'
+}
+
 const NO_DEMO = 'No demo fight: run /spore-buddy fight first.'
 
 export const register: Register = (on, options) => {
   const isRandom = options[RANDOM_FIELD] === true
   const monsterArt = options.monsterArt === 'png' ? 'png' : 'vector'
+  const isBesideWanted = options[PLACE_FIELD] !== 'band'
+  const side = options[PLACE_FIELD] === 'left' ? 'left' : 'right'
+  // Set when the pet's Client failed: it stays in the band until the mod loads again.
+  let hasBesideFailed = false
 
   // The mascot is decoration: nothing here may fail the session's start.
   on('session.start', async ($, e, next) => {
@@ -380,8 +436,8 @@ export const register: Register = (on, options) => {
       await $.command.register({
         name: 'spore-buddy',
         description:
-          'Show or hide the mushroom mascot; "random" switches between a random mushroom and one per model; "fight" plays a sample boss fight',
-        argumentHint: '[random|fight]',
+          'Show or hide the mushroom mascot; "random" switches between a random mushroom and one per model; "right", "left" and "band" choose its place on the desktop; "fight" plays a sample boss fight',
+        argumentHint: '[random|right|left|band|fight]',
       })
     } catch {
       // Without the command the band still shows, and Hide still works.
@@ -394,6 +450,9 @@ export const register: Register = (on, options) => {
     const arg = e.args.trim().toLowerCase()
     if (arg === 'random') {
       return { text: await toggleRandom($, isRandom) }
+    }
+    if (arg === 'beside' || arg === 'right' || arg === 'left' || arg === 'band') {
+      return { text: await setPlace($, arg === 'right' ? 'beside' : arg) }
     }
     if (arg === 'fight' || arg.startsWith('fight ')) {
       return { text: await demoFight($, arg.slice('fight'.length).trim()) }
@@ -411,17 +470,6 @@ export const register: Register = (on, options) => {
   // The mascot is decoration: a failed state write must never hold up a prompt or a tool call.
   on('prompt.submit', ($, e, next) => {
     update($, lastTool, () => null).catch(() => {})
-
-    return next(e)
-  })
-
-  on('tool.call', ($, e, next) => {
-    update($, lastTool, () => e.tool).catch(() => {})
-    update($, toolCalls, n => n + 1).catch(() => {})
-    $.clock
-      .now()
-      .then(now => update($, toolCallAt, () => now))
-      .catch(() => {})
 
     return next(e)
   })
@@ -461,14 +509,100 @@ export const register: Register = (on, options) => {
   })
 
   // Effort is seen only on a model request: observe the main loop's and pass the step on.
-  // The step's model also follows a /model switch made mid-session.
+  // The step's model also follows a /model switch made mid-session. The step's answer names
+  // the tools about to run. A `tool.call` hook without a matcher would name them too, but a
+  // hook that may match a tool turns off web fetch's and web search's move to the background
+  // and a served call's live output (Claude Code 2.1.358).
   on('turn.step', async function* ($, e, next) {
-    if (e.agentId === undefined) {
-      setModel($, e.model).catch(() => {})
-      setEffort($, effortLevel(e.effort)).catch(() => {})
+    if (e.agentId !== undefined) {
+      return yield* next(e)
+    }
+    setModel($, e.model).catch(() => {})
+    setEffort($, effortLevel(e.effort)).catch(() => {})
+
+    const result = yield* next(e)
+    await noteTools($, result.toolUses).catch(() => {})
+
+    return result
+  })
+
+  // The desktop keeps (48px - 1 line) / 2, about 14 px, free above and below the band.
+  // A band that holds only the pet takes half a line of it back on each side. The app
+  // drops a margin on the outermost Box and on an only child, so the Box with the margin
+  // gets an empty sibling. With more rows the stack goes back as it came: the app draws
+  // its line and gap between rows only while nothing wraps them.
+  on('ui.render', { component: 'AbovePromptList' }, async ($, e, next) => {
+    const band = await next(e)
+    const isAlone = e.props.rows.length === 1 && e.props.rows[0]?.plugin === 'spore-buddy'
+    if (e.surface !== 'desktop' || !isAlone || (await read($, isHidden))) {
+      return band
+    }
+    const { Box } = $.ui.resolve(e)
+
+    return (
+      <Box flexDirection="column">
+        <Box position="absolute" />
+        <Box flexDirection="column" marginY={-1}>
+          {band}
+        </Box>
+      </Box>
+    )
+  })
+
+  // The pet beside the message box. The Client stays there with no width while the pet is
+  // in the band, so it can say when there is room again.
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+    if (e.surface !== 'desktop' || !isBesideWanted || hasBesideFailed || (await read($, isHidden))) {
+      return next(e)
+    }
+    const { isWorking } = e.props
+    const fits = e.props.maxColumns >= COLUMNS
+    const isShown = (side === 'left' || fits) && !(await isFighting($))
+    const { rows, toolCall } = SPECIES[await speciesNow($, isRandom)]
+    const mood = moodOf(await lookOf($, isWorking))
+    const puff = toolCall ? { calls: await read($, toolCalls), sheet: toolCall.rows, pores: toolCall.pores[mood] } : null
+    const { Box, Client } = $.ui.resolve(e)
+    const props = { pet: isShown ? rows[mood] : null, side, hasRoom: fits, isWorking, puff } satisfies BesideProps
+    if (side === 'left') {
+      // From a cell with no width, at the box's right edge, the region floats left over the
+      // whole pane.
+      return (
+        <Box width={0} height={1}>
+          <Box position="absolute" right={0} bottom={0} width={e.props.floatColumns}>
+            <Client key="beside" module="./pet/beside.tsx" width={e.props.floatColumns} height={ROWS} props={props} />
+          </Box>
+        </Box>
+      )
     }
 
-    return yield* next(e)
+    return (
+      <Client
+        key="beside"
+        module="./pet/beside.tsx"
+        width={isShown ? COLUMNS : 0}
+        height={isShown ? ROWS : 1}
+        props={props}
+      />
+    )
+  })
+
+  on('ui.message', async ($, e) => {
+    const said = e.data as BesideMessage
+    if ('isPetted' in said) {
+      void addPet($)
+      $.ui.toast(petToast(said.isWorking))
+    } else if ((await read($, hasRoom)) !== said.hasRoom) {
+      await update($, hasRoom, () => said.hasRoom)
+    }
+
+    return {}
+  })
+
+  on('ui.fault', async ($, e, next) => {
+    hasBesideFailed = true
+    await update($, hasRoom, () => false)
+
+    return next(e)
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
@@ -478,6 +612,11 @@ export const register: Register = (on, options) => {
       if (e.surface === 'desktop') {
         petShown = null
       }
+      return below
+    }
+    if (e.surface === 'desktop' && isBesideWanted && (await read($, hasRoom)) && !(await isFighting($))) {
+      petShown = null
+
       return below
     }
 
@@ -497,7 +636,7 @@ export const register: Register = (on, options) => {
         .then(now => startHearts($, now))
         .catch(() => {})
       void addPet($)
-      $.ui.toast(isWorking ? 'Spore Buddy wiggles happily, still busy.' : 'Spore Buddy stirs and smiles in its sleep.')
+      $.ui.toast(petToast(isWorking))
     }
     const hide = () => update($, isHidden, () => true)
 
@@ -520,7 +659,7 @@ export const register: Register = (on, options) => {
           : null
       const overlay = puff ? (
         <Box position="absolute" top={0} left={0}>
-          <Svg source={puff} alt="a puff of spores" width={PET_WIDTH} height={PET_HEIGHT} isInteractive />
+          <Svg source={puff} alt="a puff of spores" width={PET_WIDTH} height={PET_HEIGHT} />
         </Box>
       ) : null
       // The hearts on a pet, in their own Svg over the pet like the puff, so the pet's
@@ -529,7 +668,7 @@ export const register: Register = (on, options) => {
       const hearts =
         heartsAt === null ? null : (
           <Box position="absolute" top={0} left={0}>
-            <Svg source={heartsSvg(heartsAt)} alt="hearts" width={PET_WIDTH} height={PET_HEIGHT} isInteractive />
+            <Svg source={heartsSvg(heartsAt)} alt="hearts" width={PET_WIDTH} height={PET_HEIGHT} />
           </Box>
         )
 
@@ -539,14 +678,21 @@ export const register: Register = (on, options) => {
       return (
         <Box flexDirection="column">
           <Box key="spore-buddy-band" position="relative" flexDirection="row" alignItems="center" gap={1}>
-            <Box position="relative">
-              <Svg
-                source={source}
-                alt={`Spore Buddy, a ${art.name} mushroom-person`}
-                width={PET_WIDTH}
-                height={PET_HEIGHT}
-                isInteractive
-              />
+            <Box key="spore-buddy-pet" position="relative">
+              {/* A window on a picture twice its height: `bottom` shows the plain pet in the
+                  lower half; a hover pins the picture's top, so the hovered one shows. The
+                  source stays the same, so the loop keeps its place. */}
+              <Box position="relative" overflow="hidden">
+                <Box position="absolute" left={0} bottom={0} flexDirection="column" hover={{ top: 0 }}>
+                  <Svg
+                    source={source}
+                    alt={`Spore Buddy, a ${art.name} mushroom-person`}
+                    width={PET_WIDTH}
+                    height={PET_HEIGHT * 2}
+                  />
+                </Box>
+                <Svg source={PET_WINDOW} alt="" width={PET_WIDTH} height={PET_HEIGHT} />
+              </Box>
               {overlay}
               {hearts}
             </Box>
@@ -554,15 +700,15 @@ export const register: Register = (on, options) => {
               <Box flexDirection="row" alignItems="flex-end" alignSelf="flex-end" gap={1}>
                 {drawn.map(m => {
                   const source = monsterSvg(m, now, monsterArt)
-                  const size = MONSTER_FRAME * ZOOM[m.size]
+                  const side = MONSTER_SIDE[m.size]
 
                   return source === null ? null : (
                     <Svg
                       key={`monster-${m.id}`}
                       source={source}
                       alt={monsterAlt(m)}
-                      width={size}
-                      height={size}
+                      width={side}
+                      height={side}
                       isInteractive={monsterArt === 'vector' ? true : undefined}
                     />
                   )

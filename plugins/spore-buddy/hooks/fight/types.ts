@@ -7,16 +7,16 @@ export type Kind = 'beetle' | 'snail' | 'ghost' | 'slime'
 // ends on an empty frame.
 export type MonsterSheet = 'idle' | 'hit' | 'knockedOut' | 'march'
 
-// One monster animation: `frames` 16x16 frames side by side, played at `fps`. `svg` is
-// the strip as SVG paths in art pixels; `hover`, on `idle` only, the pixels the
-// hovered face repaints. `png[zoom]` is the strip as a base64 PNG scaled to zoom x 2
-// image pixels per art pixel. Made by art/generate.py.
+// One monster animation at one size: `frames` square frames side by side, played at
+// `fps`. `svg` is the strip as SVG paths in art pixels; `hover`, on `idle` only, the
+// pixels the hovered face repaints. `png` is the strip as a base64 PNG, one image pixel
+// per art pixel. Made by art/generate.py.
 export type MonsterSheetData = {
   frames: number
   fps: number
   svg: string
   hover?: string
-  png: { 2: string; 3: string; 4: string }
+  png: string
 }
 
 // How big a monster is, and so how many hits it takes. Set when it spawns.

@@ -39,13 +39,21 @@ function world(on: On, model: string | null) {
   })
   on('session.start', (_$, e) => ({ cwd: e.cwd }))
   on('command.register', () => ({ value: { command: 'spore-buddy' } }))
-  on('tool.call', () => ({ result: {} }))
   on('turn.step', async function* (_$, e) {
-    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null }
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: uses, stopReason: 'end_turn', usage: null }
   })
 }
 
 let stepIndex = 0
+// The tool calls the next model step answers with.
+let uses: Array<{ name: string; input: unknown }> = []
+
+// One model step that asks for these tools, on the session's own model.
+async function callTools($: T, model: string, ...names: string[]) {
+  uses = names.map(name => ({ name, input: {} }))
+  await step($, { model })
+  uses = []
+}
 
 async function step($: T, input: { model: string; effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max'; agentId?: string }) {
   const stream = $.turn.step({ turnId: 't1', index: stepIndex++, messageCount: 1, ...input })
@@ -54,10 +62,11 @@ async function step($: T, input: { model: string; effort?: 'low' | 'medium' | 'h
   }
 }
 
-// The pet's Svg, and the tool-call puff's Svg laid over it while it plays.
+// The pet's Svg, and the tool-call puff's Svg laid over it while it plays. (The empty
+// Svg that gives the pet's window its size has no alt.)
 async function desktopPet($: T, isWorking = true) {
   const ui = await $.ui.mount({ ...BAND(isWorking), surface: 'desktop' })
-  const [svg, puff] = await ui.findAll({ type: 'Svg' })
+  const [svg, puff] = (await ui.findAll({ type: 'Svg' })).filter(s => s.props.alt !== '')
   await ui.unmount()
 
   return {
@@ -65,6 +74,7 @@ async function desktopPet($: T, isWorking = true) {
     source: String(svg?.props.source),
     width: svg?.props.width,
     height: svg?.props.height,
+    isInteractive: svg?.props.isInteractive,
     puff: puff === undefined ? null : String(puff.props.source),
   }
 }
@@ -211,13 +221,13 @@ test('the puffball puffs on each tool call, on the terminal and on desktop', asy
   expect(await terminalFace($)).not.toContain('*puff*')
   expect((await desktopPet($)).puff).toBeNull()
 
-  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await callTools($, 'claude-haiku-5-5', 'Bash')
   expect(await terminalFace($)).toContain('*puff*')
   const first = await desktopPet($)
   expect(first.puff).toContain('id="puff-1"')
   expect(first.puff).toContain('repeatCount="1" fill="freeze"')
 
-  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await callTools($, 'claude-haiku-5-5', 'Bash')
   expect((await desktopPet($)).puff).toContain('id="puff-2"')
 })
 
@@ -229,9 +239,9 @@ for (const model of ['claude-opus-5-5', 'claude-haiku-5-5']) {
     world(on, model)
     await $.session.start(START)
     const before = await desktopPet($)
-    await $.tool.call({ tool: 'Bash', command: 'ls' })
+    await callTools($, model, 'Bash')
     const during = await desktopPet($)
-    await $.tool.call({ tool: 'Read', file_path: '/tmp/x' })
+    await callTools($, model, 'Read')
     const after = await desktopPet($)
 
     expect([during.source, during.alt]).toEqual([before.source, before.alt])
@@ -243,7 +253,7 @@ test('only the puffball lays a puff over the pet', async ($, on) => {
   mock.clock(on)
   world(on, 'claude-opus-5-5')
   await $.session.start(START)
-  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await callTools($, 'claude-opus-5-5', 'Bash')
 
   expect((await desktopPet($)).puff).toBeNull()
   expect(puffSvg('fly-agaric', { pose: 'hop', isAwake: true }, 1, 0)).toBeNull()
@@ -254,27 +264,28 @@ test('the puff starts from the pore where the running loop has the pet', async (
   world(on, 'claude-haiku-5-5')
   await $.session.start(START)
   // The pet hops at 12 frames a second; frames 5 and 6 are the top of the hop, the
-  // pore 4 art pixels above where it is at rest.
+  // pore 8 pixels above where it is at rest.
   await desktopPet($)
   await clock.advance(450)
-  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await callTools($, 'claude-haiku-5-5', 'Bash')
 
-  expect((await desktopPet($)).puff).toContain('transform="translate(0 -4)"')
+  expect((await desktopPet($)).puff).toContain('transform="translate(0 -8)"')
   expect(puffSvg('puffball', { pose: 'hop', isAwake: true }, 1, 0)).toContain('transform="translate(0 0)"')
   // Past the loop's end it wraps around: 26 frames at 12 fps.
   expect(puffSvg('puffball', { pose: 'hop', isAwake: true }, 1, 26_000 / 12 + 450)).toContain(
-    'transform="translate(0 -4)"',
+    'transform="translate(0 -8)"',
   )
 })
 
-test('desktop draws the pixel pet at 2x, so each art pixel stays a whole number of screen pixels', async ($, on) => {
+test('desktop draws the pet 64 px high, one CSS pixel per art pixel, in a window on a picture twice as high', async ($, on) => {
   world(on, 'claude-opus-5-5')
   await $.session.start(START)
   const pet = await desktopPet($)
 
-  expect(pet.width).toBe(PET_WIDTH)
-  expect(pet.height).toBe(PET_HEIGHT)
   expect([PET_WIDTH, PET_HEIGHT]).toEqual([96, 64])
+  expect([pet.width, pet.height]).toEqual([PET_WIDTH, PET_HEIGHT * 2])
+  expect(pet.source).toContain('viewBox="0 0 96 128" width="96" height="128"')
+  expect(pet.source).toContain('image-rendering="pixelated"')
 })
 
 test('every species and pose draws, within the Svg source limit', () => {
@@ -289,48 +300,114 @@ test('every species and pose draws, within the Svg source limit', () => {
   }
 })
 
-// What the desktop's Svg scrub removes (DOMPurify with <image>, <foreignObject>,
-// <script>, <a> and <iframe> forbidden, only "#" links kept, data-* attributes
-// dropped) and what its frame's
-// policy blocks (img-src 'none'). A PNG sheet in an <image> passed every other test
-// here and drew nothing on the desktop.
-test('desktop pets use only markup the desktop Svg scrub keeps', () => {
-  const forbidden = /<(image|foreignObject|script|a|iframe)[\s>/]|data:|url\(|\son[a-z]+=|\sdata-|href="(?!#)/i
-  for (const species of ['fly-agaric', 'chanterelle', 'puffball', 'morel', 'button'] as const) {
-    for (const pose of ['drowsy', 'hop', 'bounce', 'lantern'] as const) {
-      for (const isAwake of [true, false]) {
-        const pet = mascotSvg(species, { pose, isAwake })
-        expect(pet).not.toMatch(forbidden)
-        expect(pet).toContain('<path ')
-        expect(puffSvg(species, { pose, isAwake }, 1, 0) ?? '').not.toMatch(forbidden)
-      }
-    }
+// Image mode (no isInteractive) draws a PNG inside the SVG; interactive mode scrubs
+// <image> out and its frame allows none (docs/research/desktop-svg-compatibility.md).
+test('the desktop pet, its puff and its hearts are PNGs, so none of them is interactive', async ($, on) => {
+  mock.clock(on)
+  petWorld(on)
+  await $.session.start(START)
+  await step($, { model: 'claude-haiku-5-5' })
+  await callTools($, 'claude-haiku-5-5', 'Bash')
+  await pressPet($)
+  const ui = await $.ui.mount({ ...BAND(true), surface: 'desktop' })
+  const drawn = (await ui.findAll({ type: 'Svg' })).filter(s => s.props.alt !== '')
+  await ui.unmount()
+
+  expect(drawn.map(s => s.props.alt)).toEqual([expect.stringContaining('a puffball'), 'a puff of spores', 'hearts'])
+  for (const svg of drawn) {
+    expect(svg.props.isInteractive).toBeUndefined()
+    expect(svg.props.source).toMatch(/<image [^>]*href="data:image\/png;base64,iVBOR[A-Za-z0-9+/]+=*"\/>/)
   }
-  expect(heartsSvg(1_764_000_000_000)).not.toMatch(forbidden)
-  expect(heartsSvg(1_764_000_000_000)).toContain('<path ')
-  expect(heartsSvg(1_764_000_000_000).length).toBeLessThanOrEqual(SOURCE_LIMIT)
 })
 
-// The face reacts to the pointer from inside the SVG (art/ART.md, "Hover"): a CSS
-// :hover rule shows a layer that rides in the sliding strip, so a hover never changes
-// the source and the desktop never reloads the frame.
-test('every desktop pet carries its hover layer inside the animated strip', () => {
-  for (const species of ['fly-agaric', 'chanterelle', 'puffball', 'morel', 'button'] as const) {
-    for (const pose of ['drowsy', 'hop', 'bounce', 'lantern'] as const) {
-      for (const isAwake of [true, false]) {
-        const pet = mascotSvg(species, { pose, isAwake })
-        expect(pet).toContain('svg:hover .hover{display:inline}')
-        expect(pet).toMatch(/<animateTransform [^>]*\/><path [^]*<g class="hover"><path [^]*<\/g><\/g><\/svg>$/)
-      }
-    }
+// The picture's upper half is the pet with the hovered face, the lower half the plain
+// one, both on one clock. The window shows the lower half; a hover pins the picture's
+// top instead, so the source stays and the loop keeps its place (art/ART.md, "Hover").
+type Drawn = { type: string; props?: Record<string, unknown>; hover?: unknown; children?: unknown[] }
+
+// `hover` sits beside `props` in the drawn tree; `find` does not return it.
+function drawnElements(node: unknown): Drawn[] {
+  if (typeof node !== 'object' || node === null) {
+    return []
   }
+  const element = node as Drawn
+  return [element, ...(element.children ?? []).flatMap(drawnElements)]
+}
+
+test('a hover moves the picture to its upper half and changes nothing else', async ($, on) => {
+  world(on, 'claude-opus-5-5')
+  await $.session.start(START)
+  const ui = await $.ui.mount({ ...BAND(true), surface: 'desktop' })
+  const scope = drawnElements(await ui.drawn()).find(el => el.props?.key === 'spore-buddy-pet')
+  await ui.unmount()
+
+  const [frame] = (scope?.children ?? []) as Drawn[]
+  expect(frame?.props).toMatchObject({ position: 'relative', overflow: 'hidden' })
+  const [half, size] = (frame?.children ?? []) as Drawn[]
+  expect(half?.props).toMatchObject({ position: 'absolute', left: 0, bottom: 0 })
+  expect(half?.hover).toEqual({ top: 0 })
+  // Nothing between the pet's Box and the picture has a key: a keyed Box is a hover scope of its own.
+  expect([frame?.props?.key, half?.props?.key]).toEqual([undefined, undefined])
+  expect([size?.type, size?.props?.width, size?.props?.height]).toEqual(['Svg', PET_WIDTH, PET_HEIGHT])
+})
+
+// The app keeps about 14 px free above and below the band. It drops a margin on the
+// outermost Box and on a chain of only children under it, so the one that takes the space
+// back needs a sibling. With more rows it draws a line and a gap between them, and only
+// while no mod wraps the stack.
+const LIST = (plugins: string[], surface: 'desktop' | 'terminal') => {
+  const { props } = BAND(true)
+
+  return {
+    plugin: 'spore-buddy',
+    component: 'AbovePromptList',
+    surface,
+    props: { ...props, rows: plugins.map(plugin => ({ plugin, tree: { type: 'Text', props: {}, children: [plugin] } })) },
+  } as never
+}
+
+test('on desktop a band with only the pet takes back half a line on each side; other rows stay as the app stacks them', async ($, on) => {
+  world(on, 'claude-opus-5-5')
+  await $.session.start(START)
+  type Node = { type?: string; props?: Record<string, unknown>; children?: Node[] }
+  const drawn = async (plugins: string[], surface: 'desktop' | 'terminal') => {
+    const ui = await $.ui.mount(LIST(plugins, surface))
+    const root = (await ui.drawn()) as Node
+    await ui.unmount()
+
+    return root
+  }
+  const margins = (n: Node): unknown[] => [
+    ...(n.props?.marginY === undefined ? [] : [n.props.marginY]),
+    ...(n.children ?? []).flatMap(margins),
+  ]
+
+  const alone = await drawn(['spore-buddy'], 'desktop')
+  expect(alone.props?.marginY).toBe(undefined)
+  expect(alone.children?.map(c => [c.props?.position, c.props?.marginY])).toEqual([
+    ['absolute', undefined],
+    [undefined, -1],
+  ])
+
+  expect(margins(await drawn(['mordeczka', 'spore-buddy'], 'desktop'))).toEqual([])
+  expect(margins(await drawn(['mordeczka'], 'desktop'))).toEqual([])
+  expect(margins(await drawn(['spore-buddy'], 'terminal'))).toEqual([])
+
+  // Hidden, the pet leaves the band as the app lays it out.
+  await $.command.run({
+    command: 'spore-buddy',
+    args: '',
+    origin: { kind: 'composer' },
+    presentation: { isFullscreen: false, columns: 80 },
+  })
+  expect(margins(await drawn(['spore-buddy'], 'desktop'))).toEqual([])
 })
 
 test('the puff fades after a moment', async ($, on) => {
   const clock = mock.clock(on)
   world(on, 'claude-haiku-5-5')
   await $.session.start(START)
-  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await callTools($, 'claude-haiku-5-5', 'Bash')
   expect(await terminalFace($)).toContain('*puff*')
 
   await clock.advance(1_000)
@@ -341,7 +418,7 @@ test('on desktop a redraw after the puff, such as the turn ending, does not play
   const clock = mock.clock(on)
   world(on, 'claude-haiku-5-5')
   await $.session.start(START)
-  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await callTools($, 'claude-haiku-5-5', 'Bash')
   expect((await desktopPet($, true)).puff).toContain('id="puff-1"')
 
   await clock.advance(1_000)
@@ -375,7 +452,7 @@ function petWorld(on: On) {
 
 async function desktopHearts($: T) {
   const ui = await $.ui.mount({ ...BAND(false), surface: 'desktop' })
-  const svgs = await ui.findAll({ type: 'Svg' })
+  const svgs = (await ui.findAll({ type: 'Svg' })).filter(s => s.props.alt !== '')
   await ui.unmount()
 
   return {

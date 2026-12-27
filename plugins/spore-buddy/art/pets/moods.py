@@ -1,0 +1,141 @@
+"""The six moods, the same steps and holds for every species, so the family moves alike."""
+
+from functools import lru_cache
+
+from . import button, canvas as c, chanterelle, effects as fx, fly_agaric, morel, puffball
+from .canvas import Frame
+
+SPECIES = {m.NAME: m for m in (fly_agaric, chanterelle, puffball, morel, button)}
+MOODS = ('asleep', 'drowsy', 'hop', 'bounce', 'lantern', 'lantern-nap')
+
+
+def timeline(*steps):
+    return [v for n, v in steps for _ in range(n)]
+
+
+drawn = set()  # every body drawn so far, for test_art.py
+
+
+@lru_cache(maxsize=None)
+def outlined_body(name, key, lag, glow, lean):
+    drawn.add((name, key, lag, glow, lean))
+    px, anchor = SPECIES[name].draw(key, lag, glow)
+    shift = c.sway(lean)
+    return c.outlined(c.filled({(x + shift(y), y): v for (x, y), v in px.items()})), anchor
+
+
+def frame(sp, key='rest', dy=0, lag=0, eyes='open', mouth='smile', look=0, lean=0, glow=0, nod=0):
+    """One frame: the body in pose `key`, `dy` pixels off the ground (negative up), the
+    cap `lag` pixels behind, the face on it, the ground shadow."""
+    body, a = outlined_body(sp.NAME, key, lag, glow, lean)
+    px, shift, F = dict(body), c.sway(lean), Frame()
+    fx_, fy = a['face'][0] + look + shift(a['face'][1] + 3), a['face'][1] + nod
+    c.face(px, fx_, fy, eyes, mouth)
+    for (x, y), v in px.items():
+        F.put(x, y + dy, v)
+    c.shadow(F, -dy)
+    F.anchor = {'mouth': (fx_ + 11, fy + 7 + dy), 'top': a['top'] + dy, 'hand': (a['hand'][0], a['hand'][1] + dy)}
+    if 'pore' in a:
+        F.anchor['pore'] = (a['pore'][0] + shift(a['pore'][1]), a['pore'][1] + dy)
+    return F
+
+
+def asleep(sp, lantern=False):
+    """32 frames at 8 fps, one slow breath; the cap follows the stem a frame later."""
+    steps = timeline((1, ('sleep', 0)), (1, ('sleep-in', 1)), (12, ('sleep-in', 0)), (1, ('sleep', -1)),
+                     (1, ('sleep', 0)), (1, ('sleep-out', -1)), (14, ('sleep-out', 0)), (1, ('sleep', 1)))
+    out = []
+    for f, (key, lag) in enumerate(steps):
+        F = frame(sp, key, lag=lag, eyes='closed', mouth='sleep')
+        fx.zeds(F, f, frame(sp, 'sleep').anchor['top'], sp.ZEDS_X)
+        fx.bubble(F, f, F.anchor['mouth'])
+        if lantern:
+            fx.resting_lantern(F, bright=8 <= f < 24)
+        out.append(F)
+    return out, 8
+
+
+def drowsy(sp):
+    """32 frames at 8 fps: a held sway, eyes half shut; it nods off and jolts awake."""
+    seq = timeline((3, (0, 'half', 0)), (3, (2, 'half', 0)), (5, (4, 'half', 0)), (3, (2, 'half', 0)),
+                   (3, (0, 'half', 0)), (3, (-2, 'half', 0)), (1, (-4, 'half', 0)), (4, (-4, 'closed', 1)),
+                   (1, (-4, 'open', -1)), (3, (-2, 'half', 0)), (3, (0, 'half', 0)))
+    out = []
+    for f, (lean, eyes, nod) in enumerate(seq):
+        F = frame(sp, 'rest', lag=nod, eyes=eyes, mouth='o' if eyes == 'closed' else 'none', lean=lean, nod=nod)
+        if f >= 20:
+            fx.zeds(F, (f - 20) * 2, frame(sp).anchor['top'], sp.ZEDS_X)
+        out.append(F)
+    return out, 8
+
+
+HOP = [('squash', 0, 0, 'smile'), ('squash', 0, 0, 'smile'), ('tall', -2, 2, 'open'), ('tall', -6, 0, 'open'),
+       ('air', -8, 0, 'open'), ('air', -8, 0, 'open'), ('air', -4, 0, 'open'), ('land', 0, 0, 'smile'),
+       ('land', 0, 0, 'smile'), ('in', 0, 0, 'smile')]
+HIGH = [('land', 0, 0, 'smile', 'open'), ('land', 0, 0, 'smile', 'open'), ('tall', -4, 2, 'open', 'sparkle'),
+        ('tall', -9, 0, 'open', 'sparkle'), ('air', -12, 0, 'open', 'sparkle'),
+        ('air', -12, 0, 'open', 'sparkle'), ('air', -6, 0, 'open', 'sparkle')]
+
+
+def _puffed(frames, landings):
+    """The puff after each landing, rising from where the pore was when it landed."""
+    for f, F in enumerate(frames):
+        since, land = min(((f - l) % len(frames), l) for l in landings)
+        step = since if since < len(fx.PUFFS) else None
+        fx.puff(F, step, frames[land].anchor['pore'])
+        F.anchor['puff'] = fx.puff_box(step, frames[land].anchor['pore'])
+
+
+def hop(sp):
+    """26 frames at 12 fps: hop, glance left, hop, glance right and blink."""
+    frames = ([frame(sp)] + [frame(sp, k, dy, lag, 'open', m) for k, dy, lag, m in HOP]
+              + [frame(sp, look=-2)] * 2 + [frame(sp, k, dy, lag, 'open', m) for k, dy, lag, m in HOP]
+              + [frame(sp, look=2), frame(sp, eyes='blink'), frame(sp, look=2)])
+    frames[12] = frame(sp, look=-2)  # not the same object as 11: effects draw into frames
+    if sp is puffball:
+        _puffed(frames, [8, 20])
+    return frames, 12
+
+
+def bounce(sp):
+    """21 frames at 16 fps: three high hops back to back, spores off the cap."""
+    frames = [frame(sp, k, dy, lag, eyes, m) for k, dy, lag, m, eyes in HIGH * 3]
+    if sp is puffball:
+        _puffed(frames, [0, 7, 14])
+    top = frame(sp).anchor['top']
+    for f, F in enumerate(frames):
+        fx.spores(F, f, 21, top, 6, glowing=False, spread=40, avoid=F.anchor.get('puff'))
+    return frames, 16
+
+
+def lantern(sp):
+    """32 frames at 16 fps: it floats and bobs, the glow pulses, the lantern swings."""
+    bob = timeline((3, -4), (5, -6), (3, -4), (5, -2)) * 2
+    swing = timeline((4, 0), (4, 1), (4, 0), (4, -1)) * 2
+    top = frame(sp).anchor['top'] - 6
+    frames = [frame(sp, 'lantern', bob[f], (bob[f - 1] - bob[f]) // 2, 'blink' if f in (20, 21) else 'sparkle',
+                    'smile', glow=2 if bob[f] == -6 else 1) for f in range(32)]
+    for f, F in enumerate(frames):
+        box = None
+        if sp is puffball:
+            pore, step = frames[f - f % 8].anchor['pore'], f % 8 if f % 8 < len(fx.PUFFS) else None
+            fx.puff(F, step, pore)
+            box = fx.puff_box(step, pore)
+        fx.spores(F, f, 32, top, 8, glowing=True, spread=32, avoid=box)
+        fx.lantern(F, F.anchor['hand'], f, swing[f])
+    return frames, 16
+
+
+def sheets(name, hover=False):
+    """Every mood of a species: {mood: (frames, fps)}; `hover` draws the hovered face."""
+    sp = SPECIES[name]
+    make = {'asleep': asleep, 'drowsy': drowsy, 'hop': hop, 'bounce': bounce, 'lantern': lantern,
+            'lantern-nap': lambda s: asleep(s, lantern=True)}
+    out = {}
+    for mood in MOODS:
+        if hover:
+            with c.hovered(c.HOVER[mood]):
+                out[mood] = make[mood](sp)
+        else:
+            out[mood] = make[mood](sp)
+    return out

@@ -1,16 +1,17 @@
 import type { Register } from 'claude-code'
-import { atom, read } from 'claude-code'
+import { atom, read, update } from 'claude-code'
 
 import { runLook } from './commands'
 import { applyCurrent } from './lib/apply'
 import { libraryBase } from './lib/library'
+import { drawnSource, tapped } from './lib/tap'
 import { lockSnapshot, registerPane, syncPane } from './pane'
 
 export const PLUGIN = 'looks'
 
 // The same atom lib/apply.ts writes (the engine's scan wants it written in each file that uses
 // it); keep the shape tag the same in both.
-const sceneAtom = atom({ plugin: 'looks', key: 'scene' } as const, null, { shape: 'scene-1' })
+const sceneAtom = atom({ plugin: 'looks', key: 'scene' } as const, null, { shape: 'scene-3' })
 
 export const register: Register = (on, options) => {
   const base = libraryBase(options.library)
@@ -62,10 +63,26 @@ export const register: Register = (on, options) => {
       return next(e)
     }
     const { Shader, Svg } = $.ui.resolve(e)
-    const svg = <Svg source={scene.source} alt={scene.alt} isInteractive />
+    const svg = <Svg source={drawnSource(scene)} alt={scene.alt} isInteractive />
 
     // The Svg is a finished scene by itself: it shows alone on mobile, under Reduce Motion
     // and wherever the shader does not play. The module path must be a literal.
-    return scene.shader === 'candy-paint' && e.surface === 'desktop' ? <Shader module="./looks/candy-paint.ts">{svg}</Shader> : svg
+    // A click on Candy Console changes `values` alone: the source stays, so the shader runs on.
+    return scene.shader === 'candy-paint' && e.surface === 'desktop' ? (
+      <Shader module="./looks/candy-paint.ts" values={{ flip: scene.taps % 2 }}>
+        {svg}
+      </Shader>
+    ) : (
+      svg
+    )
+  })
+
+  // On the desktop alone: a phone's window shape is outside what lib/tap.ts's areas cover.
+  on('ui.pointer', async ($, e, next) => {
+    if (e.surface === 'desktop') {
+      await update($, sceneAtom, scene => tapped(scene, e, Date.now()))
+    }
+
+    return next(e)
   })
 }

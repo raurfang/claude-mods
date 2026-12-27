@@ -5,6 +5,7 @@ import type { ThemeBackdrop, ThemeColors, ThemeSetArgs } from 'claude-code'
 
 import { checkLook, type LookJson, pickBackdrop } from '../look-check.js'
 import { BUNDLED } from '../looks/bundled.generated'
+import { FLAIR } from './flair'
 import { sceneKey } from './scene-key'
 
 export type LoadedLook = {
@@ -63,6 +64,27 @@ export function loadLook(
 
   if (backdrop !== undefined) {
     theme.backdrop = backdrop
+  }
+  const flair = Object.hasOwn(FLAIR, ref) ? FLAIR[ref] : undefined
+
+  if (flair?.messages !== undefined && theme.colors !== undefined) {
+    const { light, dark } = theme.colors.inputs
+
+    theme.colors = {
+      ...theme.colors,
+      inputs: {
+        ...(light === undefined ? {} : { light: { ...light, ...flair.messages.light } }),
+        ...(dark === undefined ? {} : { dark: { ...dark, ...flair.messages.dark } }),
+      },
+    }
+  }
+  if (flair?.style !== undefined) {
+    theme.style = flair.style
+  }
+  const sound = (isRecord(picked) && typeof picked.scene === 'string' ? flair?.soundByScene?.[picked.scene] : undefined) ?? flair?.sound
+
+  if (sound !== undefined) {
+    theme.sound = sound
   }
 
   return {

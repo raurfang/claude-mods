@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { sceneKey } from '../hooks/lib/scene-key'
+import { BUNDLED } from '../hooks/looks/bundled.generated'
 import { fakeFs } from './fake-fs'
 import { fakeLibrary, installedFiles } from './fake-library'
 import { engine, fakeStore, START, TYPED } from './harness'
@@ -31,12 +32,15 @@ function seeded(lock: Record<string, { version: string; source: 'library' | 'loc
 }
 
 test('/look update re-installs only looks with a newer version, by semver, and skips local ones', async ($, on) => {
+  // The library copy serves what the mod bundles, so this version is up to date.
+  const current = BUNDLED['candy-console']?.look.version ?? ''
+
   mock.clock(on)
   fakeStore(on)
   const fake = fakeFs(on, {
     files: seeded({
       'raurfang/night-drive': { version: '1.9.0', source: 'library' },
-      'raurfang/candy-console': { version: '1.0.0', source: 'library' },
+      'raurfang/candy-console': { version: current, source: 'library' },
       'friend/tide': { version: '1.0.0', source: 'local' },
     }),
   })
@@ -51,7 +55,7 @@ test('/look update re-installs only looks with a newer version, by semver, and s
   expect(text.includes('1 already current')).toBe(true)
   expect(text.includes('friend/tide skipped (local)')).toBe(true)
   expect(lock['raurfang/night-drive'].version).toBe('1.10.0')
-  expect(lock['raurfang/candy-console'].version).toBe('1.0.0')
+  expect(lock['raurfang/candy-console'].version).toBe(current)
   expect(lock['friend/tide'].source).toBe('local')
   expect(fake.writes.some(path => path.includes('/candy-console/'))).toBe(false)
 })

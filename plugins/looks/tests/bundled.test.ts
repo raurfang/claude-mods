@@ -15,6 +15,8 @@ test('the mod bundles its looks by id', async () => {
     'night-drive-vector',
     'night-transit',
     'pixel-almanac',
+    'winter-cottage',
+    'winter-cottage-painted',
   ])
 })
 
@@ -42,5 +44,19 @@ for (const [id, { look, scenes }] of Object.entries(BUNDLED)) {
     expect(result.errors).toEqual([])
     expect(look.id).toBe(id)
     expect(look.author).toBe('raurfang')
+  })
+}
+
+// The desktop writes a still scene out again and drops one that is then past the limit. This spells
+// the tags out as it does; the colours in <style> grow too, which tools/svg-probe measures.
+for (const [id, { scenes }] of Object.entries(BUNDLED)) {
+  test(`bundled ${id} answers dark mode, and its scenes fit once the desktop writes them out`, async () => {
+    for (const source of Object.values(scenes)) {
+      expect(source.includes('prefers-color-scheme: dark')).toBe(true)
+      // `<rect/>` comes back as `<rect></rect>`.
+      const spelled = source.replace(/<([a-zA-Z]+)([^<>]*)\/>/g, '<$1$2></$1>')
+
+      expect(spelled.length <= 131_072).toBe(true)
+    }
   })
 }

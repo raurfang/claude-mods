@@ -1,0 +1,83 @@
+{
+  "format": 1,
+  "id": "winter-cottage-painted",
+  "author": "raurfang",
+  "name": "Winter Cottage Painted",
+  "version": "1.0.0",
+  "description": "A snowed-in log cottage painted in gouache: lit windows, a smoking chimney and slow snow, by day and by night.",
+  "license": "CC-BY-4.0",
+  "tags": [
+    "winter",
+    "cozy",
+    "painted",
+    "animated"
+  ],
+  "palette": {
+    "roles": {
+      "accent": "#d98a2b",
+      "danger": "#d8434f",
+      "success": "#3f9d63",
+      "warning": "#d2701f",
+      "pro": "#7a63c4"
+    },
+    "contrast": "more",
+    "light": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#dde3ee",
+          "surface-1": "#e8edf5",
+          "surface-2": "#f2f5fa",
+          "text-primary": "#1c2133",
+          "text-secondary": "#323950",
+          "text-muted": "#474f68"
+        }
+      },
+      "git": {
+        "added": "#24733f",
+        "removed": "#b3282f",
+        "modified": "#855800",
+        "merged": "#6243a8",
+        "closed": "#a3342f",
+        "conflicting": "#a14a00",
+        "draft": "#565f7a"
+      }
+    },
+    "dark": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#191a2f",
+          "surface-1": "#1f2039",
+          "surface-2": "#232541",
+          "surface-3": "#272946",
+          "text-primary": "#ece9f2",
+          "text-secondary": "#cfccdc",
+          "text-muted": "#a9a7bd"
+        }
+      },
+      "git": {
+        "added": "#79d398",
+        "removed": "#ff8a8f",
+        "modified": "#f0c566",
+        "merged": "#b9a2f7",
+        "closed": "#f49a94",
+        "conflicting": "#f5a964",
+        "draft": "#adb1c8"
+      }
+    }
+  },
+  "scenes": {
+    "cottage": {
+      "file": "scenes/cottage.svg",
+      "alt": "A painted log cottage under deep snow beside a pine, its windows and lantern lit, smoke rising from the chimney and snow falling slowly"
+    }
+  },
+  "backdrop": {
+    "scene": "cottage",
+    "glass": {
+      "blur": 0,
+      "opacity": 0
+    }
+  },
+  "variants": [],
+  "shader": null
+}

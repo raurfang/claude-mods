@@ -81,17 +81,16 @@ export const POSES: Record<Pose, PoseArt> = {
   },
 }
 
-// CSS pixels per art pixel: 48x32 art drawn at 96x64.
-export const PET_ZOOM = 2
-export const PET_WIDTH = FRAME.width * PET_ZOOM
-export const PET_HEIGHT = FRAME.height * PET_ZOOM
+// One CSS pixel per art pixel, so an art pixel is a whole number of screen pixels.
+export const PET_WIDTH = FRAME.width
+export const PET_HEIGHT = FRAME.height
+
+// An empty picture that gives the window on the pet's picture its size: a Box's own
+// sizes count in character cells, an Svg's in pixels.
+export const PET_WINDOW = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PET_WIDTH} ${PET_HEIGHT}" width="${PET_WIDTH}" height="${PET_HEIGHT}"></svg>`
 
 // Svg.source is capped at this many characters; the tests hold every sheet to it.
 export const SOURCE_LIMIT = 131_072
-
-// One frame, in art pixels: the sheets are SVG paths in those units.
-const FRAME_W = FRAME.width
-const FRAME_H = FRAME.height
 
 // Which sheet a look plays: the pose while awake; asleep, the nap, with the lantern
 // set down beside it after an xhigh/max turn (the terminal's " [.]").
@@ -103,51 +102,43 @@ export function moodOf(look: Look): Mood {
   return look.pose === 'lantern' ? 'lantern-nap' : 'asleep'
 }
 
-// A sheet in a frame-sized viewport, stepping left one frame at a time. Discrete
-// steps: no in-between positions, so frames never smear. `once` plays it a single
-// time and stops on the last frame (the tool-call puff ends on an empty one).
-function play(sheet: Sheet, once = false): string {
-  const steps = Array.from({ length: sheet.frames }, (_, i) => `${-i * FRAME_W} 0`).join(';')
+// A sheet stepping left one frame at a time behind a frame-sized viewBox. Discrete
+// steps: no in-between positions, so frames never smear. `once` plays it a single time
+// and stops on the last frame (the tool-call puff ends on an empty one).
+function play(sheet: Sheet, height: number, once = false): string {
+  const steps = Array.from({ length: sheet.frames }, (_, i) => `${-i * PET_WIDTH} 0`).join(';')
   const seconds = (sheet.frames / sheet.fps).toFixed(3)
   const repeat = once ? 'repeatCount="1" fill="freeze"' : 'repeatCount="indefinite"'
 
-  // The strip slides left one frame at a time and the outer viewBox crops it to one
-  // frame. crispEdges keeps each art pixel a hard square at any zoom. The hover
-  // layer rides in the same strip, so it is always on the frame the loop is on.
-  const hover = sheet.hover ? `<g class="hover">${sheet.hover}</g>` : ''
   return (
-    `<g shape-rendering="crispEdges"><animateTransform attributeName="transform" type="translate" ` +
-    `values="${steps}" dur="${seconds}s" calcMode="discrete" ${repeat}/>${sheet.svg}${hover}</g>`
+    `<g><animateTransform attributeName="transform" type="translate" ` +
+    `values="${steps}" dur="${seconds}s" calcMode="discrete" ${repeat}/>` +
+    `<image width="${sheet.frames * PET_WIDTH}" height="${height}" image-rendering="pixelated" href="data:image/png;base64,${sheet.png}"/></g>`
   )
 }
 
-// The hover layer shows only while the pointer is over the pet. The rule lives in the
-// SVG, so a hover changes neither the source nor the alt: the desktop does not reload
-// the frame and the loop keeps its place. It needs the interactive Svg mode (image
-// mode gets no pointer; docs/research/desktop-svg-compatibility.md).
-const HOVER_STYLE = '<style>.hover{display:none}svg:hover .hover{display:inline}</style>'
-
-function svgOf(body: string): string {
+function svgOf(body: string, height: number): string {
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${FRAME_W} ${FRAME_H}" width="${PET_WIDTH}" height="${PET_HEIGHT}" overflow="hidden">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PET_WIDTH} ${height}" width="${PET_WIDTH}" height="${height}" overflow="hidden">` +
     `${body}</svg>`
   )
 }
 
 // The desktop pet: one SVG, animated by SMIL inside it, so it costs nothing after the
 // draw. The source depends on the species and the look alone: the desktop keeps an
-// Svg's frame, and its loop, only while the source stays the same. Hovered, the face
-// reacts (art/ART.md, "Hover") without a redraw.
+// Svg's picture, and its loop, only while the source stays the same. It is two pets
+// high, the hovered one above the plain one on the same clock; the band shows one half
+// of it through a window and a hover moves it to the other (art/ART.md, "Hover").
+// Never draw it with isInteractive: that mode scrubs the PNG out.
 export function mascotSvg(species: Species, look: Look): string {
-  return svgOf(HOVER_STYLE + play(SPECIES[species].sheets[moodOf(look)]))
+  return svgOf(play(SPECIES[species].sheets[moodOf(look)], PET_HEIGHT * 2), PET_HEIGHT * 2)
 }
 
 // The tool-call puff of a species that has one, as its own SVG to lay over the pet;
 // null for the others. The pet's loop keeps running under it, so the puff starts
 // from the pore where the loop is: `loopMs` is how long the pet's current SVG had
 // been playing when the call came. `call` numbers the call, so the next call's
-// source differs and the puff plays again. (An id, since the desktop's scrub strips
-// data-* attributes, which would leave two calls' sources the same.)
+// source differs and the puff plays again. 
 export function puffSvg(species: Species, look: Look, call: number, loopMs: number): string | null {
   const toolCall = SPECIES[species].toolCall
   if (!toolCall) {
@@ -159,7 +150,8 @@ export function puffSvg(species: Species, look: Look, call: number, loopMs: numb
   const [dx, dy] = toolCall.pores[mood][frame] ?? [0, 0]
 
   return svgOf(
-    `<g id="puff-${call}" transform="translate(${dx} ${dy})">${play(toolCall.sheet, true)}</g>`,
+    `<g id="puff-${call}" transform="translate(${dx} ${dy})">${play(toolCall.sheet, PET_HEIGHT, true)}</g>`,
+    PET_HEIGHT,
   )
 }
 
@@ -171,7 +163,7 @@ export const HEARTS_MS = Math.round((HEARTS.frames / HEARTS.fps) * 1000)
 // `petAt` (when the pet came) tells two pets apart, so the next pet's source differs
 // and the hearts play again. (An id, since the desktop's scrub strips data-*.)
 export function heartsSvg(petAt: number): string {
-  return svgOf(`<g id="hearts-${Math.floor(petAt)}">${play(HEARTS, true)}</g>`)
+  return svgOf(`<g id="hearts-${Math.floor(petAt)}">${play(HEARTS, PET_HEIGHT, true)}</g>`, PET_HEIGHT)
 }
 
 export type TerminalPet = { lead: string; face: string; trail: string; color: string }

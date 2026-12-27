@@ -41,7 +41,7 @@ const report = (n: number) => ({ tool: 'ReportFindings', findings: Array.from({ 
 
 async function monsterSvgs($: T, surface: 'desktop' | 'terminal' = 'desktop') {
   const ui = await $.ui.mount({ ...BAND(false), surface })
-  const svgs = await ui.findAll({ type: 'Svg' })
+  const svgs = (await ui.findAll({ type: 'Svg' })).filter(s => s.props.alt !== '')
   await ui.unmount()
 
   return svgs
@@ -64,7 +64,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
 
     const ui = await $.ui.mount({ ...BAND(false), surface })
     if (surface === 'desktop') {
-      const svgs = await ui.findAll({ type: 'Svg' })
+      const svgs = (await ui.findAll({ type: 'Svg' })).filter(s => s.props.alt !== '')
       expect(svgs).toHaveLength(6)
       // A found Svg does not expose its key (a Box does), so the monsters are told apart by alt.
       expect(svgs.slice(1).map(s => s.props.alt)).toEqual([

@@ -1,12 +1,13 @@
 // Applying a look: its scene goes to $.state, which the Backdrop hook reads, then its theme to
 // $.theme.set. The current ref lives in $.store under `current`; nothing reloads the mod.
 
-import { atom, type EngineInterface, type Timer, update } from 'claude-code'
+import { atom, type EngineInterface, type ThemeSetArgs, type Timer, update } from 'claude-code'
 
 import type { SceneState } from '../../types'
 import { clockedScene, msToNextMinute, SEVEN_SEGMENT } from './clock'
 import { loadBundled, type LoadedLook } from './load'
 import { loadRef } from './installed'
+import { carried, secondsRun } from './tap'
 
 export const DEFAULT_LOOK = 'pixel-almanac'
 
@@ -15,7 +16,7 @@ export const CURRENT_KEY = 'current'
 // The scene state. The engine's scan wants the atom written in each file that reads or writes
 // it, so register.tsx declares the same one; change the shape tag in both when SceneState
 // changes, which declines what an earlier version stored.
-const sceneAtom = atom({ plugin: 'looks', key: 'scene' } as const, null, { shape: 'scene-1' })
+const sceneAtom = atom({ plugin: 'looks', key: 'scene' } as const, null, { shape: 'scene-3' })
 
 // The look on screen and the last load failure, for replies. Module variables start over on a
 // reload, whose session.start applies the current look again.
@@ -69,7 +70,7 @@ function stopClock(): void {
 
 // Ticks at each minute's start, rescheduled from the time now on every tick, so the clock neither
 // drifts nor stays behind after the computer sleeps. Ends when another look is applied.
-async function startClock($: EngineInterface, base: NonNullable<LoadedLook['scene']>, shader: string | null): Promise<void> {
+async function startClock($: EngineInterface, base: NonNullable<LoadedLook['scene']>): Promise<void> {
   const count = clockCount
   const schedule = async () => {
     clockTimer = $.clock.after(msToNextMinute(await $.clock.now()), () => {
@@ -82,7 +83,9 @@ async function startClock($: EngineInterface, base: NonNullable<LoadedLook['scen
     }
     const now = new Date(await $.clock.now())
 
-    await update($, sceneAtom, state => (state !== null && state.key === base.key ? { ...clockedScene(base, now), shader } : state))
+    await update($, sceneAtom, state =>
+      state !== null && state.key === base.key ? { ...state, ...clockedScene(base, now), ran: secondsRun(state, now.getTime()) } : state,
+    )
     if (count === clockCount) {
       await schedule()
     }
@@ -91,18 +94,37 @@ async function startClock($: EngineInterface, base: NonNullable<LoadedLook['scen
   await schedule()
 }
 
+// A build that does not take `style` or `sound` refuses the whole set, so such a look is set
+// again without them. A refusal of anything else stands.
+async function setTheme($: EngineInterface, theme: ThemeSetArgs): Promise<void> {
+  const { style, sound, ...plain } = theme
+
+  if (style === undefined && sound === undefined) {
+    await $.theme.set(theme)
+
+    return
+  }
+  try {
+    await $.theme.set(theme)
+  } catch (error) {
+    $.ui.log(`looks: set without style and sound: ${String(error)}`)
+    await $.theme.set(plain)
+  }
+}
+
 export async function applyLook($: EngineInterface, look: LoadedLook): Promise<void> {
   stopClock()
   const isClocked = look.clock === SEVEN_SEGMENT && look.scene !== undefined
-  const shown = isClocked && look.scene !== undefined ? clockedScene(look.scene, new Date(await $.clock.now())) : look.scene
-  const scene: SceneState | null = shown === undefined ? null : { ...shown, shader: look.shader }
+  const since = isClocked ? await $.clock.now() : Date.now()
+  const shown = isClocked && look.scene !== undefined ? clockedScene(look.scene, new Date(since)) : look.scene
+  const scene: SceneState | null = shown === undefined ? null : { ...shown, shader: look.shader, taps: 0, since, ran: 0 }
 
   // The scene first, so the Backdrop drawn for the new key finds its source.
-  await update($, sceneAtom, () => scene)
-  await $.theme.set(look.theme)
+  await update($, sceneAtom, state => (scene === null ? null : carried(state, scene)))
+  await setTheme($, look.theme)
   onScreen = { ref: look.ref, label: look.label }
   if (isClocked && look.scene !== undefined) {
-    await startClock($, look.scene, look.shader)
+    await startClock($, look.scene)
   }
 }
 

@@ -5,7 +5,7 @@
 # claude-mods
 
 **Mods for Claude Code that change Claude's own interface.**<br>
-Themes behind the conversation, a mushroom above the prompt, a sarcastic mate who reviews your prompts.
+Themes behind the conversation, a mushroom by the message box, a sarcastic mate who reviews your prompts.
 
 [Looks](#looks) ·
 [Spore Buddy](#spore-buddy) ·
@@ -18,15 +18,15 @@ Themes behind the conversation, a mushroom above the prompt, a sarcastic mate wh
 
 | Mod | What it does | Where it draws | Version |
 | --- | --- | --- | --- |
-| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.9.7` |
-| [**spore-buddy**](#spore-buddy) | A pixel mushroom above the prompt, one species per model, moving by effort | Terminal and desktop | `0.9.0` |
+| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.19.3` |
+| [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.13.0` |
 | [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.0` |
 
 ## Looks
 
 Themes for the Claude desktop and mobile apps. A look recolours the whole app (surfaces, text,
 status colours, code highlighting, git colours) and can draw an animated scene behind the
-conversation. `/look <name>` switches at once, with no reload. 8 looks come with the
+conversation. `/look <name>` switches at once, with no reload. 10 looks come with the
 mod, and more install from the [shared look library](https://raurfang.github.io/claude-looks/).
 
 <table>
@@ -57,11 +57,11 @@ mod, and more install from the [shared look library](https://raurfang.github.io/
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/looks/candy-console-dark.svg">
-  <img src="assets/looks/candy-console-light.svg" alt="A painted shelf: a pink mug with steam, a potted plant, two books and a notebook, and a desk lamp" width="100%">
+  <img src="assets/looks/candy-console-light.svg" alt="A painted shelf: a pink mug with steam, a potted plant, two books and a notebook, and a desk lamp that is lit in dark mode" width="100%">
 </picture>
 
 <p><a href="https://raurfang.github.io/claude-looks/look/raurfang/candy-console/"><b>Candy Console</b></a> &nbsp;<code>/look candy-console</code><br>
-<sub>Warm graphite with candy accents that only ever mean state, and a desk still life with rising steam.</sub></p>
+<sub>Warm graphite with candy accents that only ever mean state, and a desk still life with rising steam, lit by its lamp in dark mode.</sub></p>
 </td>
 <td width="50%" valign="top">
 
@@ -118,6 +118,28 @@ mod, and more install from the [shared look library](https://raurfang.github.io/
 <sub>Midnight-blue enamel, white by day, whose status colours are four line inks, with a small transit map in the corner and two slow trains.</sub></p>
 </td>
 </tr>
+<tr>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/looks/winter-cottage-dark.svg">
+  <img src="assets/looks/winter-cottage-light.svg" alt="A small log cottage in pixel art under deep snow, its windows lit, smoke rising from the chimney and snow falling slowly" width="100%">
+</picture>
+
+<p><a href="https://raurfang.github.io/claude-looks/look/raurfang/winter-cottage/"><b>Winter Cottage</b></a> &nbsp;<code>/look winter-cottage</code><br>
+<sub>A snowed-in log cottage in pixel art: lit windows, a smoking chimney and slow snow, by day and by night.</sub></p>
+</td>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/looks/winter-cottage-painted-dark.svg">
+  <img src="assets/looks/winter-cottage-painted-light.svg" alt="A painted log cottage under deep snow beside a pine, its windows and lantern lit, smoke rising from the chimney and snow falling slowly" width="100%">
+</picture>
+
+<p><a href="https://raurfang.github.io/claude-looks/look/raurfang/winter-cottage-painted/"><b>Winter Cottage Painted</b></a> &nbsp;<code>/look winter-cottage-painted</code><br>
+<sub>A snowed-in log cottage painted in gouache: lit windows, a smoking chimney and slow snow, by day and by night.</sub></p>
+</td>
+</tr>
 </table>
 
 <sub>Each card is the look's own scene on its own palette, with a conversation sketched in its text
@@ -148,7 +170,7 @@ library, such as a fork or a local server.
 
 ## Spore Buddy
 
-A pixel-art mushroom person lives above the prompt. The model picks the species, as in the parade
+A pixel-art mushroom person lives beside the message box on the desktop (`/spore-buddy left` and `/spore-buddy band` move it to the left of the box or above it) and above the prompt in the terminal. The model picks the species, as in the parade
 at the top of this page. The effort level picks how it moves:
 
 | Effort | Pose |
@@ -160,8 +182,8 @@ at the top of this page. The effort level picks how it moves:
 | idle | naps (with the lantern set down after an xhigh or max turn) |
 
 The puffball also puffs a cloud of spores on every tool call. Press Pet on the band and pixel
-hearts rise beside the mushroom (a pink ♥ by the face in the terminal). On desktop the mushroom is an
-animated SVG; in the terminal it is one line of text that steps on a clock.
+hearts rise beside the mushroom (a pink ♥ by the face in the terminal). Beside the message box a click
+on it does the same. In the terminal the mushroom is one line of text that steps on a clock.
 
 <p align="center">
 <img src="assets/spore-buddy/monsters.svg" alt="The four pixel monsters: a beetle, a snail, a ghost and a slime">
@@ -172,6 +194,7 @@ edits knock them out. `/spore-buddy fight` plays a sample fight.
 
 | Option (`/config`) | What it does |
 | --- | --- |
+| Place on the desktop | `beside` (default): to the right of the message box. `left`: to its left. Where the window is too narrow, and during a boss fight, the mushroom goes to the band above the box. `band`: always there. `/spore-buddy right`, `left` and `band` set it |
 | Random mushroom | A random species for each session instead of one per model. `/spore-buddy random` flips it. |
 | Monster art | On desktop, draw the monsters as vectors (sharp at any size, with a hover face) or as PNGs. |
 

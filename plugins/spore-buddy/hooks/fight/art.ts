@@ -1,18 +1,28 @@
 // Drawing a monster: one SVG per monster for the desktop (the sheet stepped by SMIL
-// inside a 16x16 viewport, as the pet does in ../pet/art) and a text glyph for the
-// terminal. The sheets come from art/monsters.generated.ts.
+// inside a one-frame viewport, as the pet does in ../pet/art) and a text glyph for the
+// terminal. The sheets come from art/<kind>.generated.ts.
 
 import { TICK_MS } from '../pet/art'
-import { MONSTER_SHEETS } from './art/monsters.generated'
+import { SHEETS as beetle } from './art/beetle.generated'
+import { SHEETS as ghost } from './art/ghost.generated'
+import { SHEETS as slime } from './art/slime.generated'
+import { SHEETS as snail } from './art/snail.generated'
 import { MARCH_MS, effective } from './rules'
 import type { Kind, Monster, MonsterSheet, MonsterSheetData, MonsterState, Size } from './types'
 
 // 'vector': sheets as SVG paths with a hover layer. 'png': each sheet as one embedded image.
 export type MonsterArt = 'vector' | 'png'
 
-// Art pixels per frame side, and CSS pixels per art pixel by size.
-export const MONSTER_FRAME = 16
-export const ZOOM: Record<Size, number> = { small: 2, medium: 3, boss: 4 }
+export const MONSTER_SHEETS: Record<Kind, Record<Size, Record<MonsterSheet, MonsterSheetData>>> = {
+  beetle,
+  snail,
+  ghost,
+  slime,
+}
+
+// A frame's side by size, in art pixels and in CSS pixels: one is the other, as on the
+// pet. The boss is as tall as the pet's frame. Same as SIZES in art/monsters.py.
+export const MONSTER_SIDE: Record<Size, number> = { small: 32, medium: 48, boss: 64 }
 
 const SHEET_OF: Record<MonsterState, MonsterSheet> = {
   idle: 'idle',
@@ -24,15 +34,14 @@ const SHEET_OF: Record<MonsterState, MonsterSheet> = {
 const escapeXml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 // The sheet as a strip sliding left one frame at a time (discrete steps, so frames never
-// smear), `once` for a single play that freezes on the last frame. The PNG is already
-// scaled by zoom x 2, so its viewBox stays in art pixels.
-function play(sheet: MonsterSheetData, zoom: number, art: MonsterArt, once: boolean): string {
-  const steps = Array.from({ length: sheet.frames }, (_, i) => `${-i * MONSTER_FRAME} 0`).join(';')
+// smear), `once` for a single play that freezes on the last frame.
+function play(sheet: MonsterSheetData, side: number, art: MonsterArt, once: boolean): string {
+  const steps = Array.from({ length: sheet.frames }, (_, i) => `${-i * side} 0`).join(';')
   const seconds = (sheet.frames / sheet.fps).toFixed(3)
   const repeat = once ? 'repeatCount="1" fill="freeze"' : 'repeatCount="indefinite"'
   const content =
     art === 'png'
-      ? `<image href="data:image/png;base64,${sheet.png[zoom as 2 | 3 | 4]}" x="0" y="0" width="${sheet.frames * MONSTER_FRAME}" height="${MONSTER_FRAME}" image-rendering="pixelated"/>`
+      ? `<image href="data:image/png;base64,${sheet.png}" x="0" y="0" width="${sheet.frames * side}" height="${side}" image-rendering="pixelated"/>`
       : sheet.svg + (sheet.hover ? `<g class="hover">${sheet.hover}</g>` : '')
 
   return (
@@ -45,8 +54,8 @@ function play(sheet: MonsterSheetData, zoom: number, art: MonsterArt, once: bool
 const HOVER_STYLE = '<style>.hover{display:none}svg:hover .hover{display:inline}</style>'
 
 // A marching monster walks right, a whole art pixel at a time, out of the viewport.
-function march(body: string, id: string): string {
-  const steps = Array.from({ length: MONSTER_FRAME + 1 }, (_, i) => `${i} 0`).join(';')
+function march(body: string, side: number, id: string): string {
+  const steps = Array.from({ length: side + 1 }, (_, i) => `${i} 0`).join(';')
 
   return (
     `<g id="${id}"><animateTransform attributeName="transform" type="translate" values="${steps}" ` +
@@ -60,18 +69,17 @@ function march(body: string, id: string): string {
 export function monsterSvg(m: Monster, now: number, art: MonsterArt): string | null {
   const { state, since } = effective(m, now)
   if (state === 'gone') return null
-  const zoom = ZOOM[m.size]
-  const sheet = MONSTER_SHEETS[m.kind][SHEET_OF[state]]
+  const side = MONSTER_SIDE[m.size]
+  const sheet = MONSTER_SHEETS[m.kind][m.size][SHEET_OF[state]]
   const once = state === 'hit' || state === 'knockedOut'
-  let body = play(sheet, zoom, art, once)
-  if (state === 'marching') body = march(body, `march-${m.id}-${since}`)
+  let body = play(sheet, side, art, once)
+  if (state === 'marching') body = march(body, side, `march-${m.id}-${since}`)
   else if (once) body = `<g id="${state === 'hit' ? 'hit' : 'ko'}-${m.id}-${since}">${body}</g>`
   const title = art === 'vector' ? `<title>${escapeXml(m.shortSummary ?? m.summary)}</title>` : ''
   const style = art === 'vector' ? HOVER_STYLE : ''
-  const px = MONSTER_FRAME * zoom
 
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MONSTER_FRAME} ${MONSTER_FRAME}" width="${px}" height="${px}" overflow="hidden">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" width="${side}" height="${side}" overflow="hidden">` +
     `${title}${style}${body}</svg>`
   )
 }

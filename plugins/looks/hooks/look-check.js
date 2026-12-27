@@ -285,7 +285,7 @@ const ANIMATION = /<animate|<set[\s/>]|@keyframes/i
 // The desktop draws a scene that moves through its backdrop player, which takes only the
 // elements, at-rules and CSS functions below. One thing off these lists sends the whole scene
 // down the still route, whose scrub removes every animation: the look paints, but stands still.
-// Read from the player's scene check in Claude.app 6.28899.6 on 2026-11-22 (claude-mods
+// Read from the player's scene check in Claude.app 20.3155.1 on 2026-12-27 (claude-mods
 // tools/svg-probe extracts it); a later app may take more.
 const PLAYER_SMIL = new Set(['animate', 'animateMotion', 'animateTransform', 'set'])
 const PLAYER_ELEMENTS = new Set([
@@ -321,7 +321,7 @@ const PLAYER_FUNCTIONS = new Set([
     '-webkit-any.active-view-transition-type.cue.dir.has.highlight.host.host-context.is.lang.not.' +
     'nth-child.nth-last-child.nth-last-of-type.nth-of-type.part.picker.scroll-button.slotted.state.' +
     'view-transition-group.view-transition-group-children.view-transition-image-pair.' +
-    'view-transition-new.view-transition-old').split('.'),
+    'view-transition-new.view-transition-old.where').split('.'),
 ])
 // What makes the player take a scene: a SMIL element, or one of these words in a <style> block or
 // a style attribute.
@@ -556,7 +556,7 @@ function checkSceneText(text, path, { errors, warnings }) {
   if (refused.length > 0) {
     const shownRefused = refused.length > 6 ? [...refused.slice(0, 6), `${refused.length - 6} more`] : refused
     warnings.push(
-      `${path}: moves, but the desktop's backdrop player refuses ${shownRefused.join(', ')}, so the desktop draws it still (player list from Claude 6.28899.6)`,
+      `${path}: moves, but the desktop's backdrop player refuses ${shownRefused.join(', ')}, so the desktop draws it still (player list from Claude 20.3155.1)`,
     )
   }
 }

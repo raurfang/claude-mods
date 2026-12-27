@@ -1,8 +1,18 @@
 // The looks mod's $.state contract.
 
 // The scene of the look on screen: what the Backdrop hook draws when the backdrop's scene key
-// equals `key`.
-export type SceneState = { key: string; source: string; alt: string; shader: string | null }
+// equals `key`. `taps` counts the clicks the scene answered since the look came on screen.
+// `since` is when that was, in epoch milliseconds, and `ran` the seconds its animations had run when
+// the drawing last changed.
+export type SceneState = {
+  key: string
+  source: string
+  alt: string
+  shader: string | null
+  taps: number
+  since: number
+  ran: number
+}
 
 // One look in the browse pane. `ref` is the bare id for a bundled look (its library copy merges
 // into its row) and `<author>/<id>` otherwise.

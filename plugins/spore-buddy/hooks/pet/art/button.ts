@@ -1,3 +1,4 @@
+import { ROWS } from './rows/button.generated'
 import { SHEETS } from './sheets/button.generated'
 import type { SpeciesArt } from './types'
 
@@ -6,5 +7,6 @@ export const button: SpeciesArt = {
   name: 'button mushroom',
   color: 'gray',
   sheets: SHEETS,
+  rows: ROWS,
   face: (look, isDozing) => (isDozing ? '(-_-)' : '(o_o)'),
 }

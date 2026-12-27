@@ -21,7 +21,7 @@ It writes `previews/<season>-<day|night>.png` (1x, for review, not committed) an
   cell purity 93-99%. The snapped results are `assets/*.png`, one art pixel per pixel.
 - To redo an asset: generate on flat `#FF00FF`, snap with the season's palette, look at it at
   8x, then replace the file in `assets/`. Never shrink a model image any other way.
-- The ground, fence, stars and particles are drawn in `generate.py`: straight lines and single
+- The ground, fence, stars, particles and the snowman's hat are drawn in `generate.py`: straight lines and single
   pixels come out cleaner from code.
 
 ## Where it shows
@@ -32,7 +32,7 @@ It writes `previews/<season>-<day|night>.png` (1x, for review, not committed) an
   2026-11-19 over a 70% tint, which left the scene at about 30% and muddied night colours.
 - The middle of the pane holds the transcript and the bottom-centre the prompt box (opaque). The
   subject lives at the left and right edges and along the bottom.
-- Three layers, each a nested `<svg>` with `viewBox="0 0 512 288"` and `slice`, pinned left
+- Three layers (and in winter the snowman's hat, pinned right), each a nested `<svg>` with `viewBox="0 0 512 288"` and `slice`, pinned left
   (`xMinYMax`), centre (`xMidYMax`) and right (`xMaxYMax`). All three scale by the same factor, so
   one art pixel is the same size in each; the root has no viewBox (user units are CSS pixels).
 
@@ -60,6 +60,10 @@ It writes `previews/<season>-<day|night>.png` (1x, for review, not committed) an
 | summer | deep green | dark green crowns | wheat and sunflowers | butterflies by day, fireflies by night |
 | autumn | olive gold | orange, rust and gold crowns | pumpkins | falling leaves |
 | winter | snow | bare branches with snow | a snowman | snowflakes |
+
+The snowman stands in the right corner, mirrored to face the page. Left of the trees, where the asset has
+him, the message box covered him and took his clicks (a 1000 x 662 window, 2026-12-27). A click puts his
+top hat on or takes it off, and the snow falls on (`TAP_CSS` in `../pixelsvg.py`).
 
 Day sky: one small cloud in the right margin. Night sky: a moon top right, sparse stars. Nothing
 large in the sky behind the transcript: with transparent panels it fights the text.

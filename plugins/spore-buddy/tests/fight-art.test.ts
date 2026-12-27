@@ -1,7 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { SOURCE_LIMIT, TICK_MS } from '../hooks/pet/art'
-import { MONSTER_SHEETS } from '../hooks/fight/art/monsters.generated'
-import { MONSTER_FRAME, ZOOM, monsterAlt, monsterSvg, terminalMonster } from '../hooks/fight/art'
+import { MONSTER_SHEETS, MONSTER_SIDE, monsterAlt, monsterSvg, terminalMonster } from '../hooks/fight/art'
 import { HIT_MS, KO_MS, MARCH_MS } from '../hooks/fight/rules'
 import type { Kind, Monster, MonsterState, Size } from '../hooks/fight/types'
 
@@ -26,11 +25,21 @@ const mon = (extra: Partial<Monster> = {}): Monster => ({
   ...extra,
 })
 
-test('vector source has the frame, zoom, hover rule and title', () => {
+test('each size is a drawing of its own, one art pixel per CSS pixel as on the pet', () => {
+  expect(MONSTER_SIDE).toEqual({ small: 32, medium: 48, boss: 64 })
+  for (const kind of KINDS)
+    for (const size of SIZES)
+      for (const art of ['vector', 'png'] as const) {
+        const side = MONSTER_SIDE[size]
+        const s = monsterSvg(mon({ kind, size }), 1000, art) as string
+        expect(s).toContain(`viewBox="0 0 ${side} ${side}" width="${side}" height="${side}"`)
+        const { svg, png } = MONSTER_SHEETS[kind][size].idle
+        expect(s).toContain(art === 'vector' ? svg : png)
+      }
+})
+
+test('vector source has the hover rule and title', () => {
   const s = monsterSvg(mon(), 1000, 'vector') as string
-  expect(s).toContain('viewBox="0 0 16 16"')
-  expect(s).toContain(`width="${16 * ZOOM.medium}" height="${16 * ZOOM.medium}"`)
-  expect(MONSTER_FRAME).toBe(16)
   expect(s).toContain('shape-rendering="crispEdges"')
   expect(s).toContain('calcMode="discrete"')
   expect(s).toContain('svg:hover .hover{display:inline}')
@@ -43,12 +52,11 @@ test('title falls back to the summary and is XML-escaped', () => {
   expect(s).toContain('<title>a &lt; b &amp; c &gt; d</title>')
 })
 
-test('png source embeds the pre-scaled sheet', () => {
+test('png source embeds the sheet of its size', () => {
   for (const size of SIZES) {
     const s = monsterSvg(mon({ size, kind: 'ghost' }), 1000, 'png') as string
-    expect(s).toContain('<image href="data:image/png;base64,' + MONSTER_SHEETS.ghost.idle.png[ZOOM[size] as 2 | 3 | 4])
+    expect(s).toContain('<image href="data:image/png;base64,' + MONSTER_SHEETS.ghost[size].idle.png)
     expect(s).toContain('image-rendering="pixelated"')
-    expect(s).toContain('viewBox="0 0 16 16"')
     expect(s).not.toContain('class="hover"')
   }
 })
@@ -70,7 +78,8 @@ test('marching translates by whole pixels over MARCH_MS and freezes', () => {
   expect(s).toContain('id="march-7-5000"')
   expect(s).toContain(`dur="${(MARCH_MS / 1000).toFixed(3)}s"`)
   expect(s).toContain('values="0 0;1 0;2 0;')
-  expect(s).toContain(';16 0"')
+  // Its own width, so it is wholly out of its frame at the end.
+  expect(s).toContain(';48 0"')
   expect(s).toContain('repeatCount="1" fill="freeze"')
   expect(s).toContain('repeatCount="indefinite"')
 })

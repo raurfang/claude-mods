@@ -1,7 +1,7 @@
 {
   "name": "spore-buddy",
-  "version": "0.9.0",
-  "description": "A pixel-art mushroom-person mascot above the prompt: its species follows the model (or a random pick, as an option), its motion the effort; naps while idle. Code-review findings stand beside it as pixel monsters that Claude's edits knock out (a boss fight)",
+  "version": "0.13.0",
+  "description": "A pixel-art mushroom-person mascot beside the message box or above it: its species follows the model (or a random pick, as an option), its motion the effort; naps while idle. Code-review findings stand beside it as pixel monsters that Claude's edits knock out (a boss fight)",
   "types": "./types/index.d.ts",
   "userConfig": {
     "randomSpecies": {
@@ -10,10 +10,17 @@
       "description": "Pick a random mushroom for each session instead of one per model. Effort still sets how it moves. /spore-buddy random flips it.",
       "default": false
     },
+    "place": {
+      "type": "string",
+      "title": "Place on the desktop",
+      "description": "beside: to the right of the message box. left: to its left. Where the window is too narrow, and during a boss fight, the pet goes to the band above the box. band: always in the band, with its line of text. /spore-buddy right, left and band set it.",
+      "options": ["beside", "left", "band"],
+      "default": "beside"
+    },
     "monsterArt": {
       "type": "string",
       "title": "Monster art",
-      "description": "How the boss fight monsters are drawn on desktop: vector (sharp at any size, hover face) or png (pixel images, no hover).",
+      "description": "How the boss fight monsters are drawn on desktop: vector (a hovered monster changes its face and shows its finding) or png (the same drawing as an image, no hover).",
       "options": ["vector", "png"],
       "default": "vector"
     }

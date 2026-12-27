@@ -3,8 +3,8 @@
   "id": "candy-console",
   "author": "raurfang",
   "name": "Candy Console",
-  "version": "1.0.0",
-  "description": "Warm graphite with candy accents that only ever mean state, and a desk still life with rising steam.",
+  "version": "1.1.0",
+  "description": "Warm graphite with candy accents that only ever mean state, and a desk still life with rising steam, lit by its lamp in dark mode.",
   "license": "CC-BY-4.0",
   "tags": [
     "graphite",
@@ -67,7 +67,7 @@
   "scenes": {
     "desk": {
       "file": "scenes/desk.svg",
-      "alt": "A painted shelf: a pink mug with steam, a potted plant, two books and a notebook, and a desk lamp"
+      "alt": "A painted shelf: a pink mug with steam, a potted plant, two books and a notebook, and a desk lamp that is lit in dark mode"
     }
   },
   "backdrop": {

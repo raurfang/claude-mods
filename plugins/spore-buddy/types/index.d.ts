@@ -44,6 +44,8 @@ declare module 'claude-code' {
       petAt: number | null
       // The species drawn for this session while the randomSpecies option is on; null until picked.
       randomSpecies: Species | null
+      // Whether the gutter beside the desktop's message box has room for the pet.
+      hasRoom: boolean
       // The boss fight: findings as monsters beside the pet (hooks/fight/rules.ts).
       fight: FightState
     }
