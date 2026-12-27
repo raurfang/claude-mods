@@ -4,7 +4,7 @@
 import type { ClientModule, ClientSurface, RenderElement } from 'claude-code'
 import { HEARTS_ROWS } from './art/rows/hearts.generated'
 import type { RowSheet } from './art/types'
-import { CELL, COLUMNS, FIRST_COLUMN, leftOfBox, ROWS, TOP } from './place'
+import { CELL, COLUMNS, FIRST_COLUMN, leftOfBox, roomLeftOf, ROWS, TOP } from './place'
 import { isSamePicture, rectsOf } from './rows'
 
 export type BesideProps = {
@@ -22,7 +22,11 @@ export type BesideProps = {
   puff: { calls: number; sheet: RowSheet; pores: ReadonlyArray<readonly [number, number]> } | null
 }
 
-export type BesideMessage = { hasRoom: boolean } | { isPetted: true; isWorking: boolean }
+// How the pet stands, whole each time: a post replaces one that has not left yet. `spot` is
+// its place left of the box. The hooks module draws the bubble from it, since a Client is cut
+// at its own edge.
+type Standing = { hasRoom: boolean; isHovered: boolean; spot: { start: number; room: number } | null }
+export type BesideMessage = Standing & { petted?: { isWorking: boolean } }
 
 type Overlay = { sheet: RowSheet; frame: number; dx: number; dy: number; stop: () => void }
 
@@ -34,7 +38,7 @@ type Live = {
   timer: { fps: number; stop: () => void } | null
   hearts: Overlay | null
   puff: Overlay | null
-  told: boolean | null
+  told: Standing | null
 }
 type Surface = ClientSurface<{ live: Live }>
 
@@ -82,6 +86,16 @@ function keepTime(surface: Surface, live: Live): void {
         }
 }
 
+function isSame(a: Standing | null, b: Standing): boolean {
+  return (
+    a !== null &&
+    a.hasRoom === b.hasRoom &&
+    a.isHovered === b.isHovered &&
+    a.spot?.start === b.spot?.start &&
+    a.spot?.room === b.spot?.room
+  )
+}
+
 const Beside: ClientModule<BesideProps, { live: Live }> = (props, surface) => {
   const { Box } = surface.elements
   const live: Live = surface.state?.live ?? {
@@ -106,7 +120,9 @@ const Beside: ClientModule<BesideProps, { live: Live }> = (props, surface) => {
         if (!surface.isMotionReduced) {
           play(surface, live, 'hearts', HEARTS_ROWS)
         }
-        surface.post({ isPetted: true, isWorking: live.props.isWorking } satisfies BesideMessage)
+        if (live.told !== null) {
+          surface.post({ ...live.told, petted: { isWorking: live.props.isWorking } } satisfies BesideMessage)
+        }
         surface.setState({ live })
       }
     })
@@ -117,9 +133,14 @@ const Beside: ClientModule<BesideProps, { live: Live }> = (props, surface) => {
   const hasRoom = isLeft ? start !== null : props.hasRoom
   // Before the first layout the left side knows nothing yet.
   const isKnown = !isLeft || surface.columns > 0
-  if (isKnown && live.told !== hasRoom) {
-    live.told = hasRoom
-    surface.post({ hasRoom } satisfies BesideMessage)
+  if (props.pet === null || start === null) {
+    live.isHovered = false
+  }
+  const spot = isLeft && start !== null ? { start, room: roomLeftOf(surface.beneath, start) } : null
+  const standing: Standing = { hasRoom, isHovered: live.isHovered, spot }
+  if (isKnown && !isSame(live.told, standing)) {
+    live.told = standing
+    surface.post(standing satisfies BesideMessage)
   }
   // A new mood starts its loop from the first frame.
   if (before.pet?.pictures !== props.pet?.pictures) {
@@ -132,7 +153,6 @@ const Beside: ClientModule<BesideProps, { live: Live }> = (props, surface) => {
     live.hearts?.stop()
     live.puff?.stop()
     live.hearts = live.puff = null
-    live.isHovered = false
 
     return <Box width={0} height={1} />
   }

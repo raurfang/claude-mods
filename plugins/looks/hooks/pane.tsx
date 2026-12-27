@@ -1,14 +1,17 @@
-// The browse pane: bundled, installed and library looks in one list, with Preview (try a look
-// for 60 seconds without storing it), Keep, Revert, Use and Install.
+// The browse pane: bundled, installed and library looks as cards, each a picture of the look
+// (lib/card.ts), with Preview (try a look for 60 seconds without storing it), Keep, Revert, Use
+// and Install.
 
 import type { EngineInterface, Register } from 'claude-code'
 import { atom, read, update } from 'claude-code'
 
 import type { PaneState, Row } from '../types'
 import { applyCurrent, isPreviewActive, previewRef, startPreview, storedRef, switchTo } from './lib/apply'
+import { lookCard } from './lib/card'
+import { clockedScene, SEVEN_SEGMENT } from './lib/clock'
 import { loadRef } from './lib/installed'
-import { fetchIndex, fetchLook, installRef, type LibraryIndex, unreachable } from './lib/library'
-import { loadBundled, loadLook, type LoadResult } from './lib/load'
+import { downloadLook, fetchIndex, fetchLook, type IndexEntry, installRef, type LibraryIndex, unreachable } from './lib/library'
+import { loadBundled, type LoadedLook, loadLook, type LoadResult } from './lib/load'
 import { type LockEntry, readLock } from './lib/lockfile'
 import { lookFolder, parseRef } from './lib/paths'
 import { BUNDLED } from './looks/bundled.generated'
@@ -20,7 +23,22 @@ export const PREVIEW_MS = 60_000
 const BUNDLED_AUTHOR = 'raurfang'
 
 // Change the shape tag when PaneState changes: it declines what an earlier version stored.
-const paneAtom = atom({ plugin: 'looks', key: 'pane' } as const, { rows: [], offline: null, preview: null }, { shape: 'pane-1' })
+const paneAtom = atom({ plugin: 'looks', key: 'pane' } as const, { rows: [], offline: null, preview: null, drawn: 0 }, { shape: 'pane-2' })
+
+// Two cards stand side by side once each has this many columns.
+const CARD_COLUMNS = 44
+
+const GAP = 2
+
+// The cards, by ref: the picture and its words, or null for a look that has none (it did not load,
+// or is too large for one Svg). Kept here and not in $.state, since each can run to 128 KB. A reload
+// of the mod empties it; the bundled looks draw again at once, the others at the next browse.
+type Card = { source: string; alt: string; version?: string } | null
+
+const cards = new Map<string, Card>()
+
+// Moves on with every build of the rows, so cards still loading for earlier rows stop.
+let cardRun = 0
 
 type On = Parameters<Register>[0]
 
@@ -51,6 +69,64 @@ function paletteSwatches(palette: unknown): string[] {
   return hexes([page, roles.accent, roles.success, roles.warning, roles.danger, roles.pro])
 }
 
+function cardOf(look: LoadedLook, now: Date): Card {
+  const scene = look.scene !== undefined && look.clock === SEVEN_SEGMENT ? clockedScene(look.scene, now) : look.scene
+  const source = lookCard({ ...look, scene })
+
+  return source === undefined ? null : { source, alt: scene === undefined ? `${look.label}, without a scene` : `${look.label}: ${scene.alt}` }
+}
+
+// A bundled look's card is made when it is first drawn; any other look's comes from loadCards.
+function cardFor(ref: string): Card {
+  if (!cards.has(ref) && Object.hasOwn(BUNDLED, ref)) {
+    const now = new Date()
+    const loaded = loadBundled(ref, now)
+
+    cards.set(ref, loaded.ok ? cardOf(loaded.look, now) : null)
+  }
+
+  return cards.get(ref) ?? null
+}
+
+function loadFiles(ref: string, files: Record<string, string>, now: Date): LoadResult {
+  return loadLook(ref, JSON.parse(files['look.json'] ?? ''), file => (Object.hasOwn(files, file) ? files[file] : undefined), now)
+}
+
+// Loads the cards of installed and library looks one after another and draws each as it comes.
+// Library looks pass the same hash and look checks as before an install; nothing is written.
+async function loadCards($: EngineInterface, base: string, rows: Row[], entries: IndexEntry[]): Promise<void> {
+  const run = ++cardRun
+
+  for (const { ref, status } of rows.filter(row => row.status !== 'bundled')) {
+    const entry = entries.find(one => one.ref === ref)
+    const now = new Date()
+    let card: Card = null
+
+    // Use, Keep and Install build the rows again; a version already drawn is not downloaded twice.
+    if (status === 'available' && entry !== undefined && cards.get(ref)?.version === entry.version) {
+      continue
+    }
+    try {
+      const loaded =
+        status === 'available' && entry !== undefined ? loadFiles(ref, await downloadLook($, entry, base), now) : await loadRef($, ref, now)
+
+      card = loaded.ok ? cardOf(loaded.look, now) : null
+      if (card !== null && status === 'available') {
+        card.version = entry?.version
+      }
+    } catch {
+      // The row keeps its colours; Preview and Install say what is wrong with the look.
+    }
+    if (run !== cardRun) {
+      return
+    }
+    cards.set(ref, card)
+    if (card !== null) {
+      await update($, paneAtom, state => ({ ...state, drawn: state.drawn + 1 }))
+    }
+  }
+}
+
 async function lookName($: EngineInterface, ref: string): Promise<string | undefined> {
   const parsed = parseRef(ref)
 
@@ -67,7 +143,7 @@ async function lookName($: EngineInterface, ref: string): Promise<string | undef
 }
 
 // Every row, and the reason the library could not be reached, if it could not.
-async function buildRows($: EngineInterface, base: string): Promise<{ rows: Row[]; offline: string | null }> {
+async function buildRows($: EngineInterface, base: string): Promise<{ rows: Row[]; offline: string | null; entries: IndexEntry[] }> {
   let lock: Record<string, LockEntry> = {}
   let index: LibraryIndex | undefined
   let offline: string | null = null
@@ -131,13 +207,19 @@ async function buildRows($: EngineInterface, base: string): Promise<{ rows: Row[
     })
   }
 
-  return { rows, offline }
+  return { rows, offline, entries }
 }
 
 async function refresh($: EngineInterface, base: string): Promise<void> {
-  const { rows, offline } = await buildRows($, base)
+  const { rows, offline, entries } = await buildRows($, base)
 
+  // Drawn anew each time: the season, the clock or an installed version may have changed.
+  for (const row of rows.filter(row => row.status === 'bundled')) {
+    cards.delete(row.ref)
+  }
   await update($, paneAtom, state => ({ ...state, rows, offline }))
+  // Not awaited: the pane opens with what it has, and a slow library fills in behind it.
+  loadCards($, base, rows, entries).catch(error => $.ui.log(`looks: cards stopped loading: ${messageOf(error)}`))
 }
 
 // The lockfile as text, to tell whether a command changed it; '' when it cannot be read.
@@ -189,7 +271,7 @@ async function loadForPreview($: EngineInterface, base: string, ref: string, now
   try {
     const { files } = await fetchLook($, base, ref, now)
 
-    return loadLook(ref, JSON.parse(files['look.json'] ?? ''), file => (Object.hasOwn(files, file) ? files[file] : undefined), now)
+    return loadFiles(ref, files, now)
   } catch (error) {
     return { ok: false, ref, error: unreachable(error) ?? messageOf(error) }
   }
@@ -242,9 +324,13 @@ async function choose($: EngineInterface, base: string, ref: string, status: Row
 export function registerPane(on: On, base: string): void {
   on('ui.render', { component: 'Pane', requestId: PANE_ID }, async ($, e) => {
     const { Box, Button, Text } = $.ui.resolve(e)
+    // The desktop app alone shows looks beside a pane, so it alone gets their pictures.
+    const Svg = e.surface === 'desktop' ? $.ui.resolve(e).Svg : undefined
     const state = await read($, paneAtom)
     const statusOf = (ref: string) => state.rows.find(row => row.ref === ref)?.status
     const previewName = state.preview === null ? '' : (state.rows.find(row => row.ref === state.preview?.ref)?.name ?? state.preview.ref)
+    const across = Math.max(1, Math.floor((e.props.bodyColumns + GAP) / (CARD_COLUMNS + GAP)))
+    const width = Math.floor((e.props.bodyColumns - GAP * (across - 1)) / across)
 
     return (
       <Box flexDirection="column" gap={1}>
@@ -260,42 +346,49 @@ export function registerPane(on: On, base: string): void {
           </Box>
         )}
         {state.offline !== null && <Text dimColor>{state.offline}</Text>}
-        {state.rows.map(row => (
-          <Box key={`row:${row.ref}`} flexDirection="column">
-            <Box flexDirection="row" gap={1}>
-              <Text bold>{row.name}</Text>
-              <Text dimColor>
-                {row.author}
-                {row.status === 'available' ? '' : ` · ${row.status}`}
-                {row.isCurrent ? ' · current' : ''}
-              </Text>
-            </Box>
-            {row.swatches.length > 0 && (
-              <Box flexDirection="row">
-                {row.swatches.map((color, i) => (
-                  <Box key={`swatch:${row.ref}:${i}`} width={2} height={1} backgroundColor={color} />
-                ))}
-              </Box>
-            )}
-            {row.tags.length > 0 && <Text dimColor>{row.tags.join(' · ')}</Text>}
-            {!row.isCurrent && (
-              <Box flexDirection="row" gap={1}>
-                <Button key={`preview:${row.ref}`} onPress={() => previewLook($, base, row.ref)}>
-                  Preview
-                </Button>
-                {row.status === 'available' ? (
-                  <Button key={`install:${row.ref}`} onPress={() => choose($, base, row.ref, row.status)}>
-                    Install
-                  </Button>
-                ) : (
-                  <Button key={`use:${row.ref}`} onPress={() => choose($, base, row.ref, row.status)}>
-                    Use
-                  </Button>
+        <Box flexDirection="row" flexWrap="wrap" columnGap={GAP} rowGap={2}>
+          {state.rows.map(row => {
+            const card = Svg === undefined ? null : cardFor(row.ref)
+
+            return (
+              <Box key={`row:${row.ref}`} flexDirection="column" width={width} gap={0.5}>
+                {Svg !== undefined && card !== null && <Svg source={card.source} alt={card.alt} />}
+                <Box flexDirection="row" gap={1}>
+                  <Text bold>{row.name}</Text>
+                  <Text dimColor>
+                    {row.author}
+                    {row.status === 'available' ? '' : ` · ${row.status}`}
+                    {row.isCurrent ? ' · current' : ''}
+                  </Text>
+                </Box>
+                {card === null && row.swatches.length > 0 && (
+                  <Box flexDirection="row">
+                    {row.swatches.map((color, i) => (
+                      <Box key={`swatch:${row.ref}:${i}`} width={2} height={1} backgroundColor={color} />
+                    ))}
+                  </Box>
+                )}
+                {row.tags.length > 0 && <Text dimColor>{row.tags.join(' · ')}</Text>}
+                {!row.isCurrent && (
+                  <Box flexDirection="row" gap={1}>
+                    <Button key={`preview:${row.ref}`} onPress={() => previewLook($, base, row.ref)}>
+                      Preview
+                    </Button>
+                    {row.status === 'available' ? (
+                      <Button key={`install:${row.ref}`} onPress={() => choose($, base, row.ref, row.status)}>
+                        Install
+                      </Button>
+                    ) : (
+                      <Button key={`use:${row.ref}`} onPress={() => choose($, base, row.ref, row.status)}>
+                        Use
+                      </Button>
+                    )}
+                  </Box>
                 )}
               </Box>
-            )}
-          </Box>
-        ))}
+            )
+          })}
+        </Box>
       </Box>
     )
   })

@@ -29,7 +29,14 @@ export type Row = {
 }
 
 // The browse pane: its rows, the reason the library could not be reached, and the look on try.
-export type PaneState = { rows: Row[]; offline: string | null; preview: { ref: string; deadline: number } | null }
+// `drawn` counts the cards that arrived from the disk or the library after the rows did; a new
+// count draws the pane again. The cards themselves stay in the module (hooks/pane.tsx).
+export type PaneState = {
+  rows: Row[]
+  offline: string | null
+  preview: { ref: string; deadline: number } | null
+  drawn: number
+}
 
 declare module 'claude-code' {
   interface PluginState {

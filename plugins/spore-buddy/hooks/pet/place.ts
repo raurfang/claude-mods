@@ -41,3 +41,13 @@ export function leftOfBox(beneath: readonly Beneath[]): number | null {
 
   return found
 }
+
+// The free cells from the end of what lies left of the pet's cell to the cell's right edge:
+// what its bubble may take there.
+export function roomLeftOf(beneath: readonly Beneath[], start: number): number {
+  const ends = beneath
+    .filter(b => b.kind === 'interface' && b.y < ROWS && b.y + b.rows > 0 && b.x < start)
+    .map(b => b.x + b.columns)
+
+  return start + COLUMNS - Math.max(0, ...ends)
+}

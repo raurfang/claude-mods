@@ -16,6 +16,8 @@ export type LoadedLook = {
   shader: string | null
   // A clock the mod draws into the scene (lib/clock.ts), or null.
   clock: string | null
+  // The palette as look.json gives it, for the browse pane's card.
+  palette: object
 }
 
 export type LoadResult = { ok: true; look: LoadedLook; warnings: string[] } | { ok: false; ref: string; error: string }
@@ -89,7 +91,7 @@ export function loadLook(
 
   return {
     ok: true,
-    look: { ref, label: json.name, theme, scene, shader: json.shader, clock: json.clock ?? null },
+    look: { ref, label: json.name, theme, scene, shader: json.shader, clock: json.clock ?? null, palette: json.palette },
     warnings: result.warnings,
   }
 }

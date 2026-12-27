@@ -4,8 +4,10 @@ import { FEELING_MS, heartsSvg, HEARTS_MS, mascotSvg, moodOf, PET_HEIGHT, PET_WI
 import { effortLevel, isSpecies, poseFor, randomSpecies, speciesFor } from './pet/choose'
 import type { Species } from './pet/choose'
 import type { Feeling, Look } from './pet/art'
+import { FOLDER_SCRIPT, folderLine, WAITING_SCRIPT, waitingLine } from './pet/start-line'
 import { feelingAfter } from './pet/test-run'
 import type { BesideMessage, BesideProps } from './pet/beside'
+import { bubble } from './pet/bubble'
 import { COLUMNS, ROWS } from './pet/place'
 import type { EffortLevel } from '../types'
 import { demoHit, demoKnockOut, firstDemo, startDemo } from './fight/demo'
@@ -45,12 +47,17 @@ const toolCallAt = atom({ plugin: 'spore-buddy', key: 'toolCallAt' } as const, 0
 const petAt = atom({ plugin: 'spore-buddy', key: 'petAt' } as const, null)
 // How the pet took the latest test run, for as long as its sheet plays.
 const feeling = atom({ plugin: 'spore-buddy', key: 'feeling' } as const, null)
+// What the pet says before the first message; null for its usual line.
+const startLine = atom({ plugin: 'spore-buddy', key: 'startLine' } as const, null)
 // This session's random species, kept in $.state so a reload (such as the option's own
 // change) keeps the same mushroom.
 const randomPick = atom({ plugin: 'spore-buddy', key: 'randomSpecies' } as const, null)
 // Whether the gutter beside the message box is wide enough for the pet: its Client there
 // says so. False until it does, so the pet starts in the band.
 const hasRoom = atom({ plugin: 'spore-buddy', key: 'hasRoom' } as const, false)
+// Whether the pointer is on the pet beside the box, and its place left of the box: for its bubble.
+const isHovered = atom({ plugin: 'spore-buddy', key: 'isHovered' } as const, false)
+const spot = atom({ plugin: 'spore-buddy', key: 'spot' } as const, null)
 // The userConfig fields behind the random toggle and the pet's place on the desktop.
 const RANDOM_FIELD = 'randomSpecies'
 const PLACE_FIELD = 'place'
@@ -385,6 +392,72 @@ async function lookOf($: EngineInterface, isWorking: boolean): Promise<Look> {
   return { pose: poseFor(await read($, effort)), isAwake: isWorking, feeling: await feelingNow($) }
 }
 
+// What the pet says outside a fight.
+async function lineOf($: EngineInterface, isWorking: boolean): Promise<string> {
+  const felt = await feelingNow($)
+  if (felt) {
+    return FEELING_LINES[felt]
+  }
+  const atStart = isWorking ? null : await read($, startLine)
+
+  return atStart ?? speech(isWorking, await read($, lastTool), await read($, pets))
+}
+
+// The lookup behind the start line. It begins with the first band the desktop draws rather than at
+// session.start: most sessions are started by another session or on a schedule, and nobody sees
+// their first screen. The session behind the New session screen has no project folder until the
+// person starts typing; the app then moves it to the folder with no second session.start, so each
+// draw compares the folder. Each lookup takes a number, and a start and the first message take one
+// too, so a lookup that something newer overtook is dropped.
+let lookup = 0
+let lookedUpIn: string | null = null
+let isPrompted = false
+
+async function runHere($: EngineInterface, script: string, cwd: string): Promise<string | null> {
+  try {
+    const ran = await $.process.run(['/bin/sh', '-c', script], { cwd, timeoutMs: 5000 })
+
+    return ran.exitCode === 0 ? ran.stdout : null
+  } catch {
+    return null
+  }
+}
+
+async function setStartLine($: EngineInterface, value: string | null): Promise<void> {
+  if ((await read($, startLine)) !== value) {
+    await update($, startLine, () => value)
+  }
+}
+
+async function lookUpStartLine($: EngineInterface, cwd: string, number: number): Promise<void> {
+  const said = await $.session.messages({ last: 1 })
+  if ('deny' in said || said.length > 0) {
+    return
+  }
+  const inFolder = folderLine((await runHere($, FOLDER_SCRIPT, cwd)) ?? '')
+  const line = inFolder ?? waitingLine((await runHere($, WAITING_SCRIPT, cwd)) ?? '', await $.clock.now())
+  if (number === lookup) {
+    await setStartLine($, line)
+  }
+}
+
+// On the clock, so the draw does not wait for git.
+async function startLookup($: EngineInterface): Promise<void> {
+  if (isPrompted) {
+    return
+  }
+  const cwd = await $.session.cwd()
+  if (cwd === lookedUpIn || isPrompted) {
+    return
+  }
+  lookedUpIn = cwd
+  lookup += 1
+  const number = lookup
+  $.clock.after(0, () => {
+    lookUpStartLine($, cwd, number).catch(() => {})
+  })
+}
+
 const USAGE =
   'Usage: /spore-buddy shows or hides the mascot; /spore-buddy random switches the random mushroom on or off; ' +
   '/spore-buddy right, left and band put it to the right of the message box, to its left or above it (desktop); ' +
@@ -443,6 +516,8 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     // A new session draws a new band: no pet frame is playing yet.
     petShown = null
+    lookup += 1
+    lookedUpIn = null
 
     try {
       const stored = storedPets(await $.store.get(PETS_KEY))
@@ -506,6 +581,9 @@ export const register: Register = (on, options) => {
   // The mascot is decoration: a failed state write must never hold up a prompt or a tool call.
   on('prompt.submit', ($, e, next) => {
     update($, lastTool, () => null).catch(() => {})
+    isPrompted = true
+    lookup += 1
+    setStartLine($, null).catch(() => {})
 
     return next(e)
   })
@@ -601,9 +679,16 @@ export const register: Register = (on, options) => {
     const fits = e.props.maxColumns >= COLUMNS
     const isShown = (side === 'left' || fits) && !(await isFighting($))
     const { rows, toolCall } = SPECIES[await speciesNow($, isRandom)]
-    const mood = moodOf(await lookOf($, isWorking))
+    const look = await lookOf($, isWorking)
+    const mood = moodOf(look)
     const puff = toolCall ? { calls: await read($, toolCalls), sheet: toolCall.rows, pores: toolCall.pores[mood] } : null
-    const { Box, Client } = $.ui.resolve(e)
+    const { Box, Client, Text } = $.ui.resolve(e)
+    // There is no line of text there: the pet speaks under the pointer, and by itself while a
+    // feeling plays.
+    const place = side === 'left' ? await read($, spot) : { start: 0, room: e.props.maxColumns }
+    const isSpeaking = isShown && ((await read($, isHovered)) || Boolean(look.feeling))
+    const speechBubble =
+      isSpeaking && place !== null ? bubble({ Box, Text }, await lineOf($, isWorking), { side, ...place }) : null
     const props = { pet: isShown ? rows[mood] : null, side, hasRoom: fits, isWorking, puff } satisfies BesideProps
     if (side === 'left') {
       // From a cell with no width, at the box's right edge, the region floats left over the
@@ -612,29 +697,42 @@ export const register: Register = (on, options) => {
         <Box width={0} height={1}>
           <Box position="absolute" right={0} bottom={0} width={e.props.floatColumns}>
             <Client key="beside" module="./pet/beside.tsx" width={e.props.floatColumns} height={ROWS} props={props} />
+            {speechBubble}
           </Box>
         </Box>
       )
     }
 
     return (
-      <Client
-        key="beside"
-        module="./pet/beside.tsx"
-        width={isShown ? COLUMNS : 0}
-        height={isShown ? ROWS : 1}
-        props={props}
-      />
+      <Box width={isShown ? COLUMNS : 0} height={isShown ? ROWS : 1}>
+        <Client
+          key="beside"
+          module="./pet/beside.tsx"
+          width={isShown ? COLUMNS : 0}
+          height={isShown ? ROWS : 1}
+          props={props}
+        />
+        {speechBubble}
+      </Box>
     )
   })
 
   on('ui.message', async ($, e) => {
     const said = e.data as BesideMessage
-    if ('isPetted' in said) {
+    if (said.petted) {
       void addPet($)
-      $.ui.toast(petToast(said.isWorking))
-    } else if ((await read($, hasRoom)) !== said.hasRoom) {
+      $.ui.toast(petToast(said.petted.isWorking))
+    }
+    // Every write redraws, so only what changed is written.
+    if ((await read($, hasRoom)) !== said.hasRoom) {
       await update($, hasRoom, () => said.hasRoom)
+    }
+    if ((await read($, isHovered)) !== said.isHovered) {
+      await update($, isHovered, () => said.isHovered)
+    }
+    const was = await read($, spot)
+    if (was?.start !== said.spot?.start || was?.room !== said.spot?.room) {
+      await update($, spot, () => said.spot)
     }
 
     return {}
@@ -663,8 +761,9 @@ export const register: Register = (on, options) => {
     }
 
     const { isWorking } = e.props
-    const tool = await read($, lastTool)
-    const petCount = await read($, pets)
+    if (e.surface === 'desktop' && !isWorking) {
+      await startLookup($).catch(() => {})
+    }
     // The fight is drawn from wall time and never written here.
     const now = await nowMs($)
     const current = await read($, fight)
@@ -684,8 +783,7 @@ export const register: Register = (on, options) => {
     const species = await speciesNow($, isRandom)
     const look = await lookOf($, isWorking)
     const art = SPECIES[species]
-    const line =
-      battleLine(current, now) ?? (look.feeling ? FEELING_LINES[look.feeling] : speech(isWorking, tool, petCount))
+    const line = battleLine(current, now) ?? (await lineOf($, isWorking))
 
     if (e.surface === 'desktop') {
       const { Box, Button, Svg, Text } = $.ui.resolve(e)

@@ -161,8 +161,8 @@ Checked on 2026-12-27 by running these trees through the layout functions of Cla
 By default the desktop pet stands to the right of the message box (`userConfig.place`,
 `/spore-buddy right`), with `/spore-buddy left` to the left of it. It goes to the band above the box when the gutter is narrower than
 12 cells (about 94 px), during a boss fight, since the monsters and their line need the
-band, and always with `/spore-buddy band`. Beside the box there is no line of speech and
-no Pet or Hide button: a click pets the pet, `/spore-buddy` hides it. The terminal pet
+band, and always with `/spore-buddy band`. Beside the box there is no standing line of speech
+(a bubble has it, see below) and no Pet or Hide button: a click pets the pet, `/spore-buddy` hides it. The terminal pet
 keeps its row.
 
 That place draws only `Box`, `Text` and `Client`, so `hooks/pet/beside.tsx`, a `Client`,
@@ -179,6 +179,14 @@ a `Client` may draw 100,000 (`tests/beside.test.tsx` holds it to that).
   meet leave hairlines on some screens.
 - Room: only the `Client`'s place is told how wide the gutter is, so it posts `hasRoom`
   and the band draws the pet until that is true.
+- Speech: a bubble over the pet (`hooks/pet/bubble.tsx`) has the band's line while the pointer
+  is on the pet, and by itself while a feeling after a test run plays. It stays in the free
+  strip the pet stands in, at most 24 cells wide and five lines high, so it covers neither the
+  conversation nor another mod's row above the box. That place takes no `hover`, and a `Client`
+  is cut at its own edge, so the `Client` posts whether the pointer is on it (and, left of the
+  box, where it stands) and `register.tsx` draws the bubble beside it. Ink and paper are fixed
+  colours, the pet's outline on cream, for light and dark grounds alike. Checked on 2026-12-27
+  with the layout code of Claude.app 20.3155.1 in a browser; not seen in the app yet.
 - Left of the box: the app gives mods a place only on the right, so the `Client` floats
   from a cell with no width there, as wide as the whole chat pane. `surface.beneath` names
   the rectangles it must not cover, the message box among them, and `leftOfBox`

@@ -46,10 +46,17 @@ declare module 'claude-code' {
       petAt: number | null
       // How the pet took the latest test run and when (ms since the epoch), while it shows; null otherwise.
       feeling: { kind: Feeling; at: number } | null
+      // What the pet says before the first message (hooks/pet/start-line.ts); null for its usual line.
+      startLine: string | null
       // The species drawn for this session while the randomSpecies option is on; null until picked.
       randomSpecies: Species | null
       // Whether the gutter beside the desktop's message box has room for the pet.
       hasRoom: boolean
+      // Whether the pointer is on the pet beside the box.
+      isHovered: boolean
+      // Left of the box: the column the pet's cell starts at, and the free columns from the end
+      // of what lies left of it to the cell's right edge. Null right of the box and in the band.
+      spot: { start: number; room: number } | null
       // The boss fight: findings as monsters beside the pet (hooks/fight/rules.ts).
       fight: FightState
     }
