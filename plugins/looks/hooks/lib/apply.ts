@@ -1,5 +1,6 @@
 // Applying a look: its scene goes to $.state, which the Backdrop hook reads, then its theme to
-// $.theme.set. The current ref lives in $.store under `current`; nothing reloads the mod.
+// $.theme.set. The common ref lives in $.store under `current`, a project's own beside it
+// (project.ts); nothing reloads the mod.
 
 import { atom, type EngineInterface, type ThemeSetArgs, type Timer, update } from 'claude-code'
 
@@ -7,6 +8,7 @@ import type { SceneState } from '../../types'
 import { isTimed, msToNextMinute, sceneAt } from './clock'
 import { loadBundled, type LoadedLook } from './load'
 import { loadRef } from './installed'
+import { forgetInProjects, projectNow, sessionFolder, setProjectLook } from './project'
 import { carried, paced, secondsRun } from './tap'
 
 export const DEFAULT_LOOK = 'pixel-almanac'
@@ -30,6 +32,9 @@ let previewCount = 0
 // look never writes over a later one.
 let clockTimer: Timer | undefined
 let clockCount = 0
+// The session's folder and the look it asked for, when the look was last chosen by it.
+let chosenFor: { folder: string | undefined; ref: string } | undefined
+
 export function lookOnScreen(): { ref: string; label: string } | undefined {
   return onScreen
 }
@@ -55,10 +60,15 @@ export async function startPreview($: EngineInterface, look: LoadedLook): Promis
   return previewCount
 }
 
-export async function storedRef($: EngineInterface): Promise<string> {
+async function commonRef($: EngineInterface): Promise<string> {
   const stored = await $.store.get(CURRENT_KEY)
 
   return typeof stored === 'string' ? stored : DEFAULT_LOOK
+}
+
+// The look this session is to show: its project's own, or the common one.
+export async function storedRef($: EngineInterface): Promise<string> {
+  return (await projectNow($))?.ref ?? (await commonRef($))
 }
 
 // Whether Claude works, for a look that comes on screen in the middle of a turn: session.state is
@@ -170,6 +180,7 @@ function clearFailure($: EngineInterface): void {
 export async function applyCurrent($: EngineInterface, now: Date): Promise<string | undefined> {
   preview = undefined
   const ref = await storedRef($)
+  chosenFor = { folder: await sessionFolder($), ref }
   const result = await loadRef($, ref, now)
 
   if (result.ok) {
@@ -190,12 +201,43 @@ export async function applyCurrent($: EngineInterface, now: Date): Promise<strin
   return line
 }
 
+// A session started behind the New session screen gets its folder after session.start, and /cd moves
+// one later. A look on try stays until its time is up.
+export async function followProject($: EngineInterface, now: Date): Promise<void> {
+  const folder = await sessionFolder($)
+
+  if (chosenFor === undefined || chosenFor.folder === folder || preview !== undefined) {
+    return
+  }
+  // A look is not worth a turn: whatever fails here, the turn goes on with the look on screen.
+  try {
+    const ref = await storedRef($)
+
+    if (ref === chosenFor.ref) {
+      chosenFor = { folder, ref }
+    } else {
+      await applyCurrent($, now)
+    }
+  } catch (error) {
+    $.ui.log(`looks: the look of ${folder} could not be read: ${String(error)}`)
+  }
+}
+
+// Removes every choice of a look that is gone.
+export async function forgetLook($: EngineInterface, ref: string): Promise<void> {
+  await forgetInProjects($, ref)
+  if ((await commonRef($)) === ref) {
+    await $.store.set(CURRENT_KEY, DEFAULT_LOOK)
+  }
+}
+
 export type SwitchResult =
   | { ok: true; label: string; previous: string; previousLabel: string }
   | { ok: false; error: string }
 
-// Applies `ref` and then stores it; on any failure nothing changes.
-export async function switchTo($: EngineInterface, ref: string, now: Date): Promise<SwitchResult> {
+// Applies `ref` and then stores it; on any failure nothing changes. It is stored for the project
+// alone when that has a look of its own or `isForProject` gives it one.
+export async function switchTo($: EngineInterface, ref: string, now: Date, isForProject = false): Promise<SwitchResult> {
   const result = await loadRef($, ref, now)
 
   if (!result.ok) {
@@ -205,7 +247,14 @@ export async function switchTo($: EngineInterface, ref: string, now: Date): Prom
 
   await applyLook($, result.look)
   preview = undefined
-  await $.store.set(CURRENT_KEY, ref)
+  const project = await projectNow($)
+
+  if (project !== undefined && (isForProject || project.ref !== undefined)) {
+    await setProjectLook($, project.root, ref)
+  } else {
+    await $.store.set(CURRENT_KEY, ref)
+  }
+  chosenFor = { folder: await sessionFolder($), ref }
   clearFailure($)
 
   return { ok: true, label: result.look.label, previous: previous.ref, previousLabel: previous.label }

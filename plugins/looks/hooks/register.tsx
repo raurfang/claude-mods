@@ -2,7 +2,7 @@ import type { Register } from 'claude-code'
 import { atom, read, update } from 'claude-code'
 
 import { runLook } from './commands'
-import { applyCurrent } from './lib/apply'
+import { applyCurrent, followProject } from './lib/apply'
 import { libraryBase } from './lib/library'
 import { drawnSource, paced, tapped } from './lib/tap'
 import { endTurn, resumeTurn, secondsShown, startTurn, STRIP_HEIGHT, STRIP_WIDTH, stripFor, timeRun } from './lib/work-row'
@@ -33,7 +33,7 @@ export const register: Register = (on, options) => {
       await $.command.register({
         name: 'look',
         description: 'Switch, install or browse looks for the desktop and mobile apps',
-        argumentHint: '[<look>|install <author>/<id>|update|remove <look>|browse]',
+        argumentHint: '[<look>|here [<look>|off]|install <author>/<id>|update|remove <look>|browse]',
       })
     } catch {
       // Without the command the stored look still draws.
@@ -43,6 +43,7 @@ export const register: Register = (on, options) => {
   })
 
   on('command.run', { command: 'look' }, async ($, e) => {
+    await followProject($, new Date())
     const lock = await lockSnapshot($)
     const text = await runLook($, e.args, new Date(), base)
 
@@ -117,6 +118,7 @@ export const register: Register = (on, options) => {
 
   on('turn.start', async ($, e, next) => {
     if (e.agentId === undefined) {
+      await followProject($, new Date())
       await startTurn($)
     }
 

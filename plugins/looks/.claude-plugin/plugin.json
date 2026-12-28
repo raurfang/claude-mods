@@ -1,6 +1,6 @@
 {
   "name": "looks",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "description": "Themes for the Claude desktop and mobile apps, switched with /look and no reload. Ten come with the mod: Pixel Almanac, a 16-bit countryside whose season follows the calendar and whose light follows the hour; Night Drive, a synthwave horizon in pixel art or smooth vector; Candy Console, graphite with candy accents and a desk still life; Night Transit, midnight enamel with a transit map in the corner; Factory Floor, concrete and hazard yellow with a press and conveyor at work; Datamatics, black and white with a drifting barcode field; Breadboard, jumper-wire colours on a white or black breadboard with a clock; Winter Cottage, a snowed-in cottage with lit windows in pixel art or gouache. On the desktop each draws your messages its own way, shows a small moving picture beside the seconds while Claude works, and has a quiet sound. More install from the shared look library with /look install or /look browse",
   "userConfig": {
     "library": {

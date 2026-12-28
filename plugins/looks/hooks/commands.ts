@@ -2,20 +2,21 @@
 
 import type { EngineInterface } from 'claude-code'
 
-import { DEFAULT_LOOK, lastLoadFailure, lookOnScreen, previewRef, storedRef, switchTo } from './lib/apply'
+import { applyCurrent, DEFAULT_LOOK, forgetLook, lastLoadFailure, lookOnScreen, previewRef, storedRef, switchTo } from './lib/apply'
 import { hashFiles } from './lib/hash'
 import { installRef, updateRefs } from './lib/library'
 import { readFolder } from './lib/installed'
 import { loadLook } from './lib/load'
 import { pendingNote, readLock, writeLock } from './lib/lockfile'
 import { lookFolder, parseRef } from './lib/paths'
+import { type Project, projectNow, setProjectLook } from './lib/project'
 import { BUNDLED } from './looks/bundled.generated'
 import { openBrowse } from './pane'
 
-const SUBCOMMANDS = ['install', 'update', 'remove', 'browse']
+const SUBCOMMANDS = ['here', 'install', 'update', 'remove', 'browse']
 
 const USAGE =
-  'Usage: /look [<look>|install <author>/<id>|update [<look>]|remove <look>|browse]. ' +
+  'Usage: /look [<look>|here [<look>|off]|install <author>/<id>|update [<look>]|remove <look>|browse]. ' +
   'The desktop and mobile apps draw the look; the terminal draws none.'
 
 function messageOf(error: unknown): string {
@@ -24,6 +25,10 @@ function messageOf(error: unknown): string {
 
 function switched(result: { label: string; previous: string; previousLabel: string }): string {
   return `Switched to ${result.label} (was ${result.previousLabel}). /look ${result.previous} goes back.`
+}
+
+function ownLook(project: Project, ref: string): string {
+  return `The project ${project.name} has its own look: ${ref}. /look here off undoes it.`
 }
 
 // The bundled looks and every lockfile ref, the look on screen marked, then any load failure.
@@ -47,6 +52,11 @@ export async function listLooks($: EngineInterface): Promise<string> {
     }
   } catch (error) {
     lines.push(`(the installed looks could not be listed: ${messageOf(error)})`)
+  }
+  const project = await projectNow($)
+
+  if (project?.ref !== undefined) {
+    lines.push(ownLook(project, project.ref))
   }
   const failure = lastLoadFailure()
 
@@ -105,15 +115,17 @@ async function removeRef($: EngineInterface, text: string, now: Date): Promise<s
   let reply = `Removed ${name} from the list. Its files are still in ${folder}; delete that folder to free the space.`
 
   if (lookOnScreen()?.ref === text || (await storedRef($)) === text) {
-    const result = await switchTo($, DEFAULT_LOOK, now)
-
-    reply += result.ok ? ` Switched to ${result.label}.` : ''
+    await forgetLook($, text)
+    await applyCurrent($, now)
+    reply += ` Switched to ${lookOnScreen()?.label}.`
+  } else {
+    await forgetLook($, text)
   }
 
   return reply
 }
 
-async function switchToRef($: EngineInterface, text: string, now: Date): Promise<string> {
+async function switchToRef($: EngineInterface, text: string, now: Date, here?: Project): Promise<string> {
   const ref = parseRef(text)
 
   if (ref === undefined) {
@@ -122,7 +134,7 @@ async function switchToRef($: EngineInterface, text: string, now: Date): Promise
   const onScreen = lookOnScreen()
 
   // Not while a preview or a load fallback is on screen: then /look <ref> stores the choice.
-  if (onScreen?.ref === text && previewRef() === undefined && lastLoadFailure() === undefined) {
+  if (here === undefined && onScreen?.ref === text && previewRef() === undefined && lastLoadFailure() === undefined) {
     return `${onScreen.label} is already the look.`
   }
   let note = ''
@@ -144,9 +156,45 @@ async function switchToRef($: EngineInterface, text: string, now: Date): Promise
       note = ` Added as a local look; /look install ${text} gets updates from the library.`
     }
   }
-  const result = await switchTo($, text, now)
+  const result = await switchTo($, text, now, here !== undefined)
 
-  return result.ok ? `${switched(result)}${note}` : `${text} did not load: ${result.error}`
+  if (!result.ok) {
+    return `${text} did not load: ${result.error}`
+  }
+  if (here !== undefined) {
+    return (
+      `${result.label} is now the look of the project ${here.name}, its worktrees included (was ${result.previousLabel}). ` +
+      `Other projects keep theirs. /look here off undoes it.${note}`
+    )
+  }
+  const project = await projectNow($)
+
+  return `${switched(result)}${project?.ref === undefined ? '' : ` Only the project ${project.name} changed: it has its own look.`}${note}`
+}
+
+// /look here: the look of this project alone.
+async function lookHere($: EngineInterface, text: string | undefined, now: Date): Promise<string> {
+  const project = await projectNow($)
+
+  if (project === undefined) {
+    return 'This session has no folder that the mod can read, so its project cannot have a look of its own.'
+  }
+  if (text !== undefined && text !== 'off') {
+    return switchToRef($, text, now, project)
+  }
+  if (project.ref === undefined) {
+    return `The project ${project.name} has no look of its own.${text === undefined ? ' /look here <look> gives it one.' : ''}`
+  }
+  if (text === undefined) {
+    return ownLook(project, project.ref)
+  }
+  await setProjectLook($, project.root, undefined)
+  const failure = await applyCurrent($, now)
+
+  return (
+    `The project ${project.name} has no look of its own any more. ` +
+    (failure ?? `It shows ${lookOnScreen()?.label}, as your other projects do.`)
+  )
 }
 
 export async function runLook($: EngineInterface, args: string, now: Date, base: string): Promise<string> {
@@ -156,6 +204,9 @@ export async function runLook($: EngineInterface, args: string, now: Date, base:
   try {
     if (first === undefined) {
       return await listLooks($)
+    }
+    if (first === 'here' && words.length <= 2) {
+      return await lookHere($, words[1], now)
     }
     if (first === 'install' && words.length === 2) {
       return await installRef($, base, words[1] ?? '', now)
