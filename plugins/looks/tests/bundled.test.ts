@@ -23,7 +23,7 @@ test('the mod bundles its looks by id', async () => {
 
 // Ported from main's hooks/looks/<id>.ts: the scene and alt text they drew.
 const PORTED = {
-  'night-transit': ['map', 'A transit diagram in the corner: red, blue, yellow and green lines through Merge Central, two trains moving'],
+  'night-transit': ['map', 'A transit diagram in the corner: red, blue, yellow and green lines through Merge Central, two trains and a signal beside them'],
   'factory-floor': ['floor', 'A press stamping copper and iron crates onto a conveyor belt, and a lamp hanging from a ceiling pipe'],
   datamatics: ['field', 'A black and white barcode field along the bottom with a sine line through it, and a column of numbers'],
 } as const

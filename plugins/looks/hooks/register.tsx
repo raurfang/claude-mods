@@ -4,7 +4,7 @@ import { atom, read, update } from 'claude-code'
 import { runLook } from './commands'
 import { applyCurrent, followProject } from './lib/apply'
 import { libraryBase } from './lib/library'
-import { drawnSource, paced, tapped } from './lib/tap'
+import { doingOf, drawnSource, paced, tapped } from './lib/tap'
 import { endTurn, resumeTurn, secondsShown, startTurn, STRIP_HEIGHT, STRIP_WIDTH, stripFor, timeRun } from './lib/work-row'
 import { lockSnapshot, registerPane, syncPane } from './pane'
 
@@ -12,7 +12,7 @@ export const PLUGIN = 'looks'
 
 // The same atom lib/apply.ts writes (the engine's scan wants it written in each file that uses
 // it); keep the shape tag the same in both.
-const sceneAtom = atom({ plugin: 'looks', key: 'scene' } as const, null, { shape: 'scene-4' })
+const sceneAtom = atom({ plugin: 'looks', key: 'scene' } as const, null, { shape: 'scene-5' })
 
 // The same atom lib/work-row.ts writes, for the same reason.
 const turnAtom = atom({ plugin: 'looks', key: 'turn' } as const, null, { shape: 'turn-1' })
@@ -135,9 +135,9 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  // `waiting` is Claude waiting for the person, so nothing works then either.
+  // While Claude waits for the person nothing works either, and Night Transit's signal is red.
   on('session.state', async ($, e, next) => {
-    await update($, sceneAtom, scene => paced(scene, e.status === 'busy', Date.now()))
+    await update($, sceneAtom, scene => paced(scene, doingOf(e), Date.now()))
 
     return next(e)
   })

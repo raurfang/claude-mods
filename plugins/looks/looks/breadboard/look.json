@@ -3,7 +3,7 @@
   "id": "breadboard",
   "author": "raurfang",
   "name": "Breadboard",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "A white or black breadboard whose role colours are jumper wires, with chips, a push button, an LED and a seven-segment clock.",
   "license": "CC-BY-4.0",
   "tags": [
@@ -20,7 +20,6 @@
       "warning": "#e3b008",
       "pro": "#8b5cf6"
     },
-    "contrast": "more",
     "codeTheme": {
       "light": "github-light-high-contrast",
       "dark": "slack-dark"

@@ -14,6 +14,11 @@
 // Datamatics, Factory Floor, Mushroom Desk, both Night Drives and Night Transit move only while Claude works,
 // with the mark /*work*/ in the same place: while one stands, its animations are held at --t, and class `idle` shows instead of class `work`. The
 // animations stay in the drawing: without them the app would take another way to draw it.
+//
+// Night Transit also shows that Claude waits for the person: class `wait` then, with its class `glow`
+// moving on while the rest is held.
+
+import type { SessionState } from 'claude-code'
 
 import type { SceneState } from '../../types'
 import { sceneKey } from './scene-key'
@@ -33,7 +38,13 @@ const WORKS: ReadonlySet<string> = new Set([
   sceneKey('night-transit', 'map'),
 ])
 
+// Those of them that show a wait too.
+const WAITS: ReadonlySet<string> = new Set([sceneKey('night-transit', 'map')])
+
 const STANDS = '.work{display:none}.idle{display:inline}*{animation-play-state:paused!important}'
+
+// Its selector outranks the star above.
+const SHOWS_WAIT = '.wait{display:inline}.glow{animation-play-state:running!important}'
 
 const AREAS: Readonly<Record<string, Area>> = {
   // The lamp.
@@ -42,6 +53,18 @@ const AREAS: Readonly<Record<string, Area>> = {
   [sceneKey('breadboard', 'board')]: { left: 0.88, right: 1, top: 0.56, bottom: 0.7 },
   // The snowman, with room for his hat.
   [sceneKey('pixel-almanac', 'winter')]: { left: 0.84, right: 1, top: 0.72, bottom: 0.94 },
+}
+
+// What Claude does: it works, it waits for the person, or neither. A dialog that the person opened
+// themselves asks nothing of them.
+export type Doing = 'work' | 'wait' | 'rest'
+
+export function doingOf(state: SessionState | undefined): Doing {
+  if (state?.status === 'busy') {
+    return 'work'
+  }
+
+  return state?.status === 'waiting' && state.waitingFor !== 'dialog open' ? 'wait' : 'rest'
 }
 
 export type Tap = { scene: string; x: number; y: number }
@@ -70,23 +93,32 @@ export function carried(shown: SceneState | null, next: SceneState): SceneState 
   }
   const ran = shown.source === next.source ? shown.ran : secondsRun(shown, next.since)
 
-  return { ...next, taps: shown.taps, since: shown.since, ran, isStopped: shown.isStopped }
+  return { ...next, taps: shown.taps, since: shown.since, ran, isStopped: shown.isStopped, isWaiting: shown.isWaiting }
 }
 
-// The scene as Claude starts to work or stops: the same object for a look that moves all the time.
+// The scene as Claude starts to work, stops or waits: the same object for a look that moves all the
+// time, and for a wait that the look does not show.
 // `since` moves on by as long as the scene stood, so its time goes on from where it stopped.
-export function paced(scene: SceneState | null, isBusy: boolean, now: number): SceneState | null {
-  if (scene === null || !WORKS.has(scene.key) || scene.isStopped === !isBusy) {
+export function paced(scene: SceneState | null, doing: Doing, now: number): SceneState | null {
+  if (scene === null || !WORKS.has(scene.key)) {
+    return scene
+  }
+  const isStopped = doing !== 'work'
+  const isWaiting = doing === 'wait' && WAITS.has(scene.key)
+
+  if (scene.isStopped === isStopped && scene.isWaiting === isWaiting) {
     return scene
   }
 
-  return isBusy ? { ...scene, isStopped: false, since: now - scene.ran * 1_000 } : { ...scene, ran: secondsRun(scene, now), isStopped: true }
+  return isStopped
+    ? { ...scene, ran: secondsRun(scene, now), isStopped, isWaiting }
+    : { ...scene, since: now - scene.ran * 1_000, isStopped, isWaiting }
 }
 
 // The source to draw. It depends on the state alone, so a redraw for another reason gives the
 // same text and leaves the animations running.
-export function drawnSource({ key, source, taps, ran, isStopped }: SceneState): string {
-  const shows = isStopped ? STANDS : taps % 2 === 1 ? '.tap{display:inline}.rest{display:none}' : ''
+export function drawnSource({ key, source, taps, ran, isStopped, isWaiting }: SceneState): string {
+  const shows = isStopped ? STANDS + (isWaiting ? SHOWS_WAIT : '') : taps % 2 === 1 ? '.tap{display:inline}.rest{display:none}' : ''
 
   return ran === 0 && shows === '' ? source : source.replace(WORKS.has(key) ? WORK_MARK : TAP_MARK, `svg{--t:${ran}s}${shows}`)
 }

@@ -24,6 +24,12 @@ uv run python plugins/looks/art/night-transit/generate.py
   the person or has nothing to do, on a stretch between two stations too, and go on from there. It
   works as in `../factory-floor/ART.md`. The trains ran on SMIL `animateMotion` before, which no
   rule can hold.
+- **Signal.** Since 0.33.0 a two-lamp signal stands under Staging, off every line. Green while Claude
+  works, red while it waits for the person's answer or a permission, both lamps out otherwise, so a
+  wait no longer looks like a finished turn. A red glow behind it swells and fades every 2.8 s and is
+  the one thing that moves during a wait; without animation it stands at 35%. The rule that hides
+  the class `wait` comes ahead of the mark, since what the mod writes at the mark has to win. Checked on 2026-12-28 in Chromium with the scene code of
+  Claude.app 20.3155.1, in both modes. Not seen in the app yet.
 - **Checked** on 2026-12-27 in Chrome with the scene code of Claude.app 20.3155.1, at eight times of
   the loop in both modes: the trains are where SMIL had them, to less than a pixel, and a held map
   counts as moving. Not seen in the app yet.

@@ -3,8 +3,8 @@
   "id": "night-transit",
   "author": "raurfang",
   "name": "Night Transit",
-  "version": "1.1.0",
-  "description": "Midnight-blue enamel, white by day, whose status colours are four line inks, with a small transit map in the corner and two slow trains.",
+  "version": "1.2.0",
+  "description": "Midnight-blue enamel, white by day, whose status colours are four line inks, with a small transit map in the corner, two slow trains and a signal that turns red while Claude waits for you.",
   "license": "CC-BY-4.0",
   "tags": [
     "transit",
@@ -20,7 +20,6 @@
       "warning": "#e8b524",
       "pro": "#9b7bff"
     },
-    "contrast": "more",
     "codeTheme": {
       "light": "github-light-high-contrast",
       "dark": "night-owl"
@@ -72,7 +71,7 @@
   "scenes": {
     "map": {
       "file": "scenes/map.svg",
-      "alt": "A transit diagram in the corner: red, blue, yellow and green lines through Merge Central, two trains moving"
+      "alt": "A transit diagram in the corner: red, blue, yellow and green lines through Merge Central, two trains and a signal beside them"
     }
   },
   "backdrop": {

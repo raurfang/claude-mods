@@ -10,7 +10,7 @@ import { engine, fakeStore, START, TYPED } from './harness'
 
 const FLOOR = sceneKey('factory-floor', 'floor')
 const SOURCE = BUNDLED['factory-floor']?.scenes['scenes/floor.svg'] ?? ''
-const SCENE: SceneState = { key: FLOOR, source: SOURCE, alt: '', shader: null, taps: 0, since: 1_000, ran: 0, isStopped: false }
+const SCENE: SceneState = { key: FLOOR, source: SOURCE, alt: '', shader: null, taps: 0, since: 1_000, ran: 0, isStopped: false, isWaiting: false }
 // The looks that move only while Claude works, with the classes that their motion runs on.
 const WORKING: Readonly<Record<string, string[]>> = {
   datamatics: ['col', 'field', 'sine'],
@@ -18,9 +18,10 @@ const WORKING: Readonly<Record<string, string[]>> = {
   'mushroom-desk': ['ff', 'gl', 'p'],
   'night-drive': ['g0', 'g1', 'g2', 'g3', 'twinkle'],
   'night-drive-vector': ['h', 'st', 'tw'],
-  'night-transit': ['tr-green', 'tr-red'],
+  'night-transit': ['glow', 'tr-green', 'tr-red'],
 }
 const STOPPED = '.work{display:none}.idle{display:inline}*{animation-play-state:paused!important}'
+const WAITS = '.wait{display:inline}.glow{animation-play-state:running!important}'
 
 // The kit raises no session.state, so the hook the mod registered is called by hand, on a $ whose
 // state is the one that the mod draws from.
@@ -38,7 +39,7 @@ function session(on: any) {
 
   on('state.get', { plugin: 'looks', key: 'scene' }, () => ({ value: { value, version } }))
   on('state.set', { plugin: 'looks', key: 'scene' }, ($: any, e: any) => ({ value: write(e.value) }))
-  let state = { status: 'idle' }
+  let state: { status: string; waitingFor?: string } = { status: 'idle' }
 
   on('session.info', () => ({ value: { state } }))
   const hooks: ((...args: any[]) => unknown)[] = []
@@ -49,9 +50,9 @@ function session(on: any) {
 
   return {
     writes: () => writes,
-    turns: async (status: 'busy' | 'waiting' | 'idle') => {
-      state = { status }
-      expect(await hooks[0]?.($, { status }, async () => ({ status }))).toEqual({ status })
+    turns: async (status: 'busy' | 'waiting' | 'idle', waitingFor = 'input needed') => {
+      state = status === 'waiting' ? { status, waitingFor } : { status }
+      expect(await hooks[0]?.($, state, async () => ({ status }))).toEqual({ status })
     },
   }
 }
@@ -83,6 +84,52 @@ test('the trains of Night Transit run while Claude works and stand otherwise', a
   expect((await source($, map)).includes(STOPPED)).toBe(false)
   await turns('idle')
   expect(await source($, map)).toContain(STOPPED)
+})
+
+test('the signal of Night Transit is red while Claude waits for the person, and only then', async ($, on) => {
+  fakeStore(on, { current: 'night-transit' })
+  fakeFs(on)
+  engine(on)
+  const { turns, writes } = session(on)
+  const map = sceneKey('night-transit', 'map')
+  const isRed = async () => (await source($, map)).includes(WAITS)
+  await $.session.start(START)
+  expect(await isRed()).toBe(false)
+
+  for (const reason of ['input needed', 'permission prompt', 'goal proposal', 'sandbox request', 'worker request']) {
+    await turns('busy')
+    expect(await isRed()).toBe(false)
+    await turns('waiting', reason)
+    expect(await isRed()).toBe(true)
+    // The trains stand meanwhile.
+    expect(await source($, map)).toContain(STOPPED)
+  }
+  await turns('idle')
+  expect(await isRed()).toBe(false)
+  expect(await source($, map)).toContain(STOPPED)
+
+  // A dialog that the person opened asks nothing of them.
+  await turns('waiting', 'dialog open')
+  expect(await isRed()).toBe(false)
+
+  // On screen in the middle of a question, as after a reload of the mod.
+  await turns('waiting')
+  const before = writes()
+  await $.session.start(START)
+  expect(writes()).toBeGreaterThan(before)
+  expect(await isRed()).toBe(true)
+})
+
+test('the signal has its red lamp, its glow and its green lamp, and its rules leave the last word to the mod', async () => {
+  const [text = ''] = Object.values(BUNDLED['night-transit']?.scenes ?? {})
+
+  expect(/<circle [^>]*class="f-red wait glow"\/>/.test(text)).toBe(true)
+  expect(/<g class="wait"><circle [^>]*class="f-red"\/><\/g>/.test(text)).toBe(true)
+  expect(/<g class="work"><circle [^>]*class="f-green"\/><\/g>/.test(text)).toBe(true)
+  expect(text.indexOf('.wait{display:none}') >= 0 && text.indexOf('.wait{display:none}') < text.indexOf(WORK_MARK)).toBe(true)
+  for (const [id, look] of Object.entries(BUNDLED)) {
+    expect(`${id} ${Object.values(look.scenes).some(scene => scene.includes('class="wait"'))}`).toBe(`${id} ${id === 'night-transit'}`)
+  }
 })
 
 test('the road of Night Drive and of Night Drive Vector runs while Claude works and stands otherwise', async ($, on) => {
@@ -168,7 +215,7 @@ test('no other look is drawn anew when Claude starts or stops', async ($, on) =>
       expect(`${id} ${file} ${text.includes(WORK_MARK)}`).toBe(`${id} ${file} ${id in WORKING}`)
       const scene = { ...SCENE, key: sceneKey(id, file.replace(/^scenes\/|\.svg$/g, '')), source: text }
 
-      expect(paced(scene, false, 9_000) === scene).toBe(!(id in WORKING))
+      expect(paced(scene, 'rest', 9_000) === scene).toBe(!(id in WORKING))
     }
   }
   const key = sceneKey('winter-cottage', 'cottage')
@@ -180,7 +227,7 @@ test('no other look is drawn anew when Claude starts or stops', async ($, on) =>
 })
 
 test('the motion stops where it is and goes on from there', async () => {
-  const stopped = paced(SCENE, false, 13_300)
+  const stopped = paced(SCENE, 'rest', 13_300)
   if (stopped === null) {
     throw new Error('no scene')
   }
@@ -188,18 +235,20 @@ test('the motion stops where it is and goes on from there', async () => {
   expect(drawnSource(stopped)).toBe(SOURCE.replace(WORK_MARK, `svg{--t:12.3s}${STOPPED}`))
   // Nothing moves on while the press stands, a reload of the mod included.
   expect(secondsRun(stopped, 90_000)).toBe(12.3)
-  expect(paced(stopped, false, 90_000) === stopped).toBe(true)
+  expect(paced(stopped, 'rest', 90_000) === stopped).toBe(true)
+  // Factory Floor has nothing to show for a wait, so it is not drawn anew.
+  expect(paced(stopped, 'wait', 90_000) === stopped).toBe(true)
   expect(carried(stopped, { ...SCENE, since: 90_000 })).toEqual(stopped)
   expect(carried(stopped, { ...SCENE, source: 'b', since: 90_000 })).toEqual({ ...stopped, source: 'b' })
 
-  const going = paced(stopped, true, 100_000)
+  const going = paced(stopped, 'work', 100_000)
   if (going === null) {
     throw new Error('no scene')
   }
 
   expect(drawnSource(going)).toBe(SOURCE.replace(WORK_MARK, 'svg{--t:12.3s}'))
   expect(secondsRun(going, 102_000)).toBe(14.3)
-  expect(paced(null, true, 0)).toBe(null)
+  expect(paced(null, 'work', 0)).toBe(null)
 })
 
 test('every motion takes its delay from the time the scene has worked', async () => {

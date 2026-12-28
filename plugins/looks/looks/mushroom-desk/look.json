@@ -3,13 +3,12 @@
   "id": "mushroom-desk",
   "author": "raurfang",
   "name": "Mushroom Desk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A wooden desk by a window on a village with orange roofs: a toadstool lamp that lights while Claude works, and a cup of coffee.",
   "license": "CC-BY-NC-4.0",
   "tags": ["cozy", "village", "painted", "animated"],
   "palette": {
     "roles": { "accent": "#2f6fbf", "danger": "#d0402a", "success": "#6f9c38", "warning": "#d99a1e", "pro": "#8a62b5" },
-    "contrast": "more",
     "codeTheme": { "light": "vitesse-light", "dark": "vitesse-dark" },
     "light": {
       "gray": {

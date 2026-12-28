@@ -11,7 +11,7 @@ import { engine, fakeStore, START, TYPED } from './harness'
 const DESK = sceneKey('candy-console', 'desk')
 const BOARD = sceneKey('breadboard', 'board')
 const WINTER = sceneKey('pixel-almanac', 'winter')
-const STILL = { key: '', source: '', alt: '', shader: null, taps: 0, since: 0, ran: 0, isStopped: false }
+const STILL = { key: '', source: '', alt: '', shader: null, taps: 0, since: 0, ran: 0, isStopped: false, isWaiting: false }
 
 function click(scene: string, x: number, y: number, surface: 'desktop' | 'mobile' = 'desktop') {
   return { surface, component: 'Backdrop', requestId: 'test', scene, type: 'click', x, y } as const

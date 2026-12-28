@@ -9,7 +9,8 @@ import { isTimed, msToNextMinute, sceneAt } from './clock'
 import { loadBundled, type LoadedLook } from './load'
 import { loadRef } from './installed'
 import { forgetInProjects, projectNow, sessionFolder, setProjectLook } from './project'
-import { carried, paced, secondsRun } from './tap'
+import { carried, doingOf, paced, secondsRun } from './tap'
+import type { Doing } from './tap'
 
 export const DEFAULT_LOOK = 'pixel-almanac'
 
@@ -18,7 +19,7 @@ export const CURRENT_KEY = 'current'
 // The scene state. The engine's scan wants the atom written in each file that reads or writes
 // it, so register.tsx declares the same one; change the shape tag in both when SceneState
 // changes, which declines what an earlier version stored.
-const sceneAtom = atom({ plugin: 'looks', key: 'scene' } as const, null, { shape: 'scene-4' })
+const sceneAtom = atom({ plugin: 'looks', key: 'scene' } as const, null, { shape: 'scene-5' })
 
 // The look on screen and the last load failure, for replies. Module variables start over on a
 // reload, whose session.start applies the current look again.
@@ -71,14 +72,18 @@ export async function storedRef($: EngineInterface): Promise<string> {
   return (await projectNow($))?.ref ?? (await commonRef($))
 }
 
-// Whether Claude works, for a look that comes on screen in the middle of a turn: session.state is
+// What Claude does, for a look that comes on screen in the middle of a turn: session.state is
 // raised only on a change. A build that does not say counts as at rest until the next change.
-export async function isBusy($: EngineInterface): Promise<boolean> {
+async function doingNow($: EngineInterface): Promise<Doing> {
   try {
-    return (await $.session.info()).state?.status === 'busy'
+    return doingOf((await $.session.info()).state)
   } catch {
-    return false
+    return 'rest'
   }
+}
+
+export async function isBusy($: EngineInterface): Promise<boolean> {
+  return (await doingNow($)) === 'work'
 }
 
 function stopClock(): void {
@@ -151,12 +156,12 @@ export async function applyLook($: EngineInterface, look: LoadedLook): Promise<v
   stopClock()
   const since = isTimed(look) ? await timeNow($) : Date.now()
   const shown = sceneAt(look, new Date(since))
-  const scene: SceneState | null = shown === undefined ? null : { ...shown, shader: look.shader, taps: 0, since, ran: 0, isStopped: false }
+  const scene: SceneState | null = shown === undefined ? null : { ...shown, shader: look.shader, taps: 0, since, ran: 0, isStopped: false, isWaiting: false }
 
-  const isWorking = await isBusy($)
+  const doing = await doingNow($)
 
   // The scene first, so the Backdrop drawn for the new key finds its source.
-  await update($, sceneAtom, state => (scene === null ? null : paced(carried(state, scene), isWorking, since)))
+  await update($, sceneAtom, state => (scene === null ? null : paced(carried(state, scene), doing, since)))
   await setTheme($, look.theme)
   onScreen = { ref: look.ref, label: look.label }
   if (isTimed(look)) {

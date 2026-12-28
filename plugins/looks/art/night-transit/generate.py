@@ -45,6 +45,7 @@ COLOURS = {
     'stop': ('#ffffff', '#eef2fb'),
     'ring': ('#0b1733', '#0a1530'),
     'label': ('#47546f', '#8f9bb8'),
+    'lamp': ('#33415f', '#26365c'),
     'hub': ('#0b1733', '#c3cce0'),
 }
 
@@ -78,7 +79,8 @@ def css(motion):
     day = ''.join(f'.f-{k}{{fill:{d}}}.s-{k}{{stroke:{d}}}' for k, (d, _) in COLOURS.items())
     night = ''.join(f'.f-{k}{{fill:{n}}}.s-{k}{{stroke:{n}}}' for k, (_, n) in COLOURS.items())
     return (
-        f'{WORK_CSS}{day}@media (prefers-color-scheme: dark){{{night}}}'
+        # Before the mark in WORK_CSS: what the mod writes there has to win.
+        f'.wait{{display:none}}{WORK_CSS}{day}@media (prefers-color-scheme: dark){{{night}}}'
         '.lab{font:600 3.4px system-ui,-apple-system,"Helvetica Neue",sans-serif;letter-spacing:.45px}'
         f'.hubl{{font-weight:700}}{motion}'
     )
@@ -147,6 +149,24 @@ def train(name, rest):
             '</g>'), motion
 
 
+# The signal beside the map: the middle of its box. No train passes it.
+SIGNAL = (1004, 86)
+
+
+def signal():
+    """A two-lamp signal: green while Claude works, red with a slow glow while Claude waits for the
+    person, both lamps out while there is nothing to do. Its drawing and its CSS."""
+    x, y = SIGNAL
+    lamp = lambda dy, colour: f'<circle cx="{x}" cy="{y + dy}" r="2.2" class="f-{colour}"/>'
+    motion = (f'.glow{{animation:glow 2.8s ease-in-out infinite {delay_css(0, True)};opacity:.35}}'
+              '@keyframes glow{0%,100%{opacity:.12}50%{opacity:.5}}')
+    return (f'<circle cx="{x}" cy="{y - 3}" r="8.5" class="f-red wait glow"/>'  # behind the box, so its edge stays clear
+            f'<path d="M{x} {y + 7}v6M{x - 3} {y + 13}h6" fill="none" class="s-label" stroke-width="1" stroke-linecap="round"/>'
+            f'<rect x="{x - 4}" y="{y - 7}" width="8" height="14" rx="4" class="f-ring s-label" stroke-width=".8"/>'
+            f'{lamp(-3, "lamp")}{lamp(3, "lamp")}<g class="work">{lamp(3, "green")}</g>'
+            f'<g class="wait">{lamp(-3, "red")}</g>'), motion
+
+
 def river():
     d = 'M1040 28C1010 34 996 52 972 58S930 70 912 92S880 118 860 124'
     return f'<path d="{d}" fill="none" class="s-river" stroke-width="9" stroke-linecap="round"/>'
@@ -177,7 +197,7 @@ def stations():
 
 
 def build():
-    trains = [train(n, rest) for n, rest in TRAINS]
+    movers = [train(n, rest) for n, rest in TRAINS] + [signal()]
     mask = (
         '<defs>'
         f'<radialGradient id="fade" cx="{W}" cy="0" r="{FADE_R1}" gradientUnits="userSpaceOnUse">'
@@ -191,10 +211,10 @@ def build():
     # points down, behind the first lines of the transcript.
     corner = f'translate({W} 0) scale({SCALE}) translate({-W} 0)'
     body = mask + (f'<g mask="url(#corner)"><g transform="{corner}">{river()}{lines()}{stations()}'
-                   f'{"".join(drawing for drawing, _ in trains)}</g></g>')
+                   f'{"".join(drawing for drawing, _ in movers)}</g></g>')
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">'
-        f'<style>{css("".join(motion for _, motion in trains))}</style>'
+        f'<style>{css("".join(motion for _, motion in movers))}</style>'
         f'<svg width="100%" height="100%" viewBox="0 0 {W} {H}" preserveAspectRatio="xMaxYMin slice">{body}</svg>'
         '</svg>'
     )

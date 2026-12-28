@@ -18,7 +18,7 @@ Themes behind the conversation, a mushroom by the message box, a sarcastic mate 
 
 | Mod | What it does | Where it draws | Version |
 | --- | --- | --- | --- |
-| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.31.1` |
+| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.33.0` |
 | [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.18.0` |
 | [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.0` |
 
@@ -142,11 +142,11 @@ and dark.</sub>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/looks/night-transit-dark.svg">
-  <img src="assets/looks/night-transit-light.svg" alt="A transit diagram in the corner: red, blue, yellow and green lines through Merge Central, two trains moving" width="100%">
+  <img src="assets/looks/night-transit-light.svg" alt="A transit diagram in the corner: red, blue, yellow and green lines through Merge Central, two trains and a signal beside them" width="100%">
 </picture>
 
 <p><a href="https://raurfang.github.io/claude-looks/look/raurfang/night-transit/"><b>Night Transit</b></a> &nbsp;<code>/look night-transit</code><br>
-<sub>Midnight-blue enamel, white by day, whose status colours are four line inks, with a small transit map in the corner and two slow trains.</sub></p>
+<sub>Midnight-blue enamel, white by day, whose status colours are four line inks, with a small transit map in the corner, two slow trains and a signal that turns red while Claude waits for you.</sub></p>
 </td>
 <td width="50%" valign="top">
 
