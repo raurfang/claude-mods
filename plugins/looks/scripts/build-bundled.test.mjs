@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -27,6 +27,15 @@ test('build-bundled skips a stray file such as .DS_Store in looks/', t => {
   assert.equal(run.status, 0, run.stderr)
   const out = readFileSync(join(root, 'hooks', 'looks', 'bundled.generated.ts'), 'utf8')
 
-  assert.match(out, /"candy-console": \{/)
+  assert.match(out, /"candy-console": candyConsole,/)
   assert.doesNotMatch(out, /DS_Store/)
+  assert.deepEqual(readdirSync(join(root, 'hooks', 'looks', 'bundled')), ['candy-console.generated.ts'])
+})
+
+test('no bundled look comes near the 1 MB that the app reads of a module file', () => {
+  const parts = join(MOD, 'hooks', 'looks', 'bundled')
+
+  for (const name of readdirSync(parts)) {
+    assert.ok(statSync(join(parts, name)).size < 900_000, name)
+  }
 })

@@ -11,7 +11,7 @@
 // the session, the box with buttons under a finished turn included.
 
 //
-// Factory Floor, both Night Drives and Night Transit move only while Claude works, with the mark
+// Factory Floor, Mushroom Desk, both Night Drives and Night Transit move only while Claude works, with the mark
 // /*work*/ in the same place: while one stands, its animations are held at --t, and class `idle` shows instead of class `work`. The
 // animations stay in the drawing: without them the app would take another way to draw it.
 
@@ -26,6 +26,7 @@ export const WORK_MARK = '/*work*/'
 
 const WORKS: ReadonlySet<string> = new Set([
   sceneKey('factory-floor', 'floor'),
+  sceneKey('mushroom-desk', 'desk'),
   sceneKey('night-drive', 'drive'),
   sceneKey('night-drive-vector', 'drive'),
   sceneKey('night-transit', 'map'),

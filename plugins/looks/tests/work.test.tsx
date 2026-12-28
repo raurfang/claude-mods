@@ -14,6 +14,7 @@ const SCENE: SceneState = { key: FLOOR, source: SOURCE, alt: '', shader: null, t
 // The looks that move only while Claude works, with the classes that their motion runs on.
 const WORKING: Readonly<Record<string, string[]>> = {
   'factory-floor': ['k0', 'k1', 'k2', 'k3', 'rd', 'ru', 't0', 't1', 't2', 't3'],
+  'mushroom-desk': ['ff', 'gl', 'p'],
   'night-drive': ['g0', 'g1', 'g2', 'g3', 'twinkle'],
   'night-drive-vector': ['h', 'st', 'tw'],
   'night-transit': ['tr-green', 'tr-red'],
@@ -121,6 +122,23 @@ test('the press runs while Claude works, and stands while it waits for an answer
   expect((await source($, FLOOR)).includes(STOPPED)).toBe(false)
   await turns('idle')
   expect(await source($, FLOOR)).toContain(STOPPED)
+})
+
+test('the lamp of Mushroom Desk is lit while Claude works and out otherwise', async ($, on) => {
+  fakeStore(on, { current: 'mushroom-desk' })
+  fakeFs(on)
+  engine(on)
+  const { turns } = session(on)
+  const desk = sceneKey('mushroom-desk', 'desk')
+  await $.session.start(START)
+
+  // The lamp's light, the steam and the glow on the wall all carry the class that a stop hides.
+  expect((await source($, desk)).split('class="work').length > 4).toBe(true)
+  expect(await source($, desk)).toContain(STOPPED)
+  await turns('busy')
+  expect((await source($, desk)).includes(STOPPED)).toBe(false)
+  await turns('waiting')
+  expect(await source($, desk)).toContain(STOPPED)
 })
 
 test('a switch to Factory Floor in the middle of a turn finds the press running', async ($, on) => {

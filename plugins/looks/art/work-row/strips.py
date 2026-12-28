@@ -428,3 +428,37 @@ def painted():
     b += '<rect class="ch" x="20" y="2.500" width="3.500" height="6"/><rect class="sn" x="19.600" y="1.700" width="4.300" height="1.400" rx=".7"/><rect class="wa" x="5" y="8" width="20" height="8.500"/><path class="w2" d="M5 10.200h20v.6h-20zM5 12.500h20v.6h-20zM5 14.800h20v.6h-20z"/><path class="sh" d="M1.500 9.900q1-1.400 3-2.200L13 2.800q2-1 4 0l8.500 4.900q2 .8 3 2.200z"/><path class="sn" d="M1.500 9q1-1.200 3-2L13 2.200q2-1 4 0L25.500 7q2 .8 3 2-3 .9-5 .1-3 1-6 0-3 1-6 0-3 1-6 0-2 .7-4-.1z"/><path class="do" d="M18 16.500v-4q0-1.500 1.800-1.500t1.800 1.500v4z"/><g class="w"><rect class="li" x="7.500" y="11" width="3.200" height="3.200" rx=".4"/><rect class="li" x="12.500" y="11" width="3.200" height="3.200" rx=".4"/></g>'
     b += '<path class="sn" d="M0 16.200q14-1.200 30-.2t34-.2 48 .3v2h-112z"/></g>'
     return svg(css(COT, st), b)
+
+
+def mushroom():
+    P, T = 16, 0.8              # a stone's step, and the time one takes
+    c = {
+        'cp': ('#d0402a', '#e8573c'),
+        'dt': ('#fff3d6', '#fff3d6'),
+        'bd': ('#e8cf9c', '#f4e3bd'),
+        'ey': ('#2e1d10', '#2e1d10'),
+        'so': ('#b7a07c', '#8d8673'),
+        'sl': ('#d8c6a4', '#b0a88f'),
+        'gr': ('#7da447', '#6f9c44'),
+    }
+    # The path runs to the left under a mushroom that hops from stone to stone.
+    st = (
+        f'.g{{animation:g {T}s linear infinite}}@keyframes g{{to{{transform:translateX(-{P}px)}}}}'
+        f'.h{{animation:h {T}s cubic-bezier(.3,0,.5,1) infinite}}@keyframes h{{0%,12%,100%{{transform:translateY(0)}}50%{{transform:translateY(-3px)}}}}'
+        f'.s{{animation:g {T * 7:.1f}s linear infinite;animation-name:s}}@keyframes s{{to{{transform:translateX(-{P * 7}px)}}}}'
+    )
+    b = '<g shape-rendering="geometricPrecision"><g class="s">'
+    for x in (6, 31, 58, 77, 99):
+        for dx in (0, W):
+            b += f'<path class="gr" d="M{x + dx} 16q-.5-4-3-5 .3 3 2 5zM{x + dx} 16q0-5 2.600-7 .8 4-1.400 7z"/>'
+    b += '</g><g class="g">'
+    for i in range(9):
+        x = i * P - 4
+        b += f'<ellipse class="so" cx="{x}" cy="16.200" rx="5.600" ry="1.700"/><ellipse class="sl" cx="{x - .4:.1f}" cy="15.700" rx="4.600" ry="1.100"/>'
+    b += (
+        '</g><g class="h"><path class="bd" d="M56 9.500q-2.600 2.700-2 5 .4 1.200 2 1.200h4q1.600 0 2-1.200.6-2.300-2-5z"/>'
+        '<path class="cp" d="M49.500 9.300Q50.500 2.200 58 2t8.500 7.300q.1 1.300-1.500 1.300H51q-1.600 0-1.500-1.300z"/>'
+        '<circle class="dt" cx="54.500" cy="6" r="1.300"/><circle class="dt" cx="59.800" cy="4.500" r="1.100"/><circle class="dt" cx="63" cy="8" r="1"/>'
+        '<circle class="ey" cx="58.600" cy="12.600" r=".6"/><circle class="ey" cx="61" cy="12.600" r=".6"/></g></g>'
+    )
+    return svg(css(c, st), b)

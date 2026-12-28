@@ -18,7 +18,7 @@ Themes behind the conversation, a mushroom by the message box, a sarcastic mate 
 
 | Mod | What it does | Where it draws | Version |
 | --- | --- | --- | --- |
-| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.29.0` |
+| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.30.2` |
 | [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.17.0` |
 | [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.0` |
 
@@ -26,7 +26,7 @@ Themes behind the conversation, a mushroom by the message box, a sarcastic mate 
 
 Themes for the Claude desktop and mobile apps. A look recolours the whole app (surfaces, text,
 status colours, code highlighting, git colours) and can draw an animated scene behind the
-conversation. `/look <name>` switches at once, with no reload. 10 looks come with the
+conversation. `/look <name>` switches at once, with no reload. 11 looks come with the
 mod, and more install from the [shared look library](https://raurfang.github.io/claude-looks/).
 
 In the desktop app a look that comes with the mod also draws a small moving picture in the row where
@@ -107,6 +107,18 @@ and dark.</sub>
 <td width="50%" valign="top">
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/looks/mushroom-desk-dark.svg">
+  <img src="assets/looks/mushroom-desk-light.svg" alt="A wooden desk under an arched window that looks out on a village with orange roofs, with a toadstool lamp on a green book and a cup of coffee" width="100%">
+</picture>
+
+<p><a href="https://raurfang.github.io/claude-looks/look/raurfang/mushroom-desk/"><b>Mushroom Desk</b></a> &nbsp;<code>/look mushroom-desk</code><br>
+<sub>A wooden desk by a window on a village with orange roofs: a toadstool lamp that lights while Claude works, and a cup of coffee.</sub></p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/looks/night-drive-dark.svg">
   <img src="assets/looks/night-drive-light.svg" alt="A pixel-art synthwave horizon: a striped sun setting behind mountains and palms over a grid" width="100%">
 </picture>
@@ -114,8 +126,6 @@ and dark.</sub>
 <p><a href="https://raurfang.github.io/claude-looks/look/raurfang/night-drive/"><b>Night Drive</b></a> &nbsp;<code>/look night-drive</code><br>
 <sub>A synthwave horizon in pixel art: a striped sun setting over a grid at night, the same road at dawn in light mode.</sub></p>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top">
 
 <picture>
@@ -126,6 +136,8 @@ and dark.</sub>
 <p><a href="https://raurfang.github.io/claude-looks/look/raurfang/night-drive-vector/"><b>Night Drive Vector</b></a> &nbsp;<code>/look night-drive-vector</code><br>
 <sub>The Night Drive horizon in smooth vector: a gradient sun with sliding stripes and a grid gliding toward you.</sub></p>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 
 <picture>
@@ -136,8 +148,6 @@ and dark.</sub>
 <p><a href="https://raurfang.github.io/claude-looks/look/raurfang/night-transit/"><b>Night Transit</b></a> &nbsp;<code>/look night-transit</code><br>
 <sub>Midnight-blue enamel, white by day, whose status colours are four line inks, with a small transit map in the corner and two slow trains.</sub></p>
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top">
 
 <picture>
@@ -148,6 +158,8 @@ and dark.</sub>
 <p><a href="https://raurfang.github.io/claude-looks/look/raurfang/winter-cottage/"><b>Winter Cottage</b></a> &nbsp;<code>/look winter-cottage</code><br>
 <sub>A snowed-in log cottage in pixel art: lit windows, a smoking chimney and slow snow, by day and by night.</sub></p>
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 
 <picture>

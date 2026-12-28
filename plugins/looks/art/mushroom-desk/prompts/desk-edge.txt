@@ -1,0 +1,5 @@
+Edit the attached picture and change only the desk at the bottom. Keep everything else exactly as it is, in the same place and size: the arched window with the village and the ivy, the sill, the red toadstool lamp on the green book, the cup on its saucer, the painted style, the colours and the outlines.
+
+The desk becomes one long plank that runs straight across the whole canvas and past it: it touches the left edge and the right edge of the canvas, with no ends and no corners visible. Its top surface is seen slightly from above, as now, and its back edge, front edge and grain lines are all perfectly horizontal. Under the front edge the honey-coloured wood goes on as one plain front board down to the bottom edge of the canvas, with only a few soft horizontal grain lines and no legs, no gaps and no second step. The lamp stays switched off.
+
+Above the desk the background stays perfectly flat solid #FF00FF magenta, also between the sill and the desk. No cast shadow on the magenta. No text.

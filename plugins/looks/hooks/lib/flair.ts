@@ -8,6 +8,7 @@ import { breadboard } from '../flair/breadboard'
 import { candyConsole } from '../flair/candy-console'
 import { datamatics } from '../flair/datamatics'
 import { factoryFloor } from '../flair/factory-floor'
+import { mushroomDesk } from '../flair/mushroom-desk'
 import { nightDrive } from '../flair/night-drive'
 import { nightDriveVector } from '../flair/night-drive-vector'
 import { nightTransit } from '../flair/night-transit'
@@ -30,6 +31,7 @@ export const FLAIR: Readonly<Record<string, Flair>> = {
   'candy-console': candyConsole,
   datamatics,
   'factory-floor': factoryFloor,
+  'mushroom-desk': mushroomDesk,
   'night-drive': nightDrive,
   'night-drive-vector': nightDriveVector,
   'night-transit': nightTransit,

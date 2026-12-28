@@ -23,6 +23,7 @@ STRIPS = {
     'candy-console/desk': strips.candy,
     'datamatics/field': strips.data,
     'factory-floor/floor': strips.floor,
+    'mushroom-desk/desk': strips.mushroom,
     'night-drive-vector/drive': cars.vector,
     'night-drive/drive': cars.pixel,
     'night-transit/map': strips.transit,

@@ -1,6 +1,6 @@
 # Work row strips
 
-The small picture a look shows in the chat while Claude works, one for each of the 13 scenes of the
+The small picture a look shows in the chat while Claude works, one for each of the 14 scenes of the
 bundled looks. `python3 plugins/looks/art/work-row/generate.py` writes them to
 `hooks/looks/strips.generated.ts`; `hooks/lib/work-row.ts` picks one by the scene on screen.
 
@@ -10,7 +10,7 @@ From the code of Claude.app 20.3155.1, and seen in the app on 2026-12-28 with th
 dark mode:
 
 - The row is one line of text, about 20 px. A strip is 112 x 18 px and gets no pointer.
-- It is drawn as an image, with no scrub. All 13 pass the app's check of an image's source.
+- It is drawn as an image, with no scrub. All 14 pass the app's check of an image's source.
 - A mod's tree takes the place of the app's own mark and seconds. The mod draws the seconds itself, before the
   words, because the row cuts whatever does not fit at its right edge. That order was seen in the app on
   2026-12-28 with the Night Transit strip in dark mode.
@@ -27,8 +27,7 @@ dark mode:
 - The pixel strips move by whole pixels. Night Drive is on a 1 px grid, since a low car needs it; the animals and
   the insects of Pixel Almanac are on a 2 px grid.
 - The seconds never go into the source: a changed source starts the motion over.
-- `hooks/looks/bundled.generated.ts` is close to the 1 MB that the app reads of a module file, so the strips have
-  a file of their own.
+- The app reads about 1 MB of a module file, so the strips have a file of their own, apart from the scenes.
 
-`cars.py` draws the two Night Drive strips from one outline, `strips.py` the other eleven. `previews/index.html`
+`cars.py` draws the two Night Drive strips from one outline, `strips.py` the other twelve. `previews/index.html`
 shows them all at true size and enlarged, dark and light.

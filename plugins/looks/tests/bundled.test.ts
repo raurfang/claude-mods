@@ -11,6 +11,7 @@ test('the mod bundles its looks by id', async () => {
     'candy-console',
     'datamatics',
     'factory-floor',
+    'mushroom-desk',
     'night-drive',
     'night-drive-vector',
     'night-transit',

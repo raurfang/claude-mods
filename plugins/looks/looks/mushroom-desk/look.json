@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "id": "mushroom-desk",
+  "author": "raurfang",
+  "name": "Mushroom Desk",
+  "version": "1.0.0",
+  "description": "A wooden desk by a window on a village with orange roofs: a toadstool lamp that lights while Claude works, and a cup of coffee.",
+  "license": "CC-BY-NC-4.0",
+  "tags": ["cozy", "village", "painted", "animated"],
+  "palette": {
+    "roles": { "accent": "#2f6fbf", "danger": "#d0402a", "success": "#6f9c38", "warning": "#d99a1e", "pro": "#8a62b5" },
+    "contrast": "more",
+    "codeTheme": { "light": "vitesse-light", "dark": "vitesse-dark" },
+    "light": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#f1e9d6",
+          "surface-1": "#f7f1e3",
+          "surface-2": "#fdf9ef",
+          "text-primary": "#2e1d10",
+          "text-secondary": "#4a3423",
+          "text-muted": "#65503d"
+        }
+      },
+      "git": {
+        "added": "#3f6f1c",
+        "removed": "#b0301c",
+        "modified": "#875a00",
+        "merged": "#6d469c",
+        "closed": "#9b3b22",
+        "conflicting": "#a34a00",
+        "draft": "#6b5b49"
+      }
+    },
+    "dark": {
+      "gray": {
+        "anchors": {
+          "surface-0": "#14201b",
+          "surface-1": "#17241f",
+          "surface-2": "#1b2a24",
+          "surface-3": "#20312a",
+          "text-primary": "#f0e9d6",
+          "text-secondary": "#d3d2c0",
+          "text-muted": "#a9b0a0"
+        }
+      },
+      "git": {
+        "added": "#a3cf6a",
+        "removed": "#ff8a74",
+        "modified": "#f0c55c",
+        "merged": "#c5a3ea",
+        "closed": "#f09a80",
+        "conflicting": "#f5a75c",
+        "draft": "#a9b3ab"
+      }
+    }
+  },
+  "scenes": {
+    "desk": {
+      "file": "scenes/desk.svg",
+      "alt": "A wooden desk under an arched window that looks out on a village with orange roofs, with a toadstool lamp on a green book and a cup of coffee"
+    }
+  },
+  "backdrop": { "scene": "desk", "glass": { "blur": 0, "opacity": 0 } },
+  "variants": [],
+  "shader": null
+}
