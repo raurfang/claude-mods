@@ -33,12 +33,19 @@ It writes `previews/scene{,-dark}.svg` (not committed; `inkscape` renders them t
 
 ## Motion
 
-Slow drift, never a flash: reading comes first.
+A drift, never a flash: reading comes first.
 
-- The strip slides left at 3 units a second (about 9 points) and loops without a seam: it is
-  drawn twice, side by side.
-- The sine drifts left at 5 units a second, so the two move at different speeds.
-- The number column steps up one row every 3.5 s.
+- The strip slides left at 8 units a second (about 25 points in a window 900 points high) and loops
+  without a seam: it is drawn twice, side by side.
+- The sine drifts left at 12 units a second, so the two move at different speeds.
+- The number column steps up one row every 1.2 s.
+- **Only while Claude works.** Since 0.31.0 all three stand where they are while Claude waits for the
+  person or has nothing to do, and go on from there. The bright samples on the sine show only while it
+  works; the wave stays. It works as in `../factory-floor/ART.md`. Before, the scene moved all the time
+  at less than half these speeds, which was hard to tell from standing still.
+- **Checked** on 2026-12-28 in Chromium with the scene code of the desktop app, at five times of the loop
+  in both modes: a held scene differs from a running one by the samples alone and does not change in
+  1.5 s. Not seen in the app yet.
 - Under reduced motion all three stand still.
 
 Contrast: 18 lines under the design system's bar, none that stops Desktop painting (measured

@@ -2,9 +2,10 @@
 small column of numbers in the top-right corner. Black and white only; the theme's status hues
 are the only colour on screen.
 
-Vector, since barcodes are crisp lines. Motion is slow drift, never a flash: the field slides
-left at 3 units a second, the sine at a different speed, the number column steps up one row
-every few seconds. Light mode is the inversion: black bars on white.
+Vector, since barcodes are crisp lines. Motion is a drift, never a flash: the field slides
+left at 8 units a second, the sine at a different speed, the number column steps up one row
+every second or so. The mod runs them while Claude works and holds them otherwise, without the
+samples on the sine. Light mode is the inversion: black bars on white.
 
     python3 plugins/looks/art/datamatics/generate.py
 
@@ -19,6 +20,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.dirname(HERE))
+from pixelsvg import WORK_CSS, delay_css, write_svgs  # noqa: E402
 
 W, H = 1024, 288   # the shared canvas: 288 units are the window's height
 
@@ -32,10 +35,10 @@ COLOURS = {
 
 FIELD_TOP = 244          # the tallest bars start here
 BAND_TOP = 262           # the strip's common top
-FIELD_SPEED = 3.0        # units a second
+FIELD_SPEED = 8.0        # units a second
 SINE_Y, SINE_AMP, SINE_PERIOD = 250, 8.0, 341.0
-SINE_SPEED = 5.0
-ROW_STEP = 3.5           # seconds between the number column's steps
+SINE_SPEED = 12.0
+ROW_STEP = 1.2           # seconds between the number column's steps
 FONT = 'ui-monospace,SFMono-Regular,Menlo,monospace'
 
 
@@ -88,7 +91,8 @@ def field():
 
 
 def sine():
-    """A sine line across two canvas widths with sample markers on it, drifting left."""
+    """A sine line across two canvas widths with sample markers on it, drifting left. The
+    markers show only while Claude works."""
     pts = []
     for i in range(0, 2 * W + 1, 4):
         pts.append(f'{i} {n(SINE_Y - SINE_AMP * math.sin(2 * math.pi * i / SINE_PERIOD))}')
@@ -100,7 +104,7 @@ def sine():
             if x + off <= 2 * W:
                 y = SINE_Y - SINE_AMP * math.sin(2 * math.pi * x / SINE_PERIOD)
                 marks.append(f'<rect x="{n(x + off - 1.4)}" y="{n(y - 1.4)}" width="2.8" height="2.8" class="f-bright"/>')
-    return f'<g class="sine"><path d="{d}" class="wave"/>{"".join(marks)}</g>'
+    return f'<g class="sine"><path d="{d}" class="wave"/><g class="work">{"".join(marks)}</g></g>'
 
 
 def column():
@@ -136,15 +140,17 @@ def colour_css(i):
 
 def static_css():
     rows = 8
+    start = delay_css(0, True)
     return (
+        WORK_CSS +
         f'.lab,.num{{font:500 3.6px {FONT};letter-spacing:.5px}}.num{{text-anchor:end}}'
         '.wave{fill:none;stroke-width:.6}.tick{fill:none;stroke-width:.5}'
-        f'.field{{animation:field {W / FIELD_SPEED:g}s linear infinite}}'
+        f'.field{{animation:field {W / FIELD_SPEED:g}s linear {start} infinite}}'
         f'@keyframes field{{to{{transform:translateX(-{W}px)}}}}'
-        f'.sine{{animation:sine {SINE_PERIOD * 3 / SINE_SPEED:g}s linear infinite}}'
+        f'.sine{{animation:sine {SINE_PERIOD * 3 / SINE_SPEED:g}s linear {start} infinite}}'
         f'@keyframes sine{{to{{transform:translateX(-{n(SINE_PERIOD * 3)}px)}}}}'
         # One row up every ROW_STEP seconds, the step itself a short slide.
-        f'.col{{animation:col {rows * ROW_STEP:g}s steps({rows}) infinite}}'
+        f'.col{{animation:col {rows * ROW_STEP:g}s steps({rows}) {start} infinite}}'
         f'@keyframes col{{to{{transform:translateY(-{n(rows * 5.6)}px)}}}}'
     )
 
@@ -171,9 +177,6 @@ def main():
                                 f'width="{W}" height="{H}"><rect width="{W}" height="{H}" fill="{bg}"/>', 1)
         with open(os.path.join(HERE, 'previews', name), 'w') as fh:
             fh.write(s)
-    sys.path.insert(0, os.path.dirname(HERE))
-    from pixelsvg import write_svgs  # noqa: E402
-
     out = os.path.join(MOD, 'looks', 'datamatics', 'scenes')
     print(f'field: {len(source)} characters; wrote', write_svgs(out, {'field': source}))
 

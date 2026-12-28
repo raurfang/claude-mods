@@ -13,6 +13,7 @@ const SOURCE = BUNDLED['factory-floor']?.scenes['scenes/floor.svg'] ?? ''
 const SCENE: SceneState = { key: FLOOR, source: SOURCE, alt: '', shader: null, taps: 0, since: 1_000, ran: 0, isStopped: false }
 // The looks that move only while Claude works, with the classes that their motion runs on.
 const WORKING: Readonly<Record<string, string[]>> = {
+  datamatics: ['col', 'field', 'sine'],
   'factory-floor': ['k0', 'k1', 'k2', 'k3', 'rd', 'ru', 't0', 't1', 't2', 't3'],
   'mushroom-desk': ['ff', 'gl', 'p'],
   'night-drive': ['g0', 'g1', 'g2', 'g3', 'twinkle'],
@@ -232,6 +233,13 @@ test('the press shows its rod up and its beacon out while it stands', async () =
   expect(SOURCE.includes('class="work"')).toBe(true)
   // The rod keeps the delay that brings it down on a crate: a delay on the element would undo it.
   expect(/class="r[ud]" style/.test(SOURCE)).toBe(false)
+})
+
+test('the sine of Datamatics keeps its wave while it stands and loses its samples', async () => {
+  const [text = ''] = Object.values(BUNDLED.datamatics?.scenes ?? {})
+  const sine = text.slice(text.indexOf('<g class="sine">'))
+
+  expect(/^<g class="sine"><path [^>]*class="wave"\/><g class="work">(?:<rect [^>]*class="f-bright"\/>)+<\/g><\/g>/.test(sine)).toBe(true)
 })
 
 test('the pixel road never stands between two of its frames', async () => {
