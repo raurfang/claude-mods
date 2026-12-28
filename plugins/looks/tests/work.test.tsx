@@ -13,11 +13,11 @@ const SOURCE = BUNDLED['factory-floor']?.scenes['scenes/floor.svg'] ?? ''
 const SCENE: SceneState = { key: FLOOR, source: SOURCE, alt: '', shader: null, taps: 0, since: 1_000, ran: 0, isStopped: false, isWaiting: false }
 // The looks that move only while Claude works, with the classes that their motion runs on.
 const WORKING: Readonly<Record<string, string[]>> = {
-  datamatics: ['col', 'field', 'sine'],
+  datamatics: ['col', 'field', 'glow', 'sine'],
   'factory-floor': ['glow', 'k0', 'k1', 'k2', 'k3', 'rd', 'ru', 't0', 't1', 't2', 't3'],
-  'mushroom-desk': ['ff', 'gl', 'p'],
-  'night-drive': ['g0', 'g1', 'g2', 'g3', 'twinkle'],
-  'night-drive-vector': ['h', 'st', 'tw'],
+  'mushroom-desk': ['ff', 'gl', 'glow', 'p'],
+  'night-drive': ['g0', 'g1', 'g2', 'g3', 'glow', 'twinkle'],
+  'night-drive-vector': ['glow', 'h', 'st', 'tw'],
   'night-transit': ['glow', 'tr-green', 'tr-red'],
 }
 const STOPPED = '.work{display:none}.idle{display:inline}*{animation-play-state:paused!important}'
@@ -89,6 +89,10 @@ test('the trains of Night Transit run while Claude works and stand otherwise', a
 for (const [id, name, what] of [
   ['night-transit', 'map', 'the signal of Night Transit is red'],
   ['factory-floor', 'floor', 'the beacon of Factory Floor is amber'],
+  ['datamatics', 'field', 'Datamatics asks for input'],
+  ['mushroom-desk', 'desk', 'the lamp of Mushroom Desk breathes'],
+  ['night-drive', 'drive', 'Night Drive says PRESS START'],
+  ['night-drive-vector', 'drive', 'Night Drive Vector says PRESS START'],
 ] as const) test(`${what} while Claude waits for the person, and only then`, async ($, on) => {
   fakeStore(on, { current: id })
   fakeFs(on)
@@ -138,14 +142,18 @@ test('the beacon has an amber light and a glow for a wait, over the glass that i
   expect(at).toEqual([...at].sort((a, b) => a - b))
 })
 
-test('the two looks that show a wait hide it by a rule ahead of the mark, and no other look has one', async () => {
+test('every look that moves while Claude works hides its sign of a wait by a rule ahead of the mark, and no other look has one', async () => {
   for (const [id, look] of Object.entries(BUNDLED)) {
     const [text = ''] = Object.values(look.scenes)
-    const isShowing = id === 'night-transit' || id === 'factory-floor'
+    const isShowing = id in WORKING
     const hides = text.indexOf('.wait{display:none}')
 
-    expect(`${id} ${text.includes('class="wait"')}`).toBe(`${id} ${isShowing}`)
+    expect(`${id} ${/class="(?:[\w-]+ )*wait[ "]/.test(text)}`).toBe(`${id} ${isShowing}`)
     expect(`${id} ${hides >= 0 && hides < text.indexOf(WORK_MARK)}`).toBe(`${id} ${isShowing}`)
+    // One of its parts moves on. Breadboard has a class of that name for its LED.
+    if (isShowing) {
+      expect(`${id} ${/class="(?:[\w-]+ )*glow[ "]/.test(text)}`).toBe(`${id} true`)
+    }
     const scene = { ...SCENE, key: sceneKey(id, Object.keys(look.scenes)[0]?.replace(/^scenes\/|\.svg$/g, '') ?? ''), isStopped: true }
     expect(`${id} ${paced(scene, 'wait', 9_000)?.isWaiting}`).toBe(`${id} ${isShowing}`)
   }
@@ -255,9 +263,6 @@ test('the motion stops where it is and goes on from there', async () => {
   // Nothing moves on while the press stands, a reload of the mod included.
   expect(secondsRun(stopped, 90_000)).toBe(12.3)
   expect(paced(stopped, 'rest', 90_000) === stopped).toBe(true)
-  // A look with nothing to show for a wait is not drawn anew.
-  const road = { ...stopped, key: sceneKey('night-drive', 'drive') }
-  expect(paced(road, 'wait', 90_000) === road).toBe(true)
   expect(carried(stopped, { ...SCENE, since: 90_000 })).toEqual(stopped)
   expect(carried(stopped, { ...SCENE, source: 'b', since: 90_000 })).toEqual({ ...stopped, source: 'b' })
 

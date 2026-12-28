@@ -18,7 +18,7 @@ Themes behind the conversation, a mushroom by the message box, a sarcastic mate 
 
 | Mod | What it does | Where it draws | Version |
 | --- | --- | --- | --- |
-| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.34.0` |
+| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.35.0` |
 | [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.18.0` |
 | [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.0` |
 
@@ -90,7 +90,7 @@ and dark.</sub>
 </picture>
 
 <p><a href="https://raurfang.github.io/claude-looks/look/raurfang/datamatics/"><b>Datamatics</b></a> &nbsp;<code>/look datamatics</code><br>
-<sub>Black and white only, so the status hues are the only colour; a barcode field drifts along the bottom with a sine line through it.</sub></p>
+<sub>Black and white only, so the status hues are the only colour; a barcode field drifts along the bottom with a sine line through it. A label asks for input while Claude waits.</sub></p>
 </td>
 </tr>
 <tr>
@@ -112,7 +112,7 @@ and dark.</sub>
 </picture>
 
 <p><a href="https://raurfang.github.io/claude-looks/look/raurfang/mushroom-desk/"><b>Mushroom Desk</b></a> &nbsp;<code>/look mushroom-desk</code><br>
-<sub>A wooden desk by a window on a village with orange roofs: a toadstool lamp that lights while Claude works, and a cup of coffee.</sub></p>
+<sub>A wooden desk by a window on a village with orange roofs: a toadstool lamp that lights while Claude works and breathes while it waits, and a cup of coffee.</sub></p>
 </td>
 </tr>
 <tr>
@@ -124,7 +124,7 @@ and dark.</sub>
 </picture>
 
 <p><a href="https://raurfang.github.io/claude-looks/look/raurfang/night-drive/"><b>Night Drive</b></a> &nbsp;<code>/look night-drive</code><br>
-<sub>A synthwave horizon in pixel art: a striped sun setting over a grid at night, the same road at dawn in light mode.</sub></p>
+<sub>A synthwave horizon in pixel art: a striped sun setting over a grid at night, the same road at dawn in light mode. PRESS START blinks while Claude waits.</sub></p>
 </td>
 <td width="50%" valign="top">
 
@@ -134,7 +134,7 @@ and dark.</sub>
 </picture>
 
 <p><a href="https://raurfang.github.io/claude-looks/look/raurfang/night-drive-vector/"><b>Night Drive Vector</b></a> &nbsp;<code>/look night-drive-vector</code><br>
-<sub>The Night Drive horizon in smooth vector: a gradient sun with sliding stripes and a grid gliding toward you.</sub></p>
+<sub>The Night Drive horizon in smooth vector: a gradient sun with sliding stripes and a grid gliding toward you. A neon PRESS START while Claude waits.</sub></p>
 </td>
 </tr>
 <tr>

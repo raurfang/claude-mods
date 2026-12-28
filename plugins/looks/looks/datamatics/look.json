@@ -3,8 +3,8 @@
   "id": "datamatics",
   "author": "raurfang",
   "name": "Datamatics",
-  "version": "1.2.1",
-  "description": "Black and white only, so the status hues are the only colour; a barcode field drifts along the bottom with a sine line through it.",
+  "version": "1.3.0",
+  "description": "Black and white only, so the status hues are the only colour; a barcode field drifts along the bottom with a sine line through it. A label asks for input while Claude waits.",
   "license": "CC-BY-4.0",
   "tags": [
     "monochrome",

@@ -4,7 +4,8 @@ Same composition and palette as Night Drive: a sun setting at the right edge beh
 two palms, a grid floor running toward the viewer, dawn in light mode. Here the sun is a
 gradient with a halo and stripes that slide down and widen, the grid's cross lines glide on an
 accelerating path, and the palms are curves. Day and night are CSS classes switched by
-prefers-color-scheme, so one source serves both modes.
+prefers-color-scheme, so one source serves both modes. While Claude waits for the person, the road
+stands and a neon PRESS START fades in and out over the sun.
 
 Every moving part keeps a resting position in its plain markup, which is what shows when the
 desktop takes animation out for reduced motion.
@@ -21,13 +22,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from pixelsvg import WORK_CSS, delay_css, write_svgs  # noqa: E402
+from pixelsvg import WAIT_CSS, WORK_CSS, delay_css, write_svgs  # noqa: E402
 
 # 1024 wide, so any window narrower than about 3.5:1 scales the scene by its height (slice picks
 # the larger factor) and the horizon keeps its designed height. At 512 wide, a 2.2:1 window
 # scaled by width and the mountains rose behind the transcript (user screenshot, 2026-11-19).
 W, H = 1024, 288
 HORIZON = 226
+SIGN_Y = 132     # above the palms
 SUN_X, SUN_R = W - 96, 46
 # Slow on purpose: at 4 s and 7 s the motion pulled the eye from the text (user, 2026-11-19).
 FLOOR_T = 12.0  # seconds for one grid line to travel from the horizon to the bottom
@@ -65,6 +67,8 @@ COLOURS = {
     'palm-ring': ('#3d2b5e', '#080412'),
     'palm-rim': ('#f0a6b8', '#ff6a4a'),
     'star': ('#fff4d6', '#fff4d6'),
+    'tube': ('#e8649c', '#ff3fa8'),
+    'gas': ('#b3205e', '#ffe0f2'),
 }
 
 
@@ -76,7 +80,7 @@ def css():
     # linearly; it fades in over the first tenth so it never pops at the horizon.
     stops = ''.join(f'{int(t * 100)}%{{transform:translateY({depth * t * t:.2f}px)}}' for t in (0.25, 0.5, 0.75))
     return (
-        f'{WORK_CSS}'
+        f'{WAIT_CSS}{WORK_CSS}'
         '.n{display:none}'
         '@media (prefers-color-scheme: dark){.d{display:none}.n{display:inline}}'
         f'{fill}@media (prefers-color-scheme: dark){{{dark}.gn{{filter:url(#neon)}}.gs{{filter:url(#neon-sun)}}}}'
@@ -87,6 +91,8 @@ def css():
         f'@keyframes st{{0%{{transform:{stripe_at(0)}}}100%{{transform:{stripe_at(1)}}}}}'
         '.tw{animation:tw 6s ease-in-out infinite alternate}'
         '@keyframes tw{0%,60%{opacity:1}100%{opacity:.25}}'
+        f'.glow{{animation:glow 2.4s ease-in-out infinite {delay_css(0, True)}}}'
+        '@keyframes glow{0%,55%,100%{opacity:1}72%,85%{opacity:.2}}'
     )
 
 
@@ -294,6 +300,28 @@ def stars(rng, side):
     return f'<g class="n">{"".join(out)}</g>'
 
 
+LETTERS = {  # in a box 5 wide and 8 high
+    'P': 'M0 8V0H2.8A2.2 2.2 0 0 1 2.8 4.4H0',
+    'R': 'M0 8V0H2.8A2.2 2.2 0 0 1 2.8 4.4H0M2.4 4.4L5 8',
+    'E': 'M4.8 0H0V8H4.8M0 4H3.9',
+    'S': 'M4.8 1.3C4.4 .4 3.6 0 2.5 0C1 0 .2 .8 .2 2C.2 3.2 1 3.7 2.5 4C4 4.3 4.9 4.8 4.9 6C4.9 7.3 3.9 8 2.4 8C1.2 8 .4 7.5 0 6.6',
+    'T': 'M0 0H5M2.5 0V8',
+    'A': 'M0 8L2.5 0L5 8M.9 5.4H4.1',
+}
+
+
+def sign():
+    """PRESS START as neon tubes: a wide faint stroke, a narrower one and the bright gas. No filter,
+    so it costs no blur."""
+    words, step = 'PRESS START', 7
+    x0 = SUN_X - (len(words) * step - 2) / 2
+    letters = ''.join(f'<path transform="translate({x0 + i * step:g} {SIGN_Y})" d="{LETTERS[c]}"/>' for i, c in enumerate(words) if c != ' ')
+    return ('<g class="wait glow" fill="none" stroke-linecap="round" stroke-linejoin="round">'
+            f'<g class="s-tube" stroke-width="4" stroke-opacity=".16">{letters}</g>'
+            f'<g class="s-tube" stroke-width="1.9" stroke-opacity=".6">{letters}</g>'
+            f'<g class="s-gas" stroke-width=".7">{letters}</g></g>')
+
+
 def nested(par, body, offset=''):
     return (f'<svg{offset} width="100%" height="100%" viewBox="0 0 {W} {H}" preserveAspectRatio="{par} slice">'
             f'{body}</svg>')
@@ -307,7 +335,7 @@ def build():
         f'<style>{css()}</style>'
         + nested('xMaxYMax', gradients() + sun_layer())
         + nested('xMidYMax', floor() + mountains(rng))
-        + nested('xMaxYMax', palm(W - 26, HORIZON + 8, 72, -12, rng) + palm(SUN_X - 54, HORIZON + 4, 48, 10, rng) + stars(srng, 'right'))
+        + nested('xMaxYMax', palm(W - 26, HORIZON + 8, 72, -12, rng) + palm(SUN_X - 54, HORIZON + 4, 48, 10, rng) + stars(srng, 'right') + sign())
         + nested('xMinYMax', stars(srng, 'left'), ' x="31%"')
         + '</svg>'
     )

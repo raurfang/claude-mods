@@ -135,9 +135,9 @@ TAP_CSS = f'svg{{--t:0s}}.tap{{display:none}}{TAP_MARK}'
 # Drawn without the mod, the scene moves.
 WORK_MARK = '/*work*/'
 WORK_CSS = f'svg{{--t:0s}}.idle{{display:none}}{WORK_MARK}'
-# A scene that also shows that Claude waits for the person puts this ahead of WORK_CSS, since what
+# Such a scene also shows that Claude waits for the person. It puts this ahead of WORK_CSS, since what
 # the mod writes at the mark has to win. The mod shows class `wait` then and lets class `glow` move
-# on while the rest is held, for the scenes that hooks/lib/tap.ts names in WAITS.
+# on while the rest is held.
 WAIT_CSS = '.wait{display:none}'
 
 

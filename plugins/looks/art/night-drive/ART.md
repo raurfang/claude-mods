@@ -42,3 +42,7 @@ Since looks 0.27.0 all of it moves only while Claude works and stands otherwise,
 the floor starts 0.05 s early: held exactly between two frames, the floor could lose its lines.
 Checked on 2026-12-28 in Chrome with the scene code of Claude.app 20.3155.1, at six times in both
 modes: running or held, each picture equals the earlier scene to the pixel. Not seen in the app yet.
+
+While Claude waits for the person, PRESS START blinks over the sun, as an arcade machine asks for its
+player: 5 x 7 letters with a shadow, on for 1.3 s of every 2 s (since looks 0.35.0). It stands above the
+palms. Checked on 2026-12-28 in Chromium with the scene code of Claude.app 20.3155.1, in both modes. Not seen in the app yet.

@@ -3,8 +3,8 @@
   "id": "night-drive",
   "author": "raurfang",
   "name": "Night Drive",
-  "version": "1.2.1",
-  "description": "A synthwave horizon in pixel art: a striped sun setting over a grid at night, the same road at dawn in light mode.",
+  "version": "1.3.0",
+  "description": "A synthwave horizon in pixel art: a striped sun setting over a grid at night, the same road at dawn in light mode. PRESS START blinks while Claude waits.",
   "license": "CC-BY-4.0",
   "tags": [
     "synthwave",

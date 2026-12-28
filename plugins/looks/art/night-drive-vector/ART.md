@@ -44,4 +44,8 @@ local file always renders light.
   no rule can hold. Checked on 2026-12-28 in Chrome with the scene code of Claude.app 20.3155.1, at
   six times in both modes: no colour channel is more than 12 of 255 from the earlier scene, and a held
   scene does not move. Not seen in the app yet.
+- While Claude waits for the person, a neon PRESS START fades between full and a fifth over the sun, in
+  2.4 s (since looks 0.35.0). The tubes are three strokes of different width and no filter, so they
+  cost no blur. Checked on 2026-12-28 in Chromium with the scene code of Claude.app 20.3155.1, in both
+  modes. Not seen in the app yet.
 - Reduced motion: each cross line and stripe rests at its staggered place in the plain markup.

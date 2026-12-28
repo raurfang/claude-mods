@@ -5,7 +5,7 @@ are the only colour on screen.
 Vector, since barcodes are crisp lines. Motion is a drift, never a flash: the field slides
 left at 8 units a second, the sine at a different speed, the number column steps up one row
 every second or so. The mod runs them while Claude works and holds them otherwise, without the
-samples on the sine. Light mode is the inversion: black bars on white.
+samples on the sine. While Claude waits for the person, a label under the numbers asks for input. Light mode is the inversion: black bars on white.
 
     python3 plugins/looks/art/datamatics/generate.py
 
@@ -21,7 +21,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
-from pixelsvg import WORK_CSS, delay_css, write_svgs  # noqa: E402
+from pixelsvg import WAIT_CSS, WORK_CSS, delay_css, write_svgs  # noqa: E402
 
 W, H = 1024, 288   # the shared canvas: 288 units are the window's height
 
@@ -31,6 +31,7 @@ COLOURS = {
     'mid': ('#5e5e5e', '#9c9c9c'),
     'dim': ('#b4b4b4', '#3f3f3f'),
     'label': ('#707070', '#8a8a8a'),
+    'paper': ('#ffffff', '#000000'),   # on the label that asks for input
 }
 
 FIELD_TOP = 244          # the tallest bars start here
@@ -131,6 +132,15 @@ def column():
             f'<path d="{ticks}" class="tick"/>')
 
 
+def request():
+    """Under the column, while Claude waits for the person: an inverted label with a cursor. The
+    cursor alone blinks, and slowly."""
+    x, y = W - 64, 55
+    return (f'<g class="wait"><rect x="{x}" y="{y}" width="54" height="9" class="f-bright"/>'
+            f'<text x="{x + 3}" y="{y + 6}" class="ask f-paper">AWAITING INPUT</text>'
+            f'<rect x="{x + 45.5}" y="{y + 2.4}" width="2.6" height="4.2" class="f-paper glow"/></g>')
+
+
 def colour_css(i):
     c = {k: v[i] for k, v in COLOURS.items()}
     return (''.join(f'.f-{k}{{fill:{v}}}' for k, v in c.items()) +
@@ -142,7 +152,9 @@ def static_css():
     rows = 8
     start = delay_css(0, True)
     return (
-        WORK_CSS +
+        WAIT_CSS + WORK_CSS +
+        f'.ask{{font:600 4px {FONT};letter-spacing:.5px}}.glow{{animation:glow 1.6s {start} infinite}}'
+        '@keyframes glow{0%,59.9%{opacity:1}60%,100%{opacity:0}}'
         f'.lab,.num{{font:500 3.6px {FONT};letter-spacing:.5px}}.num{{text-anchor:end}}'
         '.wave{fill:none;stroke-width:.6}.tick{fill:none;stroke-width:.5}'
         f'.field{{animation:field {W / FIELD_SPEED:g}s linear {start} infinite}}'
@@ -164,7 +176,7 @@ def build(mode=None):
     bottom = (f'<svg width="100%" height="100%" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMax slice">'
               f'{field()}{sine()}</svg>')
     top = (f'<svg width="100%" height="100%" viewBox="0 0 {W} {H}" preserveAspectRatio="xMaxYMin slice">'
-           f'{column()}</svg>')
+           f'{column()}{request()}</svg>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">'
             f'<style>{static_css()}{colours}</style>{bottom}{top}</svg>')
 

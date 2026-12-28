@@ -3,7 +3,8 @@
 A striped sun sets at the right edge behind pixel mountains, a perspective grid floor runs
 toward the viewer, and two palm silhouettes stand by the sun. Light mode is the same road at
 dawn; dark mode is the night drive. Everything is drawn in dawn colours and NIGHT maps each one
-to its night colour, so the two modes are designed rather than derived.
+to its night colour, so the two modes are designed rather than derived. While Claude waits for the
+person, the road stands and PRESS START blinks over the sun.
 
 The palms are image-model pixel art snapped to a true grid (assets/palms.png, prompt in
 prompts/). The sun, mountains and grid are drawn here: they are straight lines and steps.
@@ -21,10 +22,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from pixelsvg import WORK_CSS, Layer, Particle, assemble, components, delay_css, load, rgb, write_svgs  # noqa: E402
+from pixelsvg import WAIT_CSS, WORK_CSS, Layer, Particle, assemble, components, delay_css, load, rgb, write_svgs  # noqa: E402
 
 W, H = 512, 288
 HORIZON = 226
+SIGN_Y = 136     # above the palms
 
 # Dawn colour -> night colour, by part. Every colour drawn must be a key here.
 SUN_BANDS = [('#ffe28a', '#ffd23f'), ('#ffc27a', '#ff9a3c'), ('#ff9f8a', '#ff5f6d'), ('#ff7fa8', '#e8407f')]
@@ -37,8 +39,9 @@ NEAR_RANGE = ('#a988cf', '#24164a')
 RIDGE = ('#f6c7d8', '#ff8a5c')
 PALM = [('#4a3570', '#140b26'), ('#5b4380', '#22143d'), ('#6d5394', '#33205a')]
 STAR = ('#fff4d6', '#fff4d6')
+SIGN = [('#d42a78', '#ff6fc8'), ('#b9a4ea', '#2b7f9c')]   # the letters and their shadow
 
-NIGHT = dict(SUN_BANDS + [FLOOR, FLOOR_HAZE, HORIZON_LINE, GRID, FAR_RANGE, NEAR_RANGE, RIDGE, STAR] + PALM)
+NIGHT = dict(SUN_BANDS + [FLOOR, FLOOR_HAZE, HORIZON_LINE, GRID, FAR_RANGE, NEAR_RANGE, RIDGE, STAR] + PALM + SIGN)
 
 
 def night_of(c):
@@ -137,6 +140,28 @@ def palms():
     return pieces[0][1], pieces[1][1]  # the tall one is drawn on the left of the sheet
 
 
+LETTERS = {
+    'P': ('####.', '#...#', '#...#', '####.', '#....', '#....', '#....'),
+    'R': ('####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'),
+    'E': ('#####', '#....', '#....', '####.', '#....', '#....', '#####'),
+    'S': ('.####', '#....', '#....', '.###.', '....#', '....#', '####.'),
+    'T': ('#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'),
+    'A': ('.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'),
+}
+
+
+def sign(layer, cx, top):
+    """PRESS START, as an arcade machine asks for its player: 5 x 7 letters with a shadow."""
+    words = 'PRESS START'
+    x0 = cx - (len(words) * 6 - 1) // 2
+    for c, by in ((SIGN[1][0], 1), (SIGN[0][0], 0)):
+        for i, letter in enumerate(words):
+            for y, row in enumerate(LETTERS.get(letter, ())):
+                for x, cell in enumerate(row):
+                    if cell == '#':
+                        layer.set(x0 + 6 * i + x + by, top + y + by, c)
+
+
 # ---------------------------------------------------------------- scene
 
 # The mod holds the scene at a whole tenth of a second, and a new frame comes every .6 s. Each frame
@@ -144,13 +169,14 @@ def palms():
 EARLY = 0.05
 
 MOTION = (
-    WORK_CSS +
+    WAIT_CSS + WORK_CSS +
     '.g1,.g2,.g3{opacity:0}'
     '.g0,.g1,.g2,.g3{animation:grid 2.4s infinite}'
     + ''.join(f'.g{p}{{animation-delay:{delay_css(-((4 - p) % 4) * .6 - EARLY, True)}}}' for p in range(4)) +
     '@keyframes grid{0%,24.9%{opacity:1}25%,100%{opacity:0}}'
     '.twinkle{animation:twinkle 7s infinite}'
     '@keyframes twinkle{0%,85%{opacity:1}86%,100%{opacity:0}}'
+    f'.glow{{animation:glow 2s infinite {delay_css(0, True)}}}@keyframes glow{{0%,64.9%{{opacity:1}}65%,100%{{opacity:0}}}}'
 )
 
 ANCHOR = 'width="100%" height="100%" viewBox="0 0 {w} {h}" preserveAspectRatio="{par} slice"'
@@ -177,6 +203,8 @@ def build():
         else:
             layer.set(x, y, STAR[0])
     frames = grid_frames()
+    asks = Layer(W, H)
+    sign(asks, sun_cx, SIGN_Y)
     groups = [
         ('back', ' ' + ANCHOR.format(w=W, h=H, par='xMaxYMax'), back, None, None),
         ('mid', ' ' + ANCHOR.format(w=W, h=H, par='xMidYMax'), mid, None, None),
@@ -185,6 +213,7 @@ def build():
         for p in range(4)
     ] + [
         ('right', ' ' + ANCHOR.format(w=W, h=H, par='xMaxYMax'), right, None, right_n),
+        ('sign', ' class="wait glow" ' + ANCHOR.format(w=W, h=H, par='xMaxYMax'), asks, None, None),
         ('left', ' x="31%" ' + ANCHOR.format(w=W, h=H, par='xMinYMax'), None, None, left_n),
     ]
     source = assemble(groups, particles, MOTION, night_of, W, H)

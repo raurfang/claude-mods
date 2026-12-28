@@ -24,7 +24,7 @@ MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [os.path.dirname(HERE), os.path.join(os.path.dirname(HERE), 'winter-cottage-traced')]
 
 from generate import fit, outlines  # noqa: E402
-from pixelsvg import write_svgs  # noqa: E402
+from pixelsvg import WAIT_CSS, write_svgs  # noqa: E402
 
 ASSET = os.path.join(HERE, 'assets', 'desk.png')
 ASSET_W = 900                   # traced large, so that steps of whole asset pixels do not show
@@ -121,6 +121,7 @@ def at(name, seconds, share):
 
 
 PUFFS, STEAM_T, RISE = 10, 10, 36
+BREATH = 3.6                    # seconds from dim to bright and back, while Claude waits
 # How far up: aside, size, how thick.
 STREAM = ((0, 0, 0.6, 0), (0.15, 0.8, 0.85, 0.5), (0.45, -2.2, 1.2, 0.36), (0.75, 1.6, 1.6, 0.16), (1, -1, 2, 0))
 
@@ -139,6 +140,9 @@ def motion():
     css.append('.gl{animation:gl 7s ease-in-out infinite}@keyframes gl{0%,100%{opacity:1}50%{opacity:.84}}')
     css.append('.ff{animation:ff 11s ease-in-out infinite}@keyframes ff{0%,100%{transform:translate(0,0);opacity:.2}25%{transform:translate(14px,-16px);opacity:1}'
                '50%{transform:translate(26px,-4px);opacity:.3}75%{transform:translate(10px,10px);opacity:1}}')
+    # While Claude waits for the person the lamp breathes. The light inside the picture stays out: it
+    # would run the night's filter over the whole picture for every step.
+    css.append(f'.glow{{animation:glow {BREATH}s ease-in-out infinite;{at("glow", BREATH, 0)}}}@keyframes glow{{0%,100%{{opacity:.12}}50%{{opacity:1}}}}')
     return ''.join(css)
 
 
@@ -198,7 +202,7 @@ def build():
     lamp_x, lamp_y = x0 + CAP[0] * ART_W, y0 + CAP[1] * ART_W
     # name: light, dark. The desk is pale on the left, where small text lies on it.
     stops = {'a0': ('#efd9b1', '#221a14'), 'a1': ('#e2a55c', '#3a281c'), 'b0': ('#e6c998', '#1d1611'), 'b1': ('#c9803c', '#2e1f16'), 'sh': ('#5a2c0e', '#080503')}
-    css = 'svg{--t:0s}.n{display:none}/*work*/'
+    css = WAIT_CSS + 'svg{--t:0s}.n{display:none}/*work*/'
     css += ''.join(f'.{c}{{fill:{v}}}' for v, c in colours.items())
     css += ''.join(f'.{c}{{stop-color:{day}}}' for c, (day, _) in stops.items())
     css += '.wl{opacity:.5}.gw{opacity:.55}.sm{stop-color:#fffdf6}' + motion()
@@ -215,17 +219,24 @@ def build():
     # The sun of another window on the wall, in the strip the transcript leaves free: a reply's ground
     # is the wall's own colour and would show as a box on it.
     sun = ('<g class="d" fill="#ffefc4" opacity=".62"><path d="M584 62l26-13v34l-26 13zM614 47l26-13v34l-26 13zM584 101l26-13v34l-26 13zM614 86l26-13v34l-26 13z"/></g>')
+    on_wall = f'<circle class="wl" cx="{lamp_x:.1f}" cy="{lamp_y:.1f}" r="105" fill="url(#wall)"/>'
+    on_desk = f'<ellipse class="wl" cx="{lamp_x + 8:.1f}" cy="{BACK + 9}" rx="84" ry="11" fill="url(#wall)"/>'
+    around = f'<circle cx="{CAP[0] * w:.0f}" cy="{CAP[1] * w + 30:.0f}" r="330" class="gw" fill="url(#glow)"/>'
+
+    def lit(light):
+        return f'<g class="work">{light}</g><g class="wait glow">{light}</g>'
+
     scene = (
         sun
-        + f'<circle class="wl work" cx="{lamp_x:.1f}" cy="{lamp_y:.1f}" r="105" fill="url(#wall)"/>'
+        + lit(on_wall)
         + f'<path d="M0 {BACK}H{W}V{FRONT}H0z" fill="url(#top)"/><path d="M0 {FRONT}H{W}V{H + 4}H0z" fill="url(#front)"/>'
         + f'<path class="gn" d="{grain}"/><path d="M0 {BACK}H{W}M0 {FRONT}H{W}" class="ed"/>'
-        + f'<ellipse class="work wl" cx="{lamp_x + 8:.1f}" cy="{BACK + 9}" rx="84" ry="11" fill="url(#wall)"/>'
+        + lit(on_desk)
         + f'<ellipse cx="{x0 + .24 * ART_W:.1f}" cy="{ART_FOOT - 3}" rx="25" ry="3.4" fill="url(#shade)"/><ellipse cx="{x0 + .76 * ART_W:.1f}" cy="{ART_FOOT - 3.6}" rx="21" ry="3" fill="url(#shade)"/>'
         + f'<g transform="translate({x0:g} {y0:.2f}) scale({k:.5f})"><g class="art"><g clip-path="url(#cut)">'
         + ''.join(f'<path class="{colours[c]}" d="{d}"/>' for d, c in patches)
-        + f'</g>{light_map}</g>{over}<g class="work"><g class="gl" style="{at("gl", 7, 0)}">{cap(w)}'
-        + f'<circle cx="{CAP[0] * w:.0f}" cy="{CAP[1] * w + 30:.0f}" r="330" class="gw" fill="url(#glow)"/></g></g></g>'
+        + f'</g>{light_map}</g>{over}<g class="work"><g class="gl" style="{at("gl", 7, 0)}">{cap(w)}{around}</g></g>'
+        + f'<g class="wait glow">{cap(w)}{around}</g></g>'
         + f'<g class="work" transform="translate({x0 + CUP[0] * ART_W:.1f} {y0 + CUP[1] * ART_W:.1f})">{steam}</g>')
 
     def across(name, a, b):

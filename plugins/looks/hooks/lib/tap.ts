@@ -15,8 +15,8 @@
 // with the mark /*work*/ in the same place: while one stands, its animations are held at --t, and class `idle` shows instead of class `work`. The
 // animations stay in the drawing: without them the app would take another way to draw it.
 //
-// Factory Floor and Night Transit also show that Claude waits for the person: class `wait` then, with
-// class `glow` moving on while the rest is held.
+// Each of them also shows that Claude waits for the person: class `wait` then, with class `glow`
+// moving on while the rest is held.
 
 import type { SessionState } from 'claude-code'
 
@@ -37,9 +37,6 @@ const WORKS: ReadonlySet<string> = new Set([
   sceneKey('night-drive-vector', 'drive'),
   sceneKey('night-transit', 'map'),
 ])
-
-// Those of them that show a wait too.
-const WAITS: ReadonlySet<string> = new Set([sceneKey('factory-floor', 'floor'), sceneKey('night-transit', 'map')])
 
 const STANDS = '.work{display:none}.idle{display:inline}*{animation-play-state:paused!important}'
 
@@ -97,14 +94,14 @@ export function carried(shown: SceneState | null, next: SceneState): SceneState 
 }
 
 // The scene as Claude starts to work, stops or waits: the same object for a look that moves all the
-// time, and for a wait that the look does not show.
+// time.
 // `since` moves on by as long as the scene stood, so its time goes on from where it stopped.
 export function paced(scene: SceneState | null, doing: Doing, now: number): SceneState | null {
   if (scene === null || !WORKS.has(scene.key)) {
     return scene
   }
   const isStopped = doing !== 'work'
-  const isWaiting = doing === 'wait' && WAITS.has(scene.key)
+  const isWaiting = doing === 'wait'
 
   if (scene.isStopped === isStopped && scene.isWaiting === isWaiting) {
     return scene
