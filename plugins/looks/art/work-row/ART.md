@@ -12,8 +12,8 @@ dark mode:
 - The row is one line of text, about 20 px. A strip is 112 x 18 px and gets no pointer.
 - It is drawn as an image, with no scrub. All 13 pass the app's check of an image's source.
 - A mod's tree takes the place of the app's own mark and seconds. The mod draws the seconds itself, before the
-  words, because the row cuts whatever does not fit at its right edge. That order has been drawn with the app's
-  own drawing code, not seen in the app.
+  words, because the row cuts whatever does not fit at its right edge. That order was seen in the app on
+  2026-12-28 with the Night Transit strip in dark mode.
 - The words arrive in a block of the app's own, so no style of ours gives them an ellipsis. Tried with the app's
   own drawing code at 760, 420 and 300 px.
 - The motion went on for over 30 seconds, through a second step. In one screenshot it

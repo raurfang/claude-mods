@@ -14,6 +14,8 @@ const SCENE: SceneState = { key: FLOOR, source: SOURCE, alt: '', shader: null, t
 // The looks that move only while Claude works, with the classes that their motion runs on.
 const WORKING: Readonly<Record<string, string[]>> = {
   'factory-floor': ['k0', 'k1', 'k2', 'k3', 'rd', 'ru', 't0', 't1', 't2', 't3'],
+  'night-drive': ['g0', 'g1', 'g2', 'g3', 'twinkle'],
+  'night-drive-vector': ['h', 'st', 'tw'],
   'night-transit': ['tr-green', 'tr-red'],
 }
 const STOPPED = '.work{display:none}.idle{display:inline}*{animation-play-state:paused!important}'
@@ -81,6 +83,27 @@ test('the trains of Night Transit run while Claude works and stand otherwise', a
   expect(await source($, map)).toContain(STOPPED)
 })
 
+test('the road of Night Drive and of Night Drive Vector runs while Claude works and stands otherwise', async ($, on) => {
+  fakeStore(on, { current: 'night-drive' })
+  fakeFs(on)
+  engine(on)
+  const { turns } = session(on)
+  await $.session.start(START)
+
+  for (const id of ['night-drive', 'night-drive-vector']) {
+    const drive = sceneKey(id, 'drive')
+    await $.command.run({ command: 'look', args: id, ...TYPED })
+
+    expect(await source($, drive)).toContain(STOPPED)
+    await turns('busy')
+    const going = await source($, drive)
+    expect(going).toContain('<svg')
+    expect(going.includes(STOPPED)).toBe(false)
+    await turns('idle')
+    expect(await source($, drive)).toContain(STOPPED)
+  }
+})
+
 test('the press runs while Claude works, and stands while it waits for an answer or has none to do', async ($, on) => {
   fakeStore(on, { current: 'factory-floor' })
   fakeFs(on)
@@ -114,7 +137,7 @@ test('a switch to Factory Floor in the middle of a turn finds the press running'
 })
 
 test('no other look is drawn anew when Claude starts or stops', async ($, on) => {
-  fakeStore(on, { current: 'night-drive' })
+  fakeStore(on, { current: 'winter-cottage' })
   fakeFs(on)
   engine(on)
   const { turns } = session(on)
@@ -129,8 +152,9 @@ test('no other look is drawn anew when Claude starts or stops', async ($, on) =>
       expect(paced(scene, false, 9_000) === scene).toBe(!(id in WORKING))
     }
   }
-  const key = sceneKey('night-drive', 'dusk')
+  const key = sceneKey('winter-cottage', 'cottage')
   const before = await source($, key)
+  expect(before).toContain('<svg')
   await turns('busy')
   await turns('idle')
   expect(await source($, key)).toBe(before)
@@ -175,7 +199,9 @@ test('every motion takes its delay from the time the scene has worked', async ()
     expect(classes.map(({ name }) => name).sort()).toEqual(moving)
     for (const { name, rule } of classes) {
       // In its own rule, in a rule for the delay alone, or on the element, which wins over both.
-      const inline = [...text.matchAll(new RegExp(`class="${name}" style="animation-delay:([^"]*)"`, 'g'))].map(([, delay = '']) => delay)
+      const inline = [...text.matchAll(/ class="([^"]*)"[^>]*? style="[^"]*?animation-delay:([^";]*)/g)]
+        .filter(([, names = '']) => names.split(' ').includes(name))
+        .map(([, , delay = '']) => delay)
       const delays = inline.length > 0 ? inline : [own.match(new RegExp(`\\.${name}\\{animation-delay:([^}]*)\\}`))?.[1] ?? rule]
 
       expect(`${name}: ${delays.every(delay => delay.includes('var(--t)'))}`).toBe(`${name}: true`)
@@ -188,4 +214,18 @@ test('the press shows its rod up and its beacon out while it stands', async () =
   expect(SOURCE.includes('class="work"')).toBe(true)
   // The rod keeps the delay that brings it down on a crate: a delay on the element would undo it.
   expect(/class="r[ud]" style/.test(SOURCE)).toBe(false)
+})
+
+test('the pixel road never stands between two of its frames', async () => {
+  const [text = ''] = Object.values(BUNDLED['night-drive']?.scenes ?? {})
+  const seconds = Number(text.match(/animation:grid ([\d.]+)s/)?.[1])
+  // Each frame shows for the first quarter of its loop, so one of them alone shows at any time.
+  const starts = ['g0', 'g1', 'g2', 'g3'].map(name => Number(text.match(new RegExp(`\\.${name}\\{animation-delay:calc\\((-?[\\d.]+)s`))?.[1]))
+
+  // The mod holds a scene at a whole tenth of a second.
+  for (let tenth = 0; tenth < seconds * 10; tenth++) {
+    const at = starts.map(start => ((((tenth / 10 - start) % seconds) + seconds) % seconds) / seconds)
+
+    expect(`${tenth}: ${at.filter(share => share > 0.01 && share < 0.24).length}`).toBe(`${tenth}: 1`)
+  }
 })

@@ -20,8 +20,7 @@ local file always renders light.
 - Colours are CSS classes (`f-` fill, `s-` stroke, `o-` gradient stop), each with a dawn and a
   night value switched by `prefers-color-scheme`.
 - Sun: a vertical gradient under a halo (radial gradient) and a sunset glow band above the
-  horizon. Its stripes are a mask of black bars that slide down and widen (SMIL on `y` and
-  `height`, 18 s).
+  horizon. Its stripes are a mask of black bars that slide down and widen (`transform`, 18 s).
 - Grid: converging lines start a little below the horizon. Twelve cross lines glide from the
   horizon to the bottom on an accelerating path (y = depth x t^2 as linear keyframes, 12 s),
   fading in over the first tenth. The first version ran 4 s and 7 s; the user found it
@@ -40,4 +39,9 @@ local file always renders light.
   bounding-box region); the floor's fill stays outside the group. Deviation 1.2 on the sun and 1 on
   the floor: at 2 and drawn twice the sun's stripes filled in and the far grid became a teal sheet.
   Dawn has none: there the lavender grid only looked smudged and the stripes filled in.
+- Since looks 0.27.0 the floor, the stripes and the stars move only while Claude works and stand
+  otherwise, as in `../factory-floor/ART.md`. The stripes ran on SMIL `y` and `height` before, which
+  no rule can hold. Checked on 2026-12-28 in Chrome with the scene code of Claude.app 20.3155.1, at
+  six times in both modes: no colour channel is more than 12 of 255 from the earlier scene, and a held
+  scene does not move. Not seen in the app yet.
 - Reduced motion: each cross line and stripe rests at its staggered place in the plain markup.

@@ -11,8 +11,8 @@
 // the session, the box with buttons under a finished turn included.
 
 //
-// Factory Floor and Night Transit move only while Claude works, with the mark /*work*/ in the same
-// place: while one stands, its animations are held at --t, and class `idle` shows instead of class `work`. The
+// Factory Floor, both Night Drives and Night Transit move only while Claude works, with the mark
+// /*work*/ in the same place: while one stands, its animations are held at --t, and class `idle` shows instead of class `work`. The
 // animations stay in the drawing: without them the app would take another way to draw it.
 
 import type { SceneState } from '../../types'
@@ -24,7 +24,12 @@ export const TAP_MARK = '/*tap*/'
 
 export const WORK_MARK = '/*work*/'
 
-const WORKS: ReadonlySet<string> = new Set([sceneKey('factory-floor', 'floor'), sceneKey('night-transit', 'map')])
+const WORKS: ReadonlySet<string> = new Set([
+  sceneKey('factory-floor', 'floor'),
+  sceneKey('night-drive', 'drive'),
+  sceneKey('night-drive-vector', 'drive'),
+  sceneKey('night-transit', 'map'),
+])
 
 const STANDS = '.work{display:none}.idle{display:inline}*{animation-play-state:paused!important}'
 

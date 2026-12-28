@@ -36,3 +36,9 @@ It writes `previews/{dawn,night}.png` (not committed) and
 The grid's cross lines in four frames, each a quarter step nearer, cycled every 0.6 s, so the
 floor moves toward the viewer one whole row at a time. Under reduced motion only frame 0 shows.
 Some stars twinkle at night.
+
+Since looks 0.27.0 all of it moves only while Claude works and stands otherwise, as in
+`../factory-floor/ART.md`. The mod holds the scene at a whole tenth of a second, so every frame of
+the floor starts 0.05 s early: held exactly between two frames, the floor could lose its lines.
+Checked on 2026-12-28 in Chrome with the scene code of Claude.app 20.3155.1, at six times in both
+modes: running or held, each picture equals the earlier scene to the pixel. Not seen in the app yet.

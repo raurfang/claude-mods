@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from pixelsvg import Layer, Particle, assemble, components, load, rgb, write_svgs  # noqa: E402
+from pixelsvg import WORK_CSS, Layer, Particle, assemble, components, delay_css, load, rgb, write_svgs  # noqa: E402
 
 W, H = 512, 288
 HORIZON = 226
@@ -139,10 +139,15 @@ def palms():
 
 # ---------------------------------------------------------------- scene
 
+# The mod holds the scene at a whole tenth of a second, and a new frame comes every .6 s. Each frame
+# starts half a tenth early, so the road never stands on the moment between two of them.
+EARLY = 0.05
+
 MOTION = (
+    WORK_CSS +
     '.g1,.g2,.g3{opacity:0}'
     '.g0,.g1,.g2,.g3{animation:grid 2.4s infinite}'
-    '.g1{animation-delay:-1.8s}.g2{animation-delay:-1.2s}.g3{animation-delay:-.6s}'
+    + ''.join(f'.g{p}{{animation-delay:{delay_css(-((4 - p) % 4) * .6 - EARLY, True)}}}' for p in range(4)) +
     '@keyframes grid{0%,24.9%{opacity:1}25%,100%{opacity:0}}'
     '.twinkle{animation:twinkle 7s infinite}'
     '@keyframes twinkle{0%,85%{opacity:1}86%,100%{opacity:0}}'

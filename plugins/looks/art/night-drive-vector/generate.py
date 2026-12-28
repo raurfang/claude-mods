@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from pixelsvg import write_svgs  # noqa: E402
+from pixelsvg import WORK_CSS, delay_css, write_svgs  # noqa: E402
 
 # 1024 wide, so any window narrower than about 3.5:1 scales the scene by its height (slice picks
 # the larger factor) and the horizon keeps its designed height. At 512 wide, a 2.2:1 window
@@ -76,12 +76,15 @@ def css():
     # linearly; it fades in over the first tenth so it never pops at the horizon.
     stops = ''.join(f'{int(t * 100)}%{{transform:translateY({depth * t * t:.2f}px)}}' for t in (0.25, 0.5, 0.75))
     return (
+        f'{WORK_CSS}'
         '.n{display:none}'
         '@media (prefers-color-scheme: dark){.d{display:none}.n{display:inline}}'
         f'{fill}@media (prefers-color-scheme: dark){{{dark}.gn{{filter:url(#neon)}}.gs{{filter:url(#neon-sun)}}}}'
         f'.h{{animation:floor {FLOOR_T:g}s linear infinite}}'
         f'@keyframes floor{{0%{{transform:translateY(0);opacity:0}}10%{{opacity:1}}{stops}'
         f'100%{{transform:translateY({HORIZON_DEPTH}px);opacity:1}}}}'
+        f'.st{{animation:st {STRIPE_T:g}s linear infinite}}'
+        f'@keyframes st{{0%{{transform:{stripe_at(0)}}}100%{{transform:{stripe_at(1)}}}}}'
         '.tw{animation:tw 6s ease-in-out infinite alternate}'
         '@keyframes tw{0%,60%{opacity:1}100%{opacity:.25}}'
     )
@@ -120,21 +123,20 @@ def neon(fid, deviation, x, y, width, height):
             '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>')
 
 
+def stripe_at(phase):
+    """Where a stripe, a rect of height 1 at the top of the canvas, is on its way down the sun."""
+    return f'translateY({HORIZON - SUN_R + SUN_R * phase:.2f}px) scaleY({.4 + 3.2 * phase:.2f})'
+
+
 def sun_mask():
     """White where the sun shows, black stripes that slide down and widen as they near the
-    horizon (SMIL on y and height). Each stripe's plain attributes are its resting place."""
+    horizon. Each stripe's own transform is its resting place."""
     rects = []
-    top = HORIZON - SUN_R
     for k in range(STRIPES):
         phase = k / STRIPES
-        rest_y = top + SUN_R * phase
-        rest_h = 0.4 + 3.2 * phase
-        begin = -STRIPE_T * phase
         rects.append(
-            f'<rect x="{SUN_X - SUN_R - 2}" y="{rest_y:.2f}" width="{2 * SUN_R + 4}" height="{rest_h:.2f}" fill="#000">'
-            f'<animate attributeName="y" from="{top}" to="{HORIZON}" dur="{STRIPE_T:g}s" begin="{begin:.2f}s" repeatCount="indefinite"/>'
-            f'<animate attributeName="height" from=".4" to="3.6" dur="{STRIPE_T:g}s" begin="{begin:.2f}s" repeatCount="indefinite"/>'
-            '</rect>'
+            f'<rect class="st" x="{SUN_X - SUN_R - 2}" y="0" width="{2 * SUN_R + 4}" height="1" fill="#000" '
+            f'style="transform:{stripe_at(phase)};animation-delay:{delay_css(-STRIPE_T * phase, True)}"/>'
         )
     return (f'<mask id="stripes" maskUnits="userSpaceOnUse" x="0" y="0" width="{W}" height="{H}">'
             f'<rect x="0" y="0" width="{W}" height="{HORIZON}" fill="#fff"/>{"".join(rects)}</mask>')
@@ -219,7 +221,7 @@ def floor():
     for k in range(GRID_LINES):
         phase = k / GRID_LINES
         out.append(f'<line class="s-grid h" stroke-width=".7" stroke-opacity=".5" x1="0" x2="{W}" y1="{HORIZON}" y2="{HORIZON}" '
-                   f'style="transform:translateY({depth * phase * phase:.2f}px);animation-delay:{-FLOOR_T * phase:.2f}s"/>')
+                   f'style="transform:translateY({depth * phase * phase:.2f}px);animation-delay:{delay_css(-FLOOR_T * phase, True)}"/>')
     out.append('</g>')
     return ''.join(out)
 
@@ -288,7 +290,7 @@ def stars(rng, side):
         y = rng.uniform(6, 150)
         cls = 'f-star tw' if i % 3 == 0 else 'f-star'
         out.append(f'<circle class="{cls}" cx="{x:.1f}" cy="{y:.1f}" r="{rng.uniform(.35, .7):.2f}" '
-                   f'style="animation-delay:{-1.3 * i:.1f}s"/>')
+                   f'style="animation-delay:{delay_css(-1.3 * i, True)}"/>')
     return f'<g class="n">{"".join(out)}</g>'
 
 

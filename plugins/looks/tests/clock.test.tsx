@@ -62,17 +62,17 @@ test('Breadboard draws the time it is applied at, says it in the alt text, and t
   expect((await drawn($, BOARD))?.alt.endsWith(' The clock reads 9:06.')).toBe(true)
 })
 
-test('switching to Night Drive stops the clock from writing the scene', async ($, on) => {
+test('switching to Winter Cottage stops the clock from writing the scene', async ($, on) => {
   const clock = mock.clock(on, { now: AT_0904_30 })
 
   fakeStore(on, { current: 'breadboard' })
   fakeFs(on)
   engine(on)
   await $.session.start(START)
-  await $.command.run({ command: 'look', args: 'night-drive', ...TYPED })
+  await $.command.run({ command: 'look', args: 'winter-cottage', ...TYPED })
   await clock.advance(120_000)
 
-  expect((await drawn($, sceneKey('night-drive', 'drive')))?.source).toBe(BUNDLED['night-drive']?.scenes['scenes/drive.svg'])
+  expect((await drawn($, sceneKey('winter-cottage', 'cottage')))?.source).toBe(BUNDLED['winter-cottage']?.scenes['scenes/cottage.svg'])
   expect(await drawn($, BOARD)).toBe(undefined)
 })
 
