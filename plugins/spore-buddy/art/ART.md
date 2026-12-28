@@ -43,12 +43,13 @@ source. The model and effort that pick the species and pose are read in
   - A stem with a slight belly, two toes with a gap between them, two round hands.
   - Eyes 5x6 px, both with the catch light at the top left, pink cheeks, an 8 px smile.
     The blush is one fixed colour per skin tone, not a translucent pixel.
-- **Motion**: thirteen key poses, moved by whole pixels and held for whole frames. A pose is
+- **Motion**: fifteen key poses, moved by whole pixels and held for whole frames. A pose is
   drawn once and cached, so a part that does not move keeps every pixel.
   - Poses: rest, breath in and out, an anticipation squash, a bolder landing squash, a
     take-off stretch, an air pose with the hands up, a head-tilted nap in three
     breaths, a pose holding the lantern, a pose with both hands thrown up in front of the
-    cap's rim (outlined, or they are lost on the gills), and a slump in two breaths. A squash is wider and lower.
+    cap's rim (outlined, or they are lost on the gills), a wave in two positions (the right arm
+    drawn over the cap, outlined, in the light tones), and a slump in two breaths. A squash is wider and lower.
   - The cap is its own layer and lags the stem by a frame, 1-2 px: on take-off, on every
     breath and on each bob of the lantern float.
   - A lean (drowsy) is whole rows moved sideways, up to 4 px, the toes fixed.
@@ -91,6 +92,7 @@ Between turns (`look.isAwake` false) every species plays its `asleep` sheet, or
 | lantern-nap | idle after an xhigh/max turn | 32 | 8 | the `asleep` loop with the lantern set down beside it, turned low; its side glints are on for half the loop |
 | cheer | once, after a test run that passed | 36 | 14 | two hops of 12 px with the hands up and the eyes shut for joy, confetti falling behind it, then two waves from the ground |
 | sad | once, after a test run that failed | 36 | 8 | a slump with slanted eyes and a frown, two sighs, two tears; a small cloud rains beside it; then it pulls itself together |
+| call | while Claude waits for the person | 44 | 12 | three waves from the ground with the right hand, two hops of 8-9 px with the hand up, a short stand with a blink |
 
 Every species plays the same steps and holds (`pets/moods.py`). On the morel, spores
 start behind the cap, because the cap leaves too little room above it.
@@ -111,6 +113,19 @@ nothing. A test that is meant to fail first makes the pet sad too: the mod canno
 Tried on 2026-12-27 on 747 test-like commands from this project's own sessions: no feeling
 went the wrong way. Not seen in the app yet; `/spore-buddy cheer` and `/spore-buddy sad`
 play them.
+
+### The call
+
+While Claude waits for an answer or a permission (`session.state` says `waiting`), the pet
+plays `call` until the person answers. It comes before a feeling that still plays. A dialog the
+person opened is no reason to call. The loop starts on a raised hand, which is what stands
+under Reduce Motion. `/spore-buddy call` plays it twice.
+
+The app hides the place beside the message box while Claude asks, so the pet that lives there
+comes up to the band for the call: at the end it stands on, with no line and no buttons. The
+pet of the band calls in its place and says that Claude is waiting. Seen in the app on
+2026-12-28 with a probe: the band shows during a question and during a permission prompt, the
+place beside the box during neither. The call itself was not seen there yet.
 
 ### Hover
 
@@ -187,7 +202,7 @@ Checked on 2026-12-28 with the test kit and in a browser; not seen in the app ye
 By default the desktop pet stands to the right of the message box (`userConfig.place`,
 `/spore-buddy right`), with `/spore-buddy left` to the left of it. It goes to the band above the box when the gutter is narrower than
 12 cells (about 94 px), during a boss fight, since the monsters and their line need the
-band, and always with `/spore-buddy band`. Beside the box there is no standing line of speech
+band, while it calls (see "The call"), and always with `/spore-buddy band`. Beside the box there is no standing line of speech
 (a bubble has it, see below) and no Pet or Hide button: a click pets the pet, `/spore-buddy` hides it. The terminal pet
 keeps its row.
 
@@ -316,12 +331,12 @@ Files in `art/pets/`:
 
 - `canvas.py`: the frame, the light, the outline, stem, feet and hands, the face.
 - `outfit.py`: the bow, the boots and the crown, and how each hangs on the body.
-- `capped.py`: the thirteen poses as a table of whole numbers (`keys`), the dome and the gills.
+- `capped.py`: the fifteen poses as a table of whole numbers (`keys`), the dome and the gills.
 - `fly_agaric.py`, `chanterelle.py`, `morel.py`, `button.py`, `puffball.py`: each has its
   ramps and one function, `draw(key, lag, glow)`, that returns the body's pixels and where
   the face, the hand and the cap's top are.
 - `effects.py`: z's, bubble, puff, spores, lantern, hearts, confetti, rain, tear.
-- `moods.py`: the eight moods and the list of species.
+- `moods.py`: the nine moods and the list of species.
 
 Up to 0.9.1 the pets were character grids fixed by hand, because an earlier renderer
 scaled a shape by a fraction in every frame and its outline and shading crawled. This

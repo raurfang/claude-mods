@@ -47,6 +47,9 @@ declare module 'claude-code' {
       // How the pet took the latest test run or a gift, and when (ms since the epoch), while it
       // shows; null otherwise. `thanks` is what it says for a gift.
       feeling: { kind: Feeling; at: number; thanks?: string } | null
+      // Whether the pet calls the person: Claude waits for an answer or a permission, or
+      // `/spore-buddy call` shows it.
+      call: 'waiting' | 'demo' | null
       // What the pet says before the first message (hooks/pet/start-line.ts); null for its usual line.
       startLine: string | null
       // The species drawn for this session while the randomSpecies option is on; null until picked.

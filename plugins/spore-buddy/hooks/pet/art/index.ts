@@ -99,6 +99,12 @@ const FEELINGS: Record<Feeling, { eye: string; frames: readonly Frame[] }> = {
   },
 }
 
+// The terminal's call: it hops with a hand up.
+const CALL_FRAMES: readonly Frame[] = [
+  { lead: ' ', trail: '/ !' },
+  { lead: '', trail: '~ !' },
+]
+
 // One CSS pixel per art pixel, so an art pixel is a whole number of screen pixels.
 export const PET_WIDTH = FRAME.width
 export const PET_HEIGHT = FRAME.height
@@ -110,9 +116,12 @@ export const PET_WINDOW = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
 // Svg.source is capped at this many characters; the tests hold every sheet to it.
 export const SOURCE_LIMIT = 131_072
 
-// Which sheet a look plays: a feeling while there is one; the pose while awake; asleep, the nap, with the lantern
+// Which sheet a look plays: the call while Claude waits for the person; a feeling while there is one; the pose while awake; asleep, the nap, with the lantern
 // set down beside it after an xhigh/max turn (the terminal's " [.]").
 export function moodOf(look: Look): Mood {
+  if (look.isCalling) {
+    return 'call'
+  }
   if (look.feeling) {
     return look.feeling
   }
@@ -211,9 +220,9 @@ export type TerminalPet = { lead: string; face: string; trail: string; color: st
 export function terminalPet(species: Species, look: Look, tick: number, isPuffing = false): TerminalPet {
   const art = SPECIES[species]
   const pose = POSES[look.pose]
-  const feeling = look.feeling ? FEELINGS[look.feeling] : null
-  const frames = feeling?.frames ?? pose.frames(look.isAwake)
-  const ticksPerFrame = feeling ? 1 : pose.ticksPerFrame(look.isAwake)
+  const feeling = look.feeling && !look.isCalling ? FEELINGS[look.feeling] : null
+  const frames = look.isCalling ? CALL_FRAMES : feeling?.frames ?? pose.frames(look.isAwake)
+  const ticksPerFrame = look.isCalling ? 2 : feeling ? 1 : pose.ticksPerFrame(look.isAwake)
   const frame: Frame = frames[Math.floor(Math.max(0, tick) / ticksPerFrame) % frames.length] ?? { lead: '', trail: '' }
   const puff = isPuffing && art.toolCall ? ` ${art.toolCall.text}` : ''
 
@@ -221,7 +230,7 @@ export function terminalPet(species: Species, look: Look, tick: number, isPuffin
     lead: frame.lead,
     face: feeling
       ? art.face(look, false).replace(/[oO]/g, feeling.eye)
-      : art.face(look, frame.isDozing ?? !look.isAwake),
+      : art.face(look, frame.isDozing ?? !(look.isAwake || look.isCalling)),
     trail: frame.trail + puff,
     color: art.color,
   }

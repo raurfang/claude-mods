@@ -19,7 +19,7 @@ Themes behind the conversation, a mushroom by the message box, a sarcastic mate 
 | Mod | What it does | Where it draws | Version |
 | --- | --- | --- | --- |
 | [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.31.0` |
-| [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.17.0` |
+| [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.18.0` |
 | [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.0` |
 
 ## Looks
@@ -223,6 +223,10 @@ rubber boots at 50 and a crown at 100. It wears all it has earned.
 When Claude runs your tests, the mushroom reacts to the result: it cheers under confetti when they pass
 and slumps under a small rain cloud when some fail. Beside the message box its bubble says so by itself. `/spore-buddy cheer` and `/spore-buddy sad` show both.
 
+While Claude waits for your answer or a permission, the mushroom hops and waves until you reply. On the desktop
+it does so in the band above the message box, also when it stands beside the box otherwise, since the app hides
+that place then. `/spore-buddy call` shows it.
+
 On the desktop's New session screen, when Worktree is not selected, the mushroom stands above the message box.
 Until you send the first message it says so if the folder has uncommitted changes or is on another branch than
 the default one.
@@ -236,7 +240,7 @@ edits knock them out. `/spore-buddy fight` plays a sample fight.
 
 | Option (`/config`) | What it does |
 | --- | --- |
-| Place on the desktop | `beside` (default): to the right of the message box. `left`: to its left. Where the window is too narrow, and during a boss fight, the mushroom goes to the band above the box. `band`: always there. `/spore-buddy right`, `left` and `band` set it |
+| Place on the desktop | `beside` (default): to the right of the message box. `left`: to its left. Where the window is too narrow, during a boss fight and while Claude waits for your answer, the mushroom goes to the band above the box. `band`: always there. `/spore-buddy right`, `left` and `band` set it |
 | Random mushroom | A random species for each session instead of one per model. `/spore-buddy random` flips it. |
 | Monster art | On desktop, draw the monsters as vectors (sharp at any size, with a hover face) or as PNGs. |
 

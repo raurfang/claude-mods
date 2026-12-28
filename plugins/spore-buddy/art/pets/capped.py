@@ -10,15 +10,15 @@ from .canvas import CX, OUTLINE
 class Key:
     """One pose: the cap's half width and height, its rim row, the stem's half width,
     the face's top row, the hands' row and lift, and the cap's tilt. With `up` the hands are in front of the
-    cap's rim instead of at the sides."""
+    cap's rim instead of at the sides; `wave` names how the right arm waves (canvas.WAVE)."""
 
-    def __init__(self, a, h, rim, half, face, arm, lift=0, tilt=0, raised=False, up=False):
+    def __init__(self, a, h, rim, half, face, arm, lift=0, tilt=0, raised=False, up=False, wave=None):
         self.a, self.h, self.rim, self.half, self.face = a, h, rim, half, face
-        self.arm, self.lift, self.tilt, self.raised, self.up = arm, lift, tilt, raised, up
+        self.arm, self.lift, self.tilt, self.raised, self.up, self.wave = arm, lift, tilt, raised, up, wave
 
 
 def keys(a, h, rim=39, half=12, face=44, arm=52):
-    """The thirteen poses from the rest pose. A squash keeps the volume: wider and lower."""
+    """The fifteen poses from the rest pose. A squash keeps the volume: wider and lower."""
     k = {
         'rest': Key(a, h, rim, half, face, arm),
         'in': Key(a, h, rim - 2, half, face - 2, arm - 1),
@@ -31,6 +31,8 @@ def keys(a, h, rim=39, half=12, face=44, arm=52):
         'sleep-out': Key(a, h, rim + 2, half, face + 1, arm + 3, tilt=2),
         'lantern': Key(a, h, rim, half, face, arm, raised=True),
         'cheer': Key(a, h, rim, half, face, arm, lift=10, up=True),
+        'wave': Key(a, h, rim, half, face, arm, up=True, wave='wave'),
+        'wave-out': Key(a, h, rim, half, face, arm, up=True, wave='wave-out'),
         'slump': Key(a + 1, h - 1, rim + 3, half + 1, face + 2, arm + 5),
         'slump-in': Key(a, h - 1, rim + 2, half + 1, face + 1, arm + 4),
     }
@@ -46,7 +48,7 @@ def base(k, ramp, cap_low):
         shade = 3 if y <= cap_low + 1 else 2 if y == cap_low + 2 else 1 if y == cap_low + 3 else 0
         if shade and px[x, y] in ramp:
             px[x, y] = ramp[min(6, ramp.index(px[x, y]) + shade)]
-    hands = c.arms(ramp, k.half, k.arm, k.lift, k.raised)
+    hands = c.arms(ramp, k.half, k.arm, k.lift, k.raised, only_left=k.wave is not None)
     for (x, y) in hands:  # the crease where a hand lies on the stem
         for q in ((x - 1, y), (x + 1, y), (x, y + 1)):
             if q not in hands and q in px and abs(q[0] + .5 - CX) < k.half - 1:
@@ -89,8 +91,10 @@ def gills(k, lag, tones, rows=5):
 
 
 def hands_up(k, ramp):
-    """Both hands thrown up in front of the cap's rim, with an outline of their own: without
+    """Both hands thrown up in front of the cap's rim, or the one that waves, with an outline of their own: without
     it a cream hand is lost on the cream gills."""
+    if k.wave is not None:
+        return c.waving(ramp, CX + k.half - 2, k.arm, k.wave)
     out = {}
     for (x, y), v in c.arms(ramp, k.half, k.arm, k.lift).items():
         out[x + (-4 if x < CX else 4), y - 1] = v

@@ -1,4 +1,4 @@
-"""The eight moods, the same steps and holds for every species, so the family moves alike."""
+"""The nine moods, the same steps and holds for every species, so the family moves alike."""
 
 from functools import lru_cache
 
@@ -6,7 +6,7 @@ from . import button, canvas as c, chanterelle, effects as fx, fly_agaric, morel
 from .canvas import Frame
 
 SPECIES = {m.NAME: m for m in (fly_agaric, chanterelle, puffball, morel, button)}
-MOODS = ('asleep', 'drowsy', 'hop', 'bounce', 'lantern', 'lantern-nap', 'cheer', 'sad')
+MOODS = ('asleep', 'drowsy', 'hop', 'bounce', 'lantern', 'lantern-nap', 'cheer', 'sad', 'call')
 ONCE = ('cheer', 'sad')  # played once after a test run, not in a loop
 
 
@@ -173,6 +173,20 @@ def sad(sp):
     return out, 8
 
 
+CALL = [('squash', 0, 0, 'smile'), ('tall', -4, 2, 'open'), ('wave', -8, 0, 'open'), ('wave-out', -9, 0, 'open'),
+        ('wave', -6, 0, 'open'), ('land', 0, 0, 'smile'), ('land', 0, 0, 'smile'), ('in', 0, 0, 'smile')]
+
+
+def call(sp):
+    """44 frames at 12 fps, while Claude waits for the person: three waves from the ground, two
+    hops with the hand up, a short stand with a blink. It starts on a wave, the frame that
+    stands under Reduce Motion."""
+    wave = [('wave-out', 0, 0, 'open')] * 3 + [('wave', 0, 0, 'open')] * 3
+    frames = [frame(sp, k, dy, lag, 'open', m) for k, dy, lag, m in wave * 3 + CALL * 2]
+    frames += [frame(sp, eyes='blink' if f in (4, 5) else 'open') for f in range(10)]
+    return frames, 12
+
+
 def sheets(name, hover=False, stage=0):
     """Every mood of a species: {mood: (frames, fps)}; `hover` draws the hovered face, `stage`
     what petting has earned (outfit.py)."""
@@ -183,7 +197,7 @@ def sheets(name, hover=False, stage=0):
 def _sheets(name, hover):
     sp = SPECIES[name]
     make = {'asleep': asleep, 'drowsy': drowsy, 'hop': hop, 'bounce': bounce, 'lantern': lantern,
-            'lantern-nap': lambda s: asleep(s, lantern=True), 'cheer': cheer, 'sad': sad}
+            'lantern-nap': lambda s: asleep(s, lantern=True), 'cheer': cheer, 'sad': sad, 'call': call}
     out = {}
     for mood in MOODS:
         if hover:

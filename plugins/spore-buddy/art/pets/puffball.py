@@ -21,7 +21,8 @@ KEYS = {
     'tall': (19, 15, 57, 31, 42, 0, 0), 'air': (22, 20, 57, 34, 42, 4, 0),
     'sleep': (22, 20, 57, 35, 47, 0, 3), 'sleep-in': (22, 18, 57, 33, 46, 0, 3),
     'sleep-out': (23, 23, 57, 37, 48, 0, 3), 'lantern': (22, 20, 57, 34, 44, 0, 0),
-    'cheer': (22, 20, 57, 34, 44, 12, 0), 'slump': (23, 23, 57, 38, 50, 0, 0), 'slump-in': (23, 22, 57, 37, 49, 0, 0),
+    'cheer': (22, 20, 57, 34, 44, 12, 0), 'wave': (22, 20, 57, 34, 44, 0, 0), 'wave-out': (22, 20, 57, 34, 44, 0, 0),
+    'slump': (23, 23, 57, 38, 50, 0, 0), 'slump-in': (23, 22, 57, 37, 49, 0, 0),
 }
 MOUTH_OF_PORE = ['..LLLLLL..', '.LLddddLL.', 'LLdDDDDdLl', 'LldDDDDdll', '.lldddddl.', '..llllll..']
 WART = {
@@ -73,7 +74,7 @@ def draw(key, lag, glow):
             if ch != '.' and q in px:
                 px[q] = {'L': light[0], 'l': light[1], 'd': light[2], 'D': EMBER}[ch] if light else PORE[ch]
     px = {**c.feet(SKIN, rx - 8, bottom - 1), **px}
-    hands = c.arms(SKIN, rx, arm, lift, raised=key == 'lantern')
+    hands = c.arms(SKIN, rx, arm, lift, raised=key == 'lantern', only_left=key in c.WAVE)
     for (x, y) in hands:
         for q in ((x - 1, y), (x + 1, y), (x, y + 1)):
             if q not in hands and q in step and abs(q[0] + .5 - CX) < rx - 1:
@@ -84,7 +85,8 @@ def draw(key, lag, glow):
               for (x, y), v in px.items()}
     return px, {'face': (CX - 10 + tilt // 2, face), 'top': top, 'pore': (CX + tilt, top + 1),
                 'hand': (CX + rx + 4, arm - 4),
-                'cap': (top, rx, bottom - top + 1, tilt), 'toes': (rx - 8, bottom)}
+                'cap': (top, rx, bottom - top + 1, tilt), 'toes': (rx - 8, bottom),
+                'over': c.waving(SKIN, CX + rx - 4, arm - 2, key) if key in c.WAVE else {}}
 
 
 PORE_AT_REST = (CX, KEYS['rest'][1] + 1)

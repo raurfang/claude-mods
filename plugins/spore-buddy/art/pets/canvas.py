@@ -93,10 +93,10 @@ def bounced(u, v):
 ARM = ['.aaab..', 'aaabbc.', 'aabbbcd', 'abbbccd', 'bbbccdd', '.bccdd.', '..cdd..']
 
 
-def arms(ramp, half, row, lift=0, raised=False):
+def arms(ramp, half, row, lift=0, raised=False, only_left=False):
     """Two round hands at the sides; `raised` reaches the right one up and out."""
     px = {}
-    for side in (-1, 1):
+    for side in (-1,) if only_left else (-1, 1):
         base = 1 if side < 0 else 3
         x = CX - half - 4 if side < 0 else CX + half - 3
         y = row - 3 - lift
@@ -106,6 +106,28 @@ def arms(ramp, half, row, lift=0, raised=False):
             for i, ch in enumerate(line):
                 if ch != '.':
                     px[x + i, y + j] = ramp[min(6, base + 'abcd'.index(ch))]
+    return px
+
+
+WAVE = {'wave': (6, -14), 'wave-out': (12, -10)}  # the waving hand, from its shoulder
+
+
+def waving(ramp, x, y, key):
+    """The right arm up from the shoulder (x, y) with a round hand, over the body and the
+    cap, with an outline of its own."""
+    dx, dy = WAVE[key]
+    px = {}
+    for i in range(-dy):  # the arm, 3 px wide, in the shade of the hand
+        ax = x + round(dx * i / -dy)
+        for j in range(3):
+            px[ax + j, y - i] = ramp[(1, 2, 4)[j]]
+    for j, line in enumerate(ARM):
+        for i, ch in enumerate(line):
+            if ch != '.':
+                px[x + dx - 2 + i, y + dy - 3 + j] = ramp['abcd'.index(ch)]
+    for p, q in list(px):
+        for n in ((p + 1, q), (p - 1, q), (p, q + 1), (p, q - 1)):
+            px.setdefault(n, OUTLINE)
     return px
 
 
@@ -216,7 +238,7 @@ def COMFORT(eyes, mouth):
 
 HOVER = {'asleep': PEEK, 'lantern-nap': PEEK,
          'drowsy': DELIGHT, 'hop': DELIGHT, 'bounce': DELIGHT, 'lantern': DELIGHT,
-         'cheer': DELIGHT, 'sad': COMFORT}
+         'cheer': DELIGHT, 'sad': COMFORT, 'call': DELIGHT}
 _hover = None
 
 

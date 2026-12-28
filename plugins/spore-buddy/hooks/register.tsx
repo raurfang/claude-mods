@@ -48,6 +48,8 @@ const toolCallAt = atom({ plugin: 'spore-buddy', key: 'toolCallAt' } as const, 0
 const petAt = atom({ plugin: 'spore-buddy', key: 'petAt' } as const, null)
 // How the pet took the latest test run or a gift, for as long as its sheet plays.
 const feeling = atom({ plugin: 'spore-buddy', key: 'feeling' } as const, null)
+// Set while Claude waits for the person: the pet calls.
+const call = atom({ plugin: 'spore-buddy', key: 'call' } as const, null)
 // What the pet says before the first message; null for its usual line.
 const startLine = atom({ plugin: 'spore-buddy', key: 'startLine' } as const, null)
 // This session's random species, kept in $.state so a reload (such as the option's own
@@ -63,6 +65,8 @@ const spot = atom({ plugin: 'spore-buddy', key: 'spot' } as const, null)
 const RANDOM_FIELD = 'randomSpecies'
 const PLACE_FIELD = 'place'
 const PETS_KEY = 'pets'
+// How long `/spore-buddy call` shows the call: its loop, twice.
+const CALL_DEMO_MS = 7400
 // How long the terminal shows a tool call's puff, in milliseconds.
 const PUFF_MS = 900
 // The terminal's heart beside a petted face: the hearts' pink (art/ART.md, "Hearts").
@@ -81,6 +85,8 @@ function toolLabel(tool: string): string {
 }
 
 const FEELING_LINES: Record<Feeling, string> = { cheer: 'The tests pass!', sad: 'Some tests failed...' }
+
+const CALL_LINE = 'Psst! Claude is waiting for you.'
 
 function speech(isWorking: boolean, tool: string | null, petCount: number): string {
   if (isWorking) {
@@ -401,12 +407,16 @@ async function lookOf($: EngineInterface, isWorking: boolean): Promise<Look> {
     pose: poseFor(await read($, effort)),
     isAwake: isWorking,
     feeling: await feelingNow($),
+    isCalling: (await read($, call)) !== null,
     outfit: stageFor(await read($, pets)),
   }
 }
 
 // What the pet says outside a fight.
 async function lineOf($: EngineInterface, isWorking: boolean): Promise<string> {
+  if ((await read($, call)) !== null) {
+    return CALL_LINE
+  }
   const felt = await feelingNow($)
   if (felt) {
     return (await read($, feeling))?.thanks ?? FEELING_LINES[felt]
@@ -474,7 +484,7 @@ async function startLookup($: EngineInterface): Promise<void> {
 const USAGE =
   'Usage: /spore-buddy shows or hides the mascot; /spore-buddy random switches the random mushroom on or off; ' +
   '/spore-buddy right, left and band put it to the right of the message box, to its left or above it (desktop); ' +
-  '/spore-buddy cheer and sad play what it does after a test run; ' +
+  '/spore-buddy cheer and sad play what it does after a test run, and call what it does while Claude waits for you; ' +
   '/spore-buddy fight plays a sample boss fight (then fight hit, fight ko, fight march or fight clear).'
 
 // The demo commands go through the same helper a real event does.
@@ -515,6 +525,16 @@ const FELT: Record<Feeling, string> = {
   sad: 'Spore Buddy is sad, as after a failing test run.',
 }
 
+// Play the call for a moment. A real one that comes meanwhile stays.
+async function demoCall($: EngineInterface): Promise<string> {
+  await update($, call, c => c ?? 'demo')
+  $.clock.after(CALL_DEMO_MS, () => {
+    update($, call, c => (c === 'demo' ? null : c)).catch(() => {})
+  })
+
+  return 'Spore Buddy calls you, as when Claude waits for an answer.'
+}
+
 const NO_DEMO = 'No demo fight: run /spore-buddy fight first.'
 
 export const register: Register = (on, options) => {
@@ -531,6 +551,7 @@ export const register: Register = (on, options) => {
     petShown = null
     lookup += 1
     lookedUpIn = null
+    await update($, call, () => null).catch(() => {})
 
     try {
       const stored = storedPets(await $.store.get(PETS_KEY))
@@ -555,8 +576,8 @@ export const register: Register = (on, options) => {
       await $.command.register({
         name: 'spore-buddy',
         description:
-          'Show or hide the mushroom mascot; "random" switches between a random mushroom and one per model; "right", "left" and "band" choose its place on the desktop; "cheer" and "sad" play what it does after a test run; "fight" plays a sample boss fight',
-        argumentHint: '[random|right|left|band|cheer|sad|fight]',
+          'Show or hide the mushroom mascot; "random" switches between a random mushroom and one per model; "right", "left" and "band" choose its place on the desktop; "cheer" and "sad" play what it does after a test run, "call" what it does while Claude waits for you; "fight" plays a sample boss fight',
+        argumentHint: '[random|right|left|band|cheer|sad|call|fight]',
       })
     } catch {
       // Without the command the band still shows, and Hide still works.
@@ -578,6 +599,9 @@ export const register: Register = (on, options) => {
 
       return { text: FELT[arg] }
     }
+    if (arg === 'call') {
+      return { text: await demoCall($) }
+    }
     if (arg === 'fight' || arg.startsWith('fight ')) {
       return { text: await demoFight($, arg.slice('fight'.length).trim()) }
     }
@@ -597,6 +621,18 @@ export const register: Register = (on, options) => {
     isPrompted = true
     lookup += 1
     setStartLine($, null).catch(() => {})
+
+    return next(e)
+  })
+
+  // Claude waits for the person: a question, a permission, a plan. A dialog they opened
+  // themselves is no reason to call.
+  on('session.state', async ($, e, next) => {
+    const isWaiting = e.status === 'waiting' && e.waitingFor !== 'dialog open'
+    const was = await read($, call)
+    if (isWaiting ? was !== 'waiting' : was === 'waiting') {
+      await update($, call, () => (isWaiting ? 'waiting' : null)).catch(() => {})
+    }
 
     return next(e)
   })
@@ -683,17 +719,17 @@ export const register: Register = (on, options) => {
   })
 
   // The pet beside the message box. The Client stays there with no width while the pet is
-  // in the band, so it can say when there is room again.
+  // in the band (in a fight, and to call: the app hides this place while Claude asks), so it can say when there is room again.
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
     if (e.surface !== 'desktop' || !isBesideWanted || hasBesideFailed || (await read($, isHidden))) {
       return next(e)
     }
     const { isWorking } = e.props
     const fits = e.props.maxColumns >= COLUMNS
-    const isShown = (side === 'left' || fits) && !(await isFighting($))
     const species = await speciesNow($, isRandom)
     const { rows, toolCall } = SPECIES[species]
     const look = await lookOf($, isWorking)
+    const isShown = (side === 'left' || fits) && !look.isCalling && !(await isFighting($))
     const mood = moodOf(look)
     const puff = toolCall ? { calls: await read($, toolCalls), sheet: toolCall.rows, pores: toolCall.pores[mood] } : null
     const { Box, Client, Text } = $.ui.resolve(e)
@@ -774,7 +810,11 @@ export const register: Register = (on, options) => {
       }
       return below
     }
-    if (e.surface === 'desktop' && isBesideWanted && (await read($, hasRoom)) && !(await isFighting($))) {
+    // The pet that lives beside the box comes up here only to call, over its own place and as
+    // it stands there: with no line and no buttons.
+    const isVisiting =
+      e.surface === 'desktop' && isBesideWanted && (await read($, hasRoom)) && !(await isFighting($))
+    if (isVisiting && (await read($, call)) === null) {
       petShown = null
 
       return below
@@ -837,7 +877,14 @@ export const register: Register = (on, options) => {
       // no key, since a keyed Box is its own scope and a hidden one is never hovered.
       return (
         <Box flexDirection="column">
-          <Box key="spore-buddy-band" position="relative" flexDirection="row" alignItems="center" gap={1}>
+          <Box
+            key="spore-buddy-band"
+            position="relative"
+            flexDirection="row"
+            alignItems="center"
+            justifyContent={isVisiting && side === 'right' ? 'flex-end' : 'flex-start'}
+            gap={1}
+          >
             <Box key="spore-buddy-pet" position="relative">
               {/* A window on a picture twice its height: `bottom` shows the plain pet in the
                   lower half; a hover pins the picture's top, so the hovered one shows. The
@@ -876,15 +923,17 @@ export const register: Register = (on, options) => {
                 {more > 0 ? <Text>{`+${more}`}</Text> : null}
               </Box>
             ) : null}
-            <Text>{line}</Text>
-            <Box position="absolute" right={0} display="none" hover={{ display: 'flex' }} gap={1}>
-              <Button key="pet" label="Pet" plain dimColor onPress={pet}>
-                ♥
-              </Button>
-              <Button key="hide" label="Hide" plain dimColor onPress={hide}>
-                ×
-              </Button>
-            </Box>
+            {isVisiting ? null : <Text>{line}</Text>}
+            {isVisiting ? null : (
+              <Box position="absolute" right={0} display="none" hover={{ display: 'flex' }} gap={1}>
+                <Button key="pet" label="Pet" plain dimColor onPress={pet}>
+                  ♥
+                </Button>
+                <Button key="hide" label="Hide" plain dimColor onPress={hide}>
+                  ×
+                </Button>
+              </Box>
+            )}
           </Box>
           {below}
         </Box>

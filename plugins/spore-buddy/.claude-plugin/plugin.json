@@ -1,7 +1,7 @@
 {
   "name": "spore-buddy",
-  "version": "0.17.0",
-  "description": "A pixel-art mushroom-person mascot beside the message box or above it: its species follows the model (or a random pick, as an option), its motion the effort; naps while idle, cheers when the tests pass and is sad when they fail. Code-review findings stand beside it as pixel monsters that Claude's edits knock out (a boss fight)",
+  "version": "0.18.0",
+  "description": "A pixel-art mushroom-person mascot beside the message box or above it: its species follows the model (or a random pick, as an option), its motion the effort; naps while idle, cheers when the tests pass and is sad when they fail; hops and waves while Claude waits for your answer. Code-review findings stand beside it as pixel monsters that Claude's edits knock out (a boss fight)",
   "types": "./types/index.d.ts",
   "userConfig": {
     "randomSpecies": {
@@ -13,7 +13,7 @@
     "place": {
       "type": "string",
       "title": "Place on the desktop",
-      "description": "beside: to the right of the message box. left: to its left. Where the window is too narrow, and during a boss fight, the pet goes to the band above the box. band: always in the band, with its line of text. /spore-buddy right, left and band set it.",
+      "description": "beside: to the right of the message box. left: to its left. Where the window is too narrow, during a boss fight and while Claude waits for your answer, the pet goes to the band above the box. band: always in the band, with its line of text. /spore-buddy right, left and band set it.",
       "options": ["beside", "left", "band"],
       "default": "beside"
     },
