@@ -40,7 +40,7 @@ export const nightDriveVector: Flair = {
       paddingX: 14,
       paddingY: 10,
     },
-    ToolUse: { color: 'text-secondary', backgroundColor: 'surface-1', fontFamily: ['mono'], radius: 6, paddingX: 10, paddingY: 4 },
+    ToolUse: { color: 'text-secondary', backgroundColor: 'surface-1', fontFamily: ['code'], radius: 6, paddingX: 10, paddingY: 4 },
   },
   // A minor throughout, so a cue never clashes with the chord.
   sound: {

@@ -113,6 +113,14 @@ test('every message rule that colours its words gives them a ground', async () =
   }
 })
 
+// 'mono' is a font of the app's own; 'code' is the one the person picks under Code font in Settings.
+test('tool rows set in a code font take the one from Settings', async () => {
+  const fonts = Object.values(FLAIR).flatMap(({ style }) => [style?.ToolUse].flat().flatMap(rule => rule?.fontFamily ?? []))
+
+  expect(fonts.length >= 5).toBe(true)
+  expect(fonts.filter(font => font !== 'code')).toEqual([])
+})
+
 test('the engine takes every look in the registry', async ($, on) => {
   const [first = '', ...rest] = Object.keys(FLAIR)
   // Breadboard shows the time.

@@ -50,7 +50,7 @@ export const breadboard: Flair = {
       },
     },
     AssistantMessage: PLAIN_REPLY,
-    ToolUse: { fontFamily: ['mono'] },
+    ToolUse: { fontFamily: ['code'] },
   },
   // A bench with the power on: a transformer's hum, and the 555 that ticks when it likes.
   sound: {

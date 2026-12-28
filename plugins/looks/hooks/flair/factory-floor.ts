@@ -64,7 +64,7 @@ export const factoryFloor: Flair = {
     // The ground keeps the scene from showing through the words. It is the page's own colour, so it
     // does not show, and side padding would read as a stray indent beside the app's other rows.
     AssistantMessage: { color: 'text-assistant-message', backgroundColor: 'bg-assistant-message', radius: 3, paddingX: 0, paddingY: 4 },
-    ToolUse: { color: 'text-secondary', backgroundColor: 'surface-1', fontFamily: ['mono'], radius: 2, paddingX: 10, paddingY: 4 },
+    ToolUse: { color: 'text-secondary', backgroundColor: 'surface-1', fontFamily: ['code'], radius: 2, paddingX: 10, paddingY: 4 },
   },
   // The next hall at work: a motor's hum, a press that lands far off and a breath of steam.
   sound: {

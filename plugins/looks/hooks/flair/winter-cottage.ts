@@ -51,7 +51,7 @@ export const winterCottage: Flair = {
       },
     },
     AssistantMessage: PLAIN_REPLY,
-    ToolUse: { color: 'text-secondary', backgroundColor: 'surface-1', fontFamily: ['mono'], radius: 6, paddingX: 10, paddingY: 4 },
+    ToolUse: { color: 'text-secondary', backgroundColor: 'surface-1', fontFamily: ['code'], radius: 6, paddingX: 10, paddingY: 4 },
   },
   // Indoors: the stove breathes and crackles, and the wind outside is a wall away.
   sound: {

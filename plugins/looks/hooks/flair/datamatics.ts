@@ -45,7 +45,7 @@ export const datamatics: Flair = {
       },
     },
     AssistantMessage: PLAIN_REPLY,
-    ToolUse: { fontFamily: ['mono'] },
+    ToolUse: { fontFamily: ['code'] },
   },
   // Sine waves and single ticks, as dry as the page: no reverb anywhere.
   sound: {
