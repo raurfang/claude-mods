@@ -3,6 +3,9 @@
 // `s<position><segment>` (position 0-3 for H H M M, segment a-g), with the mark /*clock*/ once in
 // its <style>; the mod writes the rule that shows the current time's segments at the mark.
 
+import { inPart, partAt } from './daypart'
+import type { LoadedLook } from './load'
+
 export const SEVEN_SEGMENT = 'seven-segment'
 
 export const CLOCK_MARK = '/*clock*/'
@@ -30,4 +33,22 @@ export function clockedScene<S extends { source: string; alt: string }>(scene: S
   const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`
 
   return { ...scene, source: scene.source.replace(CLOCK_MARK, clockRule(now)), alt: `${scene.alt} The clock reads ${time}.` }
+}
+
+type Timed = Pick<LoadedLook, 'scene' | 'clock'>
+
+// Whether the look's scene changes with the time: it shows a clock or the part of the day.
+export function isTimed({ scene, clock }: Timed): boolean {
+  return scene !== undefined && (clock === SEVEN_SEGMENT || partAt(scene.key, new Date(0)) !== undefined)
+}
+
+// The look's scene as it reads at `now`.
+export function sceneAt({ scene, clock }: Timed, now: Date): LoadedLook['scene'] {
+  if (scene === undefined) {
+    return undefined
+  }
+  const part = partAt(scene.key, now)
+  const lit = part === undefined ? scene : inPart(scene, part)
+
+  return clock === SEVEN_SEGMENT ? clockedScene(lit, now) : lit
 }

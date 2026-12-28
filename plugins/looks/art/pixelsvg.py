@@ -122,7 +122,8 @@ def svg_paths(layer, classes):
     return ''.join(out)
 
 
-# A scene that answers a click carries TAP_CSS at the start of its motion rules. What has class
+# A scene that answers a click, or is drawn anew by the hour, carries TAP_CSS at the start of its
+# motion rules. What has class
 # `tap` shows after a click, what has class `rest` until one. The mod (hooks/lib/tap.ts) writes at
 # the mark which of the two shows, and --t: how long the scene had run when it was drawn anew.
 # Every delay subtracts --t, so a new drawing carries the motion on instead of starting it over.

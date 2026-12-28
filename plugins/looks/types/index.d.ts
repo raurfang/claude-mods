@@ -16,6 +16,10 @@ export type SceneState = {
   isStopped: boolean
 }
 
+// The turn Claude works on, for the count in the work row: when it began, in epoch milliseconds, and
+// the whole seconds since. Null between turns.
+export type TurnState = { since: number; seconds: number } | null
+
 // One look in the browse pane. `ref` is the bare id for a bundled look (its library copy merges
 // into its row) and `<author>/<id>` otherwise.
 export type Row = {
@@ -40,6 +44,6 @@ export type PaneState = {
 
 declare module 'claude-code' {
   interface PluginState {
-    looks: { scene: Shaped<SceneState | null>; pane: Shaped<PaneState> }
+    looks: { scene: Shaped<SceneState | null>; pane: Shaped<PaneState>; turn: Shaped<TurnState> }
   }
 }

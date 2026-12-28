@@ -3,8 +3,8 @@
   "id": "pixel-almanac",
   "author": "raurfang",
   "name": "Pixel Almanac",
-  "version": "1.2.0",
-  "description": "A 16-bit countryside whose season follows the calendar: clear sky by day, stars by night.",
+  "version": "1.3.0",
+  "description": "A 16-bit countryside whose season follows the calendar and whose light follows the hour: morning, day, evening and night.",
   "license": "CC-BY-4.0",
   "tags": [
     "pixel",
@@ -76,7 +76,7 @@
     },
     "summer": {
       "file": "scenes/summer.svg",
-      "alt": "A pixel-art summer countryside: apple trees, wheat and sunflowers, fireflies at night"
+      "alt": "A pixel-art summer countryside: apple trees, wheat and sunflowers"
     },
     "autumn": {
       "file": "scenes/autumn.svg",

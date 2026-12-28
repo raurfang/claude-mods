@@ -4,7 +4,7 @@
 import { atom, type EngineInterface, type ThemeSetArgs, type Timer, update } from 'claude-code'
 
 import type { SceneState } from '../../types'
-import { clockedScene, msToNextMinute, SEVEN_SEGMENT } from './clock'
+import { isTimed, msToNextMinute, sceneAt } from './clock'
 import { loadBundled, type LoadedLook } from './load'
 import { loadRef } from './installed'
 import { carried, paced, secondsRun } from './tap'
@@ -63,7 +63,7 @@ export async function storedRef($: EngineInterface): Promise<string> {
 
 // Whether Claude works, for a look that comes on screen in the middle of a turn: session.state is
 // raised only on a change. A build that does not say counts as at rest until the next change.
-async function isBusy($: EngineInterface): Promise<boolean> {
+export async function isBusy($: EngineInterface): Promise<boolean> {
   try {
     return (await $.session.info()).state?.status === 'busy'
   } catch {
@@ -77,10 +77,12 @@ function stopClock(): void {
   clockCount++
 }
 
-// Ticks at each minute's start, rescheduled from the time now on every tick, so the clock neither
-// drifts nor stays behind after the computer sleeps. Ends when another look is applied.
-async function startClock($: EngineInterface, base: NonNullable<LoadedLook['scene']>): Promise<void> {
+// Ticks at each minute's start, rescheduled from the time now on every tick, so a clock or the
+// part of the day neither drifts nor stays behind after the computer sleeps. A minute that changes
+// nothing in the drawing writes nothing. Ends when another look is applied.
+async function startClock($: EngineInterface, look: LoadedLook, shown: LoadedLook['scene']): Promise<void> {
   const count = clockCount
+  let source = shown?.source
   const schedule = async () => {
     clockTimer = $.clock.after(msToNextMinute(await $.clock.now()), () => {
       void tick()
@@ -91,16 +93,30 @@ async function startClock($: EngineInterface, base: NonNullable<LoadedLook['scen
       return
     }
     const now = new Date(await $.clock.now())
+    const scene = sceneAt(look, now)
 
-    await update($, sceneAtom, state =>
-      state !== null && state.key === base.key ? { ...state, ...clockedScene(base, now), ran: secondsRun(state, now.getTime()) } : state,
-    )
+    if (scene !== undefined && scene.source !== source) {
+      source = scene.source
+      await update($, sceneAtom, state =>
+        state !== null && state.key === scene.key ? { ...state, ...scene, ran: secondsRun(state, now.getTime()) } : state,
+      )
+    }
     if (count === clockCount) {
       await schedule()
     }
   }
 
   await schedule()
+}
+
+// The engine's time, or the computer's in a build that refuses it: the look a failure falls back to
+// needs the time too, and has to show either way.
+export async function timeNow($: EngineInterface): Promise<number> {
+  try {
+    return await $.clock.now()
+  } catch {
+    return Date.now()
+  }
 }
 
 // A build that does not take `style` or `sound` refuses the whole set, so such a look is set
@@ -123,9 +139,8 @@ async function setTheme($: EngineInterface, theme: ThemeSetArgs): Promise<void> 
 
 export async function applyLook($: EngineInterface, look: LoadedLook): Promise<void> {
   stopClock()
-  const isClocked = look.clock === SEVEN_SEGMENT && look.scene !== undefined
-  const since = isClocked ? await $.clock.now() : Date.now()
-  const shown = isClocked && look.scene !== undefined ? clockedScene(look.scene, new Date(since)) : look.scene
+  const since = isTimed(look) ? await timeNow($) : Date.now()
+  const shown = sceneAt(look, new Date(since))
   const scene: SceneState | null = shown === undefined ? null : { ...shown, shader: look.shader, taps: 0, since, ran: 0, isStopped: false }
 
   const isWorking = await isBusy($)
@@ -134,8 +149,12 @@ export async function applyLook($: EngineInterface, look: LoadedLook): Promise<v
   await update($, sceneAtom, state => (scene === null ? null : paced(carried(state, scene), isWorking, since)))
   await setTheme($, look.theme)
   onScreen = { ref: look.ref, label: look.label }
-  if (isClocked && look.scene !== undefined) {
-    await startClock($, look.scene)
+  if (isTimed(look)) {
+    try {
+      await startClock($, look, shown)
+    } catch (error) {
+      $.ui.log(`looks: the scene keeps the time it was applied at: ${String(error)}`)
+    }
   }
 }
 

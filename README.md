@@ -18,7 +18,7 @@ Themes behind the conversation, a mushroom by the message box, a sarcastic mate 
 
 | Mod | What it does | Where it draws | Version |
 | --- | --- | --- | --- |
-| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.24.0` |
+| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.26.0` |
 | [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.17.0` |
 | [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.0` |
 
@@ -28,6 +28,10 @@ Themes for the Claude desktop and mobile apps. A look recolours the whole app (s
 status colours, code highlighting, git colours) and can draw an animated scene behind the
 conversation. `/look <name>` switches at once, with no reload. 10 looks come with the
 mod, and more install from the [shared look library](https://raurfang.github.io/claude-looks/).
+
+In the desktop app a look that comes with the mod also draws a small moving picture in the row where
+Claude works, beside the seconds of the turn: a train between its stops, a car on a night road, a
+press stamping crates.
 
 <table>
 <tr>
@@ -39,7 +43,7 @@ mod, and more install from the [shared look library](https://raurfang.github.io/
 </picture>
 
 <p><a href="https://raurfang.github.io/claude-looks/look/raurfang/pixel-almanac/"><b>Pixel Almanac</b></a> <sub>(default)</sub> &nbsp;<code>/look pixel-almanac</code><br>
-<sub>A 16-bit countryside whose season follows the calendar: clear sky by day, stars by night.</sub></p>
+<sub>A 16-bit countryside whose season follows the calendar and whose light follows the hour: morning, day, evening and night.</sub></p>
 </td>
 <td width="50%" valign="top">
 

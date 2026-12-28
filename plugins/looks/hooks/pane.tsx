@@ -8,7 +8,7 @@ import { atom, read, update } from 'claude-code'
 import type { PaneState, Row } from '../types'
 import { applyCurrent, isPreviewActive, previewRef, startPreview, storedRef, switchTo } from './lib/apply'
 import { lookCard } from './lib/card'
-import { clockedScene, SEVEN_SEGMENT } from './lib/clock'
+import { sceneAt } from './lib/clock'
 import { loadRef } from './lib/installed'
 import { downloadLook, fetchIndex, fetchLook, type IndexEntry, installRef, type LibraryIndex, unreachable } from './lib/library'
 import { loadBundled, type LoadedLook, loadLook, type LoadResult } from './lib/load'
@@ -70,7 +70,7 @@ function paletteSwatches(palette: unknown): string[] {
 }
 
 function cardOf(look: LoadedLook, now: Date): Card {
-  const scene = look.scene !== undefined && look.clock === SEVEN_SEGMENT ? clockedScene(look.scene, now) : look.scene
+  const scene = sceneAt(look, now)
   const source = lookCard({ ...look, scene })
 
   return source === undefined ? null : { source, alt: scene === undefined ? `${look.label}, without a scene` : `${look.label}: ${scene.alt}` }
@@ -213,7 +213,7 @@ async function buildRows($: EngineInterface, base: string): Promise<{ rows: Row[
 async function refresh($: EngineInterface, base: string): Promise<void> {
   const { rows, offline, entries } = await buildRows($, base)
 
-  // Drawn anew each time: the season, the clock or an installed version may have changed.
+  // Drawn anew each time: the season, the time or an installed version may have changed.
   for (const row of rows.filter(row => row.status === 'bundled')) {
     cards.delete(row.ref)
   }

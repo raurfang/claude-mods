@@ -1,8 +1,8 @@
-"""Pixel Almanac: four seasons, day and night, as SVG paths.
+"""Pixel Almanac: four seasons, each in four parts of the day, as SVG paths.
 
 The trees, crops, clouds and moon are image-model pixel art snapped to a true grid
-(assets/*.png, prompts in prompts/). The ground, fence, stars and particles are drawn
-here. Writes previews/<season>-<day|night>.png (1x, the three layers merged as on a
+(assets/*.png, prompts in prompts/). The ground, fence, sky, suns, stars and particles are
+drawn here. Writes previews/<season>-<light|dark>-<part>.png (1x, the layers merged as on a
 16:9 pane) and looks/pixel-almanac/scenes/<season>.svg. Read ART.md first.
 
     uv run --with pillow python plugins/looks/art/almanac/generate.py
@@ -20,10 +20,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from pixelsvg import TAP_CSS, Layer as BaseLayer, Particle, assemble, components, hexc, load as load_png, rgb, write_svgs  # noqa: E402
+from pixelsvg import TAP_CSS, Layer as BaseLayer, Particle, components, hexc, load as load_png, particle_svg, rgb, svg_paths, write_svgs  # noqa: E402
 
 W, H = 512, 288
 SEASONS = ('spring', 'summer', 'autumn', 'winter')
+PARTS = ('morning', 'day', 'evening', 'night')    # the mod's hours for them: hooks/lib/daypart.ts
 
 # ---------------------------------------------------------------- colour
 
@@ -59,8 +60,75 @@ MOON = ['#a9a48c', '#d9d3b6', '#f6f1dc', '#fffbea']
 FIREFLY = ['#7f9a3c', '#e6f56a']
 BUTTERFLY = ['#7a3f8f', '#f0a04a', '#fbd85a']
 
-# Light sources keep their own colour at night.
+# Light sources keep their own colour in every part of the day.
 EMISSIVE = set(STAR + MOON + FIREFLY)
+
+
+# ---------------------------------------------------------------- parts of the day
+
+def toward(c, to, k):
+    return hexc(tuple(v + (t - v) * k for v, t in zip(c, rgb(to))))
+
+
+def dim(sat, val, to, k):
+    """A dark-mode light: like night(), with its own strength and its own blend."""
+    def tint(h):
+        hue, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in rgb(h)))
+        return toward([c * 255 for c in colorsys.hsv_to_rgb(hue, s * sat, 0.06 + v * val)], to, k)
+    return tint
+
+
+def wash(gain, to, k):
+    """A light-mode light: each channel scaled, then a blend toward the light's colour."""
+    return lambda h: toward([min(255, c * g) for c, g in zip(rgb(h), gain)], to, k)
+
+
+# The colour of everything that is no light source, from its day colour.
+TINT = {
+    ('light', 'morning'): wash((1.0, 0.95, 0.97), '#f3b3b8', 0.14),
+    ('light', 'day'): lambda h: h,
+    ('light', 'evening'): wash((1.02, 0.89, 0.76), '#f08a3c', 0.13),
+    ('light', 'night'): wash((0.80, 0.82, 0.98), '#9aa0d8', 0.14),
+    ('dark', 'morning'): dim(0.75, 0.56, '#94597c', 0.17),
+    ('dark', 'day'): dim(0.86, 0.66, '#3f628c', 0.12),
+    ('dark', 'evening'): dim(0.82, 0.56, '#8c4652', 0.17),
+    ('dark', 'night'): night,
+}
+
+# The sky's four bands, from the hills up; above them and with None the app's page colour shows.
+# The transcript lies over them: each keeps the muted text at a contrast of 4.5 or more (main()
+# checks it).
+SKY = {
+    ('light', 'morning'): ('#fbd9b4', '#f9d3c4', '#efd6d8', '#e0deea'),
+    ('light', 'day'): None,
+    ('light', 'evening'): ('#fbc987', '#f9d3a4', '#f1dcc2', '#e3e4de'),
+    ('light', 'night'): ('#c3c6e6', '#c8d0ea', '#cdd9ee', '#d1e1f0'),
+    ('dark', 'morning'): ('#4e3149', '#3e304c', '#2c2a47', '#1d2138'),
+    ('dark', 'day'): ('#243b5b', '#203350', '#1b2a45', '#162138'),
+    ('dark', 'evening'): ('#582e35', '#472b40', '#312745', '#1f1e37'),
+    ('dark', 'night'): None,
+}
+BAND_TOPS = (229, 211, 192, 171)
+MUTED = {'light': '#414c62', 'dark': '#aaa493'}    # text-muted in look.json
+PAGE = {'light': '#d6e9f2', 'dark': '#121829'}     # surface-0 in look.json
+
+SUNRISE = ['#f2b48c', '#fad3a0', '#fff1c8']
+SUNSET = ['#ee9a5c', '#f8c06c', '#fde59a']
+
+# What comes and goes, by the class of its group; everything else is always there.
+SHOWN = {
+    ('light', 'morning'): {'sunrise', 'butterfly'},
+    ('light', 'day'): {'cloud', 'butterfly'},
+    ('light', 'evening'): {'sunset', 'cloud', 'butterfly'},
+    ('light', 'night'): {'moon'},
+    ('dark', 'morning'): {'moon', 'glint'},
+    ('dark', 'day'): {'cloud', 'butterfly'},
+    ('dark', 'evening'): {'glint', 'firefly'},
+    ('dark', 'night'): {'moon', 'star', 'glint', 'firefly'},
+}
+COMES_AND_GOES = sorted(set().union(*SHOWN.values()))
+# How a scene reads when nothing names the part of the day: outside the mod, in an older one.
+UNNAMED = {'light': 'day', 'dark': 'night'}
 
 
 # ---------------------------------------------------------------- layers
@@ -177,6 +245,30 @@ def star(layer, x, y, bright):
             layer.set(x + ox, y + oy, STAR[0])
 
 
+def disc(cx, cy, radius, ramp):
+    layer = Layer()
+    for y in range(-radius, radius + 1):
+        for x in range(-radius, radius + 1):
+            d = math.hypot(x, y)
+            if d <= radius + 0.3:
+                layer.set(cx + x, cy + y, ramp[2] if d < radius - 3.2 else ramp[1] if d < radius - 0.8 else ramp[0])
+    return layer
+
+
+def sky_bands():
+    """The bands as flat rows and, over them, seven rows of dots that thicken toward each band's
+    top edge. Pixels hold the band's class (k0-k3), since its colour depends on the part of the day."""
+    flat, dots = Layer(), Layer()
+    for i, top in enumerate(BAND_TOPS):
+        for y in range(top, 256 if i == 0 else BAND_TOPS[i - 1]):
+            for x in range(W):
+                flat.set(x, y, f'k{i}')
+        for up, step, first in ((11, 8, 0), (9, 4, 2), (7, 4, 0), (5, 4, 2), (3, 2, 0), (2, 2, 1), (1, 2, 0)):
+            for x in range(first, W, step):
+                dots.set(x, top - up, f'k{i}')
+    return flat, dots
+
+
 # ---------------------------------------------------------------- particles
 
 MOTION = (
@@ -204,10 +296,10 @@ MOTION = (
 # ---------------------------------------------------------------- scenes
 
 def scene(season, sky):
-    """Every layer of one season: for each anchor, pixels shown in both modes, day only and
-    night only, plus particles. Colours are day colours; night ones come from CSS."""
+    """Every layer of one season by name, plus particles. Colours are the light mode's day colours;
+    the others come from CSS. A particle's mode is its class in SHOWN, or None for always there."""
     rng = random.Random(f'almanac-{season}')
-    L = {k: Layer() for k in ('left', 'right', 'left-d', 'right-d', 'left-n', 'right-n', 'hat')}
+    L = {k: Layer() for k in ('left', 'right', 'hat', 'cloud', 'moon', 'left-stars', 'right-stars')}
     particles = []
     L['mid'] = ground(season, rng)
 
@@ -227,24 +319,24 @@ def scene(season, sky):
         rx, ry, rw, rh = plant(L['right'], right, W - right.w, season, rng)
     fence(L['left'], lx + lw + 6, lx + lw + 96, season)
 
-    # Sky: clouds by day, the moon and stars by night.
-    # Both stay in the right margin beside the transcript: anything in the sky behind text
+    # Sky: a cloud by day, the moon and stars by night, a sun at either end of the day.
+    # The first two stay in the right margin beside the transcript: anything in the sky behind text
     # fights it once the panels are transparent.
     _, cloud_small, moon = sky
-    L['right-d'].paste(cloud_small, W - cloud_small.w - 6, 22)
+    L['cloud'].paste(cloud_small, W - cloud_small.w - 6, 22)
     moon_x, moon_y = W - moon.w - 22, 18
-    L['right-n'].paste(moon, moon_x, moon_y)
+    L['moon'].paste(moon, moon_x, moon_y)
     srng = random.Random(f'almanac-stars-{season}')
     for i in range(20):
-        side = 'left-n' if i % 2 else 'right-n'
-        x = srng.randrange(4, 110) if side == 'left-n' else srng.randrange(W - 120, W - 4)
+        side = 'left' if i % 2 else 'right'
+        x = srng.randrange(4, 110) if side == 'left' else srng.randrange(W - 120, W - 4)
         y = srng.randrange(6, 150)
-        if side == 'right-n' and moon_x - 4 <= x <= moon_x + moon.w + 4 and y <= moon_y + moon.h + 4:
+        if side == 'right' and moon_x - 4 <= x <= moon_x + moon.w + 4 and y <= moon_y + moon.h + 4:
             continue
         if i % 3 == 0:
-            particles.append(Particle(side[:-2], 'twinkle', [(x, y, STAR[1])], -1.9 * i, mode='n'))
+            particles.append(Particle(side, 'twinkle', [(x, y, STAR[1])], -1.9 * i, mode='glint'))
         else:
-            star(L[side], x, y, i % 4 == 0)
+            star(L[f'{side}-stars'], x, y, i % 4 == 0)
 
     def under_crowns(x, y, w, h, n, salt):
         prng = random.Random(f'{season}-{salt}')
@@ -276,13 +368,13 @@ def scene(season, sky):
             x = rx + frng.randrange(6, int(rw * 0.45))
             y = near_top(x) - frng.randrange(8, 26)
             px = [(x, y, FIREFLY[1])] + [(x + ox, y + oy, FIREFLY[0]) for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
-            particles.append(Particle('right', 'blink', px, -0.7 * i, inner='drift', inner_delay=-1.3 * i, mode='n'))
+            particles.append(Particle('right', 'blink', px, -0.7 * i, inner='drift', inner_delay=-1.3 * i, mode='firefly'))
         for i in range(2):
             x = rx + 14 + i * 22
             y = near_top(x) - 18 - i * 6
             wings = [(x - 1, y, BUTTERFLY[1]), (x + 1, y, BUTTERFLY[1]), (x, y, BUTTERFLY[0]),
                      (x - 1, y - 1, BUTTERFLY[2]), (x + 1, y - 1, BUTTERFLY[2])]
-            particles.append(Particle('right', 'fly', wings, -4.0 * i, inner='bob', inner_delay=-1.1 * i, mode='d'))
+            particles.append(Particle('right', 'fly', wings, -4.0 * i, inner='bob', inner_delay=-1.1 * i, mode='butterfly'))
     return L, particles
 
 
@@ -295,33 +387,97 @@ ANCHORS = {'left': 'xMinYMax', 'mid': 'xMidYMax', 'right': 'xMaxYMax'}
 OFFSETS = {'left': ' x="31%"', 'mid': '', 'right': ''}
 
 
+def pinned(key, body, extra=''):
+    return (f'<svg{extra}{OFFSETS[key]} width="100%" height="100%" viewBox="0 0 {W} {H}" '
+            f'preserveAspectRatio="{ANCHORS[key]} slice">{body}</svg>')
+
+
+def part_rules(mode, part, classes):
+    """What a part of the day changes against how the scene reads in that mode with none named."""
+    base = UNNAMED[mode]
+    tint, plain = TINT[mode, part], TINT[mode, base]
+    rules = [f'.{part} .{k}{{stroke:{tint(c)}}}' for c, k in classes.items() if c not in EMISSIVE and tint(c) != plain(c)]
+    if SKY[mode, part]:
+        rules.append(f'.{part} .sky{{display:inline}}')
+        rules += [f'.{part} .k{i}{{stroke:{c}}}' for i, c in enumerate(SKY[mode, part])]
+    for names, display in ((SHOWN[mode, part] - SHOWN[mode, base], 'inline'), (SHOWN[mode, base] - SHOWN[mode, part], 'none')):
+        if names:
+            rules.append(','.join(f'.{part} .{n}' for n in sorted(names)) + f'{{display:{display}}}')
+    return ''.join(rules)
+
+
+def style(classes, motion):
+    """The mod puts the part of the day on the root as a class; with none, light mode is the day and
+    dark mode the night. Each mode's parts sit in a query of their own, or a light rule for a part
+    would win over a plain dark one."""
+    day, dark = SHOWN['light', 'day'], SHOWN['dark', 'night']
+    listed = lambda names: ','.join(f'.{n}' for n in sorted(names))
+    base = f'.sky,{listed(set(COMES_AND_GOES) - day)}{{display:none}}' + ''.join(f'.{k}{{stroke:{c}}}' for c, k in classes.items())
+    unnamed = f'{listed(dark - day)}{{display:inline}}{listed(day - dark)}{{display:none}}' + \
+        ''.join(f'.{k}{{stroke:{night(c)}}}' for c, k in classes.items() if night(c) != c)
+    parts = ''.join(f'@media (prefers-color-scheme: {mode}){{{"".join(part_rules(mode, p, classes) for p in PARTS if p != UNNAMED[mode])}}}'
+                    for mode in ('light', 'dark'))
+    return f'{motion}{base}@media (prefers-color-scheme: dark){{{unnamed}}}{parts}'
+
+
+def suns():
+    return {'sunrise': disc(66, 168, 11, SUNRISE), 'sunset': disc(W - 22, 168, 12, SUNSET)}
+
+
 def build(season, sky):
     L, particles = scene(season, sky)
-    groups = [
-        (key, f'{OFFSETS[key]} width="100%" height="100%" viewBox="0 0 {W} {H}" '
-              f'preserveAspectRatio="{ANCHORS[key]} slice"',
-         L[key], L.get(f'{key}-d'), L.get(f'{key}-n'))
-        for key in ('mid', 'left', 'right')
-    ]
-    if not L['hat'].px:
-        return assemble(groups, particles, MOTION, night, W, H), L, particles
-    hat = f' class="tap" width="100%" height="100%" viewBox="0 0 {W} {H}" preserveAspectRatio="{ANCHORS["right"]} slice"'
-    groups.append(('hat', hat, L['hat'], None, None))
-    return assemble(groups, particles, TAP_CSS + MOTION, night, W, H), L, particles
+    colours = sorted({c for layer in L.values() for c in layer.px.values()} | {c for p in particles for *_, c in p.pixels})
+    classes = {c: f'c{i:x}' for i, c in enumerate(colours)}
+    # The suns keep their colours in both modes, so theirs stay out of the tinted ones.
+    sun_classes = {c: f'u{i}' for i, c in enumerate(SUNRISE + SUNSET)}
+    bands = {f'k{i}': f'k{i}' for i in range(len(BAND_TOPS))}
+    shown = lambda name, layer, by=classes: f'<g class="{name}">{svg_paths(layer, by)}</g>' if layer.px else ''
+    flying = lambda side: ''.join(particle_svg(p, classes, W, H, True) for p in particles if p.anchor == side)
+    sun = suns()
+
+    body = pinned('mid', f'<g class="sky">{"".join(svg_paths(rows, bands) for rows in sky_bands())}</g>')
+    body += pinned('left', shown('sunrise', sun['sunrise'], sun_classes)) + pinned('right', shown('sunset', sun['sunset'], sun_classes))
+    body += pinned('mid', svg_paths(L['mid'], classes))
+    body += pinned('left', svg_paths(L['left'], classes) + shown('star', L['left-stars']) + flying('left'))
+    body += pinned('right', svg_paths(L['right'], classes) + shown('cloud', L['cloud']) + shown('moon', L['moon'])
+                   + shown('star', L['right-stars']) + flying('right'))
+    if L['hat'].px:
+        body += pinned('right', svg_paths(L['hat'], classes), ' class="tap"')
+    # Every season carries its motion over a new drawing, since each part of the day is one.
+    css = style(classes, TAP_CSS + MOTION + ''.join(f'.{k}{{stroke:{c}}}' for c, k in sun_classes.items()))
+    source = ('<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" shape-rendering="crispEdges">'
+              f'<style>{css}</style>{body}</svg>')
+    return source, L, particles
 
 
-def preview(L, particles, mode, path):
-    img = Image.new('RGB', (W, H), rgb('#121829' if mode == 'n' else '#d6e9f2'))
+def preview(L, particles, mode, part, path):
+    img = Image.new('RGB', (W, H), rgb(PAGE[mode]))
     px = img.load()
-    for key in ('mid', 'left', 'right', f'left-{mode}', f'right-{mode}'):
-        for (x, y), c in L[key].px.items():
-            px[x, y] = rgb(night(c) if mode == 'n' else c)
+    tint = TINT[mode, part]
+    shown = SHOWN[mode, part]
+    draw = lambda pixels, colour: [px.__setitem__((x, y), rgb(colour(c))) for (x, y), c in pixels if 0 <= x < W and 0 <= y < H]
+    lit = lambda c: c if c in EMISSIVE else tint(c)
+    if SKY[mode, part]:
+        for rows in sky_bands():
+            draw(rows.px.items(), lambda k: SKY[mode, part][int(k[1:])])
+    for name, layer in suns().items():
+        if name in shown:
+            draw(layer.px.items(), lambda c: c)
+    for key, name in (('mid', None), ('left', None), ('right', None), ('left-stars', 'star'), ('right-stars', 'star'), ('cloud', 'cloud'), ('moon', 'moon')):
+        if name is None or name in shown:
+            draw(L[key].px.items(), lit)
     for p in particles:
-        if p.mode in (None, mode):
-            for x, y, c in p.pixels:
-                if 0 <= x < W and 0 <= y < H:
-                    px[x, y] = rgb(night(c) if mode == 'n' else c)
+        if p.mode is None or p.mode in shown:
+            draw((((x, y), c) for x, y, c in p.pixels), lit)
     img.save(path)
+
+
+def contrast(a, b):
+    def luminance(h):
+        r, g, b = (v / 3294.6 if v <= 10.31 else ((v / 255 + 0.055) / 1.055) ** 2.4 for v in rgb(h))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    lo, hi = sorted((luminance(a), luminance(b)))
+    return (hi + 0.05) / (lo + 0.05)
 
 
 def main():
@@ -330,13 +486,17 @@ def main():
     clouds = [p[1] for p in pieces[:2]]
     moon = max(pieces[2:], key=lambda p: p[0])[1]
     sky = (clouds[0], clouds[1], moon)
+    for (mode, part), bands in SKY.items():
+        for c in bands or ():
+            if contrast(c, MUTED[mode]) < 4.5:
+                raise SystemExit(f'{mode} {part}: muted text on {c} has a contrast of {contrast(c, MUTED[mode]):.2f}, under 4.5')
     os.makedirs(os.path.join(HERE, 'previews'), exist_ok=True)
     sources = {}
     for season in SEASONS:
         source, L, particles = build(season, sky)
         sources[season] = source
-        preview(L, particles, 'd', os.path.join(HERE, 'previews', f'{season}-day.png'))
-        preview(L, particles, 'n', os.path.join(HERE, 'previews', f'{season}-night.png'))
+        for mode, part in TINT:
+            preview(L, particles, mode, part, os.path.join(HERE, 'previews', f'{season}-{mode}-{part}.png'))
         print(f'{season}: {len(source)} characters')
     out = os.path.join(MOD, 'looks', 'pixel-almanac', 'scenes')
     print('wrote', write_svgs(out, sources))

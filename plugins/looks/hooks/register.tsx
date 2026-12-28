@@ -5,6 +5,7 @@ import { runLook } from './commands'
 import { applyCurrent } from './lib/apply'
 import { libraryBase } from './lib/library'
 import { drawnSource, paced, tapped } from './lib/tap'
+import { endTurn, resumeTurn, secondsShown, startTurn, STRIP_HEIGHT, STRIP_WIDTH, stripFor, timeRun } from './lib/work-row'
 import { lockSnapshot, registerPane, syncPane } from './pane'
 
 export const PLUGIN = 'looks'
@@ -12,6 +13,9 @@ export const PLUGIN = 'looks'
 // The same atom lib/apply.ts writes (the engine's scan wants it written in each file that uses
 // it); keep the shape tag the same in both.
 const sceneAtom = atom({ plugin: 'looks', key: 'scene' } as const, null, { shape: 'scene-4' })
+
+// The same atom lib/work-row.ts writes, for the same reason.
+const turnAtom = atom({ plugin: 'looks', key: 'turn' } as const, null, { shape: 'turn-1' })
 
 export const register: Register = (on, options) => {
   const base = libraryBase(options.library)
@@ -23,6 +27,7 @@ export const register: Register = (on, options) => {
     // The pane state survives a hot reload, the preview does not: drop a Keep and Revert left
     // for a look no longer on screen.
     await syncPane($, base, false)
+    await resumeTurn($)
 
     try {
       await $.command.register({
@@ -75,6 +80,55 @@ export const register: Register = (on, options) => {
     ) : (
       svg
     )
+  })
+
+  // The row in the chat while Claude works. The app gives it one line of text, and a tree of ours takes
+  // the place of the app's own mark and seconds. So the seconds are drawn here, before the words: a
+  // long step is cut at the right edge.
+  on('ui.render', { component: 'Spinner' }, async ($, e, next) => {
+    if (e.surface !== 'desktop' || e.props.message !== null) {
+      return next(e)
+    }
+    const scene = await read($, sceneAtom)
+    const strip = scene === null ? undefined : stripFor(scene.key)
+
+    if (strip === undefined) {
+      return next(e)
+    }
+    // Read last, so the count draws no row again but this one.
+    const turn = await read($, turnAtom)
+    const time = turn === null ? undefined : timeRun(await secondsShown($, turn.since))
+    const { Box, Svg, Text } = $.ui.resolve(e)
+
+    // The source stays the same from second to second: a new one would start the strip over. So does the
+    // place of the seconds: digits differ in width, and the words would move with them.
+    return (
+      <Box flexDirection="row" alignItems="center" gap={1}>
+        <Svg source={strip} alt="Claude is working" width={STRIP_WIDTH} height={STRIP_HEIGHT} />
+        {time === undefined ? null : (
+          <Box width={time.length} flexShrink={0}>
+            <Text dimColor>{time}</Text>
+          </Box>
+        )}
+        {await next(e)}
+      </Box>
+    )
+  })
+
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      await startTurn($)
+    }
+
+    return next(e)
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      await endTurn($)
+    }
+
+    return next(e)
   })
 
   // `waiting` is Claude waiting for the person, so nothing works then either.
