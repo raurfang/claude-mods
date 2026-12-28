@@ -33,18 +33,20 @@ In the desktop app a look that comes with the mod also draws a small moving pict
 Claude works, beside the seconds of the turn: a train between its stops, a car on a night road, a
 press stamping crates.
 
-<a href="https://raurfang.github.io/claude-looks/look/raurfang/breadboard/"><picture>
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raurfang.github.io/claude-looks/look/raurfang/breadboard/preview-dark.png">
   <img src="https://raurfang.github.io/claude-looks/look/raurfang/breadboard/preview-light.png" alt="Breadboard: a conversation with a code block over the look's backdrop" width="100%">
-</picture></a>
+</picture>
 
-<a href="https://raurfang.github.io/claude-looks/look/raurfang/candy-console/"><picture>
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raurfang.github.io/claude-looks/look/raurfang/candy-console/preview-dark.png">
   <img src="https://raurfang.github.io/claude-looks/look/raurfang/candy-console/preview-light.png" alt="Candy Console: a conversation with a code block over the look's backdrop" width="100%">
-</picture></a>
+</picture>
 
-<sub>Breadboard and Candy Console in a window, drawn from the looks' own files. Not screenshots of the
-app. Every look's gallery page has the same picture, in light and dark.</sub>
+<sub><a href="https://raurfang.github.io/claude-looks/look/raurfang/breadboard/">Breadboard</a> and
+<a href="https://raurfang.github.io/claude-looks/look/raurfang/candy-console/">Candy Console</a> in a window, drawn from the
+looks' own files. Not screenshots of the app. Every look's gallery page has the same picture, in light
+and dark.</sub>
 
 <table>
 <tr>
