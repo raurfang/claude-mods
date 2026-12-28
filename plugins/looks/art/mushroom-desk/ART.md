@@ -45,3 +45,6 @@ mean a warning, success and danger here.
 - Stars, lit house windows and five fireflies show at night only. The fireflies drift while Claude works.
 - Under Reduce Motion the steam rests as a plume.
 - No mushroom person: Spore Buddy is that.
+- The strip in the chat while Claude works (`../work-row/strips.py`) shows the village behind the window: three
+  toadstool lamps along the lane light one after the other, stay lit and go out together. Until 0.31.1 it was a
+  mushroom with eyes that hopped over stones, which broke the rule above and read as specks at 18 px.

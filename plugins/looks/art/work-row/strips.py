@@ -431,34 +431,66 @@ def painted():
 
 
 def mushroom():
-    P, T = 16, 0.8              # a stone's step, and the time one takes
+    # The village behind the desk's window: toadstool lamps along the lane light one after the other,
+    # stay lit, and go out together. At rest (Reduce Motion) all of them are lit.
+    T = 6
+    lamps = [(35, 0.78), (50, 0.95), (65, 0.78)]
     c = {
-        'cp': ('#d0402a', '#e8573c'),
-        'dt': ('#fff3d6', '#fff3d6'),
-        'bd': ('#e8cf9c', '#f4e3bd'),
-        'ey': ('#2e1d10', '#2e1d10'),
-        'so': ('#b7a07c', '#8d8673'),
-        'sl': ('#d8c6a4', '#b0a88f'),
-        'gr': ('#7da447', '#6f9c44'),
+        'ol': ('#5b2a0c', '#2a1206'),
+        'cp': ('#b23a1c', '#8f2c12'),
+        'hot': ('#f4561c', '#ff7a38'),
+        'dt': ('#ffe9b8', '#ffe3a6'),
+        'st': ('#d9b77c', '#a98852'),
+        'sl': ('#fff0c8', '#ffedb8'),
+        'gr': ('#8fa83a', '#6f9034'),
+        'gd': ('#647f26', '#456024'),
+        'rf': ('#ea6a1c', '#d85f1c'),
+        'rd': ('#b8470f', '#9c3d10'),
+        'wl': ('#f6dfae', '#d9bd86'),
+        'tm': ('#7a3c12', '#5b2b0e'),
+        'wi': ('#4f9cc4', '#ffd569'),
+        'lf': ('#8fa32a', '#6f8a2b'),
+        'lh': ('#c9bf35', '#9db03a'),
     }
-    # The path runs to the left under a mushroom that hops from stone to stone.
-    st = (
-        f'.g{{animation:g {T}s linear infinite}}@keyframes g{{to{{transform:translateX(-{P}px)}}}}'
-        f'.h{{animation:h {T}s cubic-bezier(.3,0,.5,1) infinite}}@keyframes h{{0%,12%,100%{{transform:translateY(0)}}50%{{transform:translateY(-3px)}}}}'
-        f'.s{{animation:g {T * 7:.1f}s linear infinite;animation-name:s}}@keyframes s{{to{{transform:translateX(-{P * 7}px)}}}}'
-    )
-    b = '<g shape-rendering="geometricPrecision"><g class="s">'
-    for x in (6, 31, 58, 77, 99):
-        for dx in (0, W):
-            b += f'<path class="gr" d="M{x + dx} 16q-.5-4-3-5 .3 3 2 5zM{x + dx} 16q0-5 2.600-7 .8 4-1.400 7z"/>'
-    b += '</g><g class="g">'
-    for i in range(9):
-        x = i * P - 4
-        b += f'<ellipse class="so" cx="{x}" cy="16.200" rx="5.600" ry="1.700"/><ellipse class="sl" cx="{x - .4:.1f}" cy="15.700" rx="4.600" ry="1.100"/>'
-    b += (
-        '</g><g class="h"><path class="bd" d="M56 9.500q-2.600 2.700-2 5 .4 1.200 2 1.200h4q1.600 0 2-1.200.6-2.300-2-5z"/>'
-        '<path class="cp" d="M49.500 9.300Q50.500 2.200 58 2t8.500 7.300q.1 1.300-1.500 1.300H51q-1.600 0-1.500-1.300z"/>'
-        '<circle class="dt" cx="54.500" cy="6" r="1.300"/><circle class="dt" cx="59.800" cy="4.500" r="1.100"/><circle class="dt" cx="63" cy="8" r="1"/>'
-        '<circle class="ey" cx="58.600" cy="12.600" r=".6"/><circle class="ey" cx="61" cy="12.600" r=".6"/></g></g>'
+    cap = 'M-5.900-5.700C-5.600-9.500-3-12 0-12S5.600-9.500 5.900-5.700Q5.900-5.300 5.400-5.300H-5.400Q-5.900-5.300-5.900-5.700z'
+    st = f'.l{{animation:{T}s linear infinite}}'
+    for i in range(len(lamps)):
+        on = 6 + 22 * i
+        st += f'.l{i}{{animation-name:l{i}}}@keyframes l{i}{{0%,{on}%{{opacity:0}}{on + 8}%,90%{{opacity:1}}98%,100%{{opacity:0}}}}'
+
+    def lamp(i, x, s):
+        return (
+            f'<g transform="translate({x} 16) scale({s})"><ellipse class="l l{i}" cy="-6.500" rx="11" ry="10" fill="url(#g)"/>'
+            '<path class="ol" d="M-2.400-6h4.800q-.3 2.600.7 5.200Q3.300.3 2.300.3h-4.600Q-3.300.3-3.100-.8q1-2.600.7-5.200z"/>'
+            '<path class="st" d="M-1.600-6h3.200q-.2 2.800.6 5.500h-4.400q.8-2.700.6-5.500z"/>'
+            '<path class="ol" d="M-6.700-5.600C-6.500-10-3.500-12.800 0-12.800S6.500-10 6.700-5.600Q6.700-4.500 5.500-4.500H-5.500Q-6.700-4.500-6.700-5.600z"/>'
+            f'<path class="cp" d="{cap}"/>'
+            f'<g class="l l{i}"><path class="hot" d="{cap}"/><path class="sl" d="M-1.600-4.500h3.200q0 2 .6 4h-4.400q.6-2 .6-4z"/></g>'
+            '<ellipse class="dt" cx="-2.700" cy="-8.600" rx="1.300" ry="1.200"/><ellipse class="dt" cx="1.500" cy="-10" rx="1.200" ry="1"/><ellipse class="dt" cx="3.400" cy="-7.100" rx="1.100" ry="1"/></g>'
+        )
+
+    def house(x, s):
+        return (
+            f'<g transform="translate({x} 16) scale({s})"><path class="rd" d="M13.500-16h2.600v4h-2.600z"/><path class="tm" d="M2.500-7.500h15V0h-15z"/>'
+            '<path class="wl" d="M3.300-7h3.700v7H3.300zM7.800-7h5v7h-5zM13.600-7h3.100v7h-3.100z"/><path class="tm" d="M4-4h2.300V0H4z"/><path class="wi" d="M8.700-5.200h3.200v3H8.700z"/>'
+            '<path class="ol" d="M4.500-14.200h11q.6 0 .9.500l3.500 6.200q.4 1-.6 1H.7q-1 0-.6-1l3.500-6.200q.3-.5.9-.5z"/>'
+            '<path class="rf" d="M4.800-13.400h10.400l3.600 6.200H1.200z"/><path class="rd" d="M3.800-11.600h12.400l.4.700H3.400zM2.600-9.500h14.800l.4.700H2.200z"/></g>'
+        )
+
+    def tree(x, s):
+        return (
+            f'<g transform="translate({x} 16) scale({s})"><path class="tm" d="M-1-6h2l.5 6h-3z"/>'
+            '<path class="gd" d="M-6-7a3.500 3.500 0 0 1 2-5 4 4 0 0 1 7.500-.5A3.600 3.600 0 0 1 6-7a3 3 0 0 1-3.500 2.500h-5A3 3 0 0 1-6-7z"/>'
+            '<path class="lf" d="M-5-8a3 3 0 0 1 2-3.500 3.400 3.400 0 0 1 6-.5A3 3 0 0 1 4.500-8q-2 1.500-4.500.8T-5-8z"/><path class="lh" d="M-2.800-10a2.200 2.200 0 0 1 3.600-1.800q-1 2-3.600 1.800z"/></g>'
+        )
+
+    b = (
+        '<defs><radialGradient id="g"><stop offset=".3" stop-color="#ffb52e" stop-opacity=".6"/><stop offset="1" stop-color="#ffb52e" stop-opacity="0"/></radialGradient></defs>'
+        '<g shape-rendering="geometricPrecision">'
+        + house(1, 0.98)
+        + tree(105, 0.95)
+        + house(78, 0.8)
+        + ''.join(lamp(i, x, s) for i, (x, s) in enumerate(lamps))
+        + '<path class="gd" d="M1.500 15.500h109q1.500 0 1.500 1.250T110.500 18h-109Q0 18 0 16.750t1.500-1.250z"/><path class="gr" d="M1.500 15.500h109q1 0 1.300.8H.2q.3-.8 1.300-.8z"/></g>'
     )
     return svg(css(c, st), b)
