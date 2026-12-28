@@ -26,12 +26,14 @@ const PANE = {
 const HARBOR = asLibraryLook('night-drive', 'someone', { id: 'harbor', name: 'Harbor' })
 
 // `spoil` changes the files the library serves for a ref, so they no longer match their hashes.
-type Setup = { reject?: string; spoil?: string; store?: Record<string, unknown> }
+// `project` is the session's folder, a repository; without it the session has none the mod can read.
+type Setup = { reject?: string; spoil?: string; store?: Record<string, unknown>; project?: string }
 
 async function browse($: any, on: any, setup: Setup = {}) {
   const clock = mock.clock(on, { now: 0 })
   const store = fakeStore(on, setup.store)
-  const fake = fakeFs(on, { dirs: new Set(['/Users/x/.claude']) })
+  const at = { root: setup.project }
+  const fake = fakeFs(on, { dirs: new Set(['/Users/x/.claude', '/work/ship/.git', '/work/shop/.git']) })
   const library = await fakeLibrary(on, { extra: [HARBOR], ...(setup.reject === undefined ? {} : { reject: setup.reject }) })
 
   for (const [url, text] of library.files) {
@@ -42,6 +44,12 @@ async function browse($: any, on: any, setup: Setup = {}) {
   const session = engine(on)
   let opened = 0
 
+  if (setup.project !== undefined) {
+    on('session.root', () => ({ value: at.root }))
+  }
+  on('session.info', () => ({ value: { state: { status: 'idle' } } }))
+  on('turn.start', (_: unknown, e: any) => ({ turnId: e.turnId }))
+
   on('ui.open', () => {
     opened++
 
@@ -51,7 +59,11 @@ async function browse($: any, on: any, setup: Setup = {}) {
   await $.command.run({ command: 'look', args: 'browse', ...TYPED })
   const ui = await $.ui.mount(PANE)
 
-  return { clock, store, fake, library, session, ui, opened: () => opened }
+  const moveTo = (root: string) => {
+    at.root = root
+  }
+
+  return { clock, store, fake, library, session, ui, moveTo, opened: () => opened }
 }
 
 async function rowKeys(ui: any): Promise<string[]> {
@@ -229,5 +241,105 @@ test('a reload during a preview applies the stored look and drops keep and rever
   expect(session.lastScene()).toBe(almanacNow())
   expect((await ui.find({ key: 'keep' })) === undefined).toBe(true)
   expect((await ui.find({ key: 'revert' })) === undefined).toBe(true)
+  await ui.unmount()
+})
+
+const ONLY = { key: 'only-project' }
+
+test('without a project the pane has no option for it', async ($, on) => {
+  const { ui } = await browse($, on)
+
+  expect((await ui.find(ONLY)) === undefined).toBe(true)
+  await ui.unmount()
+})
+
+test('a tick gives the project the look it has now, and a look used next goes to it alone', async ($, on) => {
+  const { ui, store, session } = await browse($, on, { project: '/work/ship', store: { current: 'night-drive' } })
+
+  expect((await ui.find(ONLY))?.text).toBe('\u2610 Only for this project')
+  await ui.press(ONLY)
+  expect((await ui.find(ONLY))?.text).toBe('\u2611 Only for this project')
+  expect(store.get('project:/work/ship')).toBe('night-drive')
+  await ui.press({ key: 'use:candy-console' })
+  expect(store.get('project:/work/ship')).toBe('candy-console')
+  expect(store.get('current')).toBe('night-drive')
+  expect(session.lastScene()).toBe(sceneKey('candy-console', 'desk'))
+  await ui.unmount()
+})
+
+test('a library look installed with the tick on goes to the project alone', async ($, on) => {
+  const { ui, store } = await browse($, on, { project: '/work/ship', store: { current: 'night-drive' } })
+
+  await ui.press(ONLY)
+  await ui.press({ key: 'install:someone/harbor' })
+  expect(store.get('project:/work/ship')).toBe('someone/harbor')
+  expect(store.get('current')).toBe('night-drive')
+  await ui.unmount()
+})
+
+test('taking the tick off brings back the look the other projects have', async ($, on) => {
+  const { ui, store, session } = await browse($, on, {
+    project: '/work/ship',
+    store: { current: 'night-drive', 'project:/work/ship': 'candy-console' },
+  })
+
+  expect((await ui.find(ONLY))?.text).toBe('\u2611 Only for this project')
+  await ui.press(ONLY)
+  expect(store.has('project:/work/ship')).toBe(false)
+  expect(session.lastScene()).toBe(sceneKey('night-drive', 'drive'))
+  expect((await ui.find({ key: 'row:night-drive' }))?.text.includes('current')).toBe(true)
+  expect((await ui.find({ key: 'row:candy-console' }))?.text.includes('current')).toBe(false)
+  await ui.unmount()
+})
+
+test('a tick during a preview gives the project its look, not the one on try, and Keep then goes to the project', async ($, on) => {
+  const { ui, store } = await browse($, on, { project: '/work/ship', store: { current: 'night-drive' } })
+
+  await ui.press({ key: 'preview:candy-console' })
+  await ui.press(ONLY)
+  expect(store.get('project:/work/ship')).toBe('night-drive')
+  await ui.press({ key: 'keep' })
+  expect(store.get('project:/work/ship')).toBe('candy-console')
+  expect(store.get('current')).toBe('night-drive')
+  await ui.unmount()
+})
+
+test('taking the tick off during a preview ends it', async ($, on) => {
+  const { ui, session } = await browse($, on, {
+    project: '/work/ship',
+    store: { current: 'night-drive', 'project:/work/ship': 'candy-console' },
+  })
+
+  await ui.press({ key: 'preview:pixel-almanac' })
+  await ui.press(ONLY)
+  expect(session.lastScene()).toBe(sceneKey('night-drive', 'drive'))
+  expect((await ui.find({ key: 'keep' })) === undefined).toBe(true)
+  await ui.unmount()
+})
+
+test('/look here typed at the prompt moves the tick', async ($, on) => {
+  const { ui } = await browse($, on, { project: '/work/ship' })
+
+  await $.command.run({ command: 'look', args: 'here night-drive', ...TYPED })
+  expect((await ui.find(ONLY))?.text).toBe('\u2611 Only for this project')
+  await $.command.run({ command: 'look', args: 'here off', ...TYPED })
+  expect((await ui.find(ONLY))?.text).toBe('\u2610 Only for this project')
+  await ui.unmount()
+})
+
+test('a session moved to another project shows that one, and the tick is for it', async ($, on) => {
+  const { ui, store, moveTo } = await browse($, on, {
+    project: '/work/ship',
+    store: { current: 'night-drive', 'project:/work/ship': 'candy-console' },
+  })
+
+  moveTo('/work/shop')
+  await $.turn.start({ turnId: 't', text: 'go' })
+  expect((await ui.find(ONLY))?.text).toBe('\u2610 Only for this project')
+  expect((await ui.find({ key: 'only-project-note' }))?.text.includes('shop')).toBe(true)
+  expect((await ui.find({ key: 'row:night-drive' }))?.text.includes('current')).toBe(true)
+  await ui.press(ONLY)
+  expect(store.get('project:/work/shop')).toBe('night-drive')
+  expect(store.get('project:/work/ship')).toBe('candy-console')
   await ui.unmount()
 })

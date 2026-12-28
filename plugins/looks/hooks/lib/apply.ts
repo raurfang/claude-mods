@@ -202,12 +202,12 @@ export async function applyCurrent($: EngineInterface, now: Date): Promise<strin
 }
 
 // A session started behind the New session screen gets its folder after session.start, and /cd moves
-// one later. A look on try stays until its time is up.
-export async function followProject($: EngineInterface, now: Date): Promise<void> {
+// one later. A look on try stays until its time is up. Answers whether the session has moved.
+export async function followProject($: EngineInterface, now: Date): Promise<boolean> {
   const folder = await sessionFolder($)
 
   if (chosenFor === undefined || chosenFor.folder === folder || preview !== undefined) {
-    return
+    return false
   }
   // A look is not worth a turn: whatever fails here, the turn goes on with the look on screen.
   try {
@@ -220,6 +220,23 @@ export async function followProject($: EngineInterface, now: Date): Promise<void
     }
   } catch (error) {
     $.ui.log(`looks: the look of ${folder} could not be read: ${String(error)}`)
+  }
+
+  return true
+}
+
+// Gives the session's project a look of its own, the one it is to show now, or takes that away.
+export async function setOwnLook($: EngineInterface, isOwn: boolean, now: Date): Promise<void> {
+  const project = await projectNow($)
+
+  if (project === undefined) {
+    return
+  }
+  if (isOwn) {
+    await setProjectLook($, project.root, await storedRef($))
+  } else {
+    await setProjectLook($, project.root, undefined)
+    await applyCurrent($, now)
   }
 }
 

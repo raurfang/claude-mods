@@ -118,7 +118,9 @@ export const register: Register = (on, options) => {
 
   on('turn.start', async ($, e, next) => {
     if (e.agentId === undefined) {
-      await followProject($, new Date())
+      if (await followProject($, new Date())) {
+        await syncPane($, base, false)
+      }
       await startTurn($)
     }
 

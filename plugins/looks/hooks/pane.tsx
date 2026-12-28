@@ -1,12 +1,13 @@
 // The browse pane: bundled, installed and library looks as cards, each a picture of the look
 // (lib/card.ts), with Preview (try a look for 60 seconds without storing it), Keep, Revert, Use
-// and Install.
+// and Install, and a tick that gives the session's project a look of its own. A button in the app's
+// footer opens it, as /look browse does.
 
 import type { EngineInterface, Register } from 'claude-code'
 import { atom, read, update } from 'claude-code'
 
 import type { PaneState, Row } from '../types'
-import { applyCurrent, isPreviewActive, previewRef, startPreview, storedRef, switchTo } from './lib/apply'
+import { applyCurrent, followProject, isPreviewActive, previewRef, setOwnLook, startPreview, storedRef, switchTo } from './lib/apply'
 import { lookCard } from './lib/card'
 import { sceneAt } from './lib/clock'
 import { loadRef } from './lib/installed'
@@ -14,6 +15,7 @@ import { downloadLook, fetchIndex, fetchLook, type IndexEntry, installRef, type 
 import { loadBundled, type LoadedLook, loadLook, type LoadResult } from './lib/load'
 import { type LockEntry, readLock } from './lib/lockfile'
 import { lookFolder, parseRef } from './lib/paths'
+import { projectNow } from './lib/project'
 import { BUNDLED } from './looks/bundled.generated'
 
 export const PANE_ID = 'looks-browse'
@@ -23,7 +25,11 @@ export const PREVIEW_MS = 60_000
 const BUNDLED_AUTHOR = 'raurfang'
 
 // Change the shape tag when PaneState changes: it declines what an earlier version stored.
-const paneAtom = atom({ plugin: 'looks', key: 'pane' } as const, { rows: [], offline: null, preview: null, drawn: 0 }, { shape: 'pane-2' })
+const paneAtom = atom(
+  { plugin: 'looks', key: 'pane' } as const,
+  { rows: [], offline: null, preview: null, drawn: 0, project: null },
+  { shape: 'pane-3' },
+)
 
 // Two cards stand side by side once each has this many columns.
 const CARD_COLUMNS = 44
@@ -210,6 +216,12 @@ async function buildRows($: EngineInterface, base: string): Promise<{ rows: Row[
   return { rows, offline, entries }
 }
 
+async function projectState($: EngineInterface): Promise<PaneState['project']> {
+  const project = await projectNow($)
+
+  return project === undefined ? null : { name: project.name, isOwn: project.ref !== undefined }
+}
+
 async function refresh($: EngineInterface, base: string): Promise<void> {
   const { rows, offline, entries } = await buildRows($, base)
 
@@ -217,7 +229,9 @@ async function refresh($: EngineInterface, base: string): Promise<void> {
   for (const row of rows.filter(row => row.status === 'bundled')) {
     cards.delete(row.ref)
   }
-  await update($, paneAtom, state => ({ ...state, rows, offline }))
+  const project = await projectState($)
+
+  await update($, paneAtom, state => ({ ...state, rows, offline, project }))
   // Not awaited: the pane opens with what it has, and a slow library fills in behind it.
   loadCards($, base, rows, entries).catch(error => $.ui.log(`looks: cards stopped loading: ${messageOf(error)}`))
 }
@@ -231,16 +245,19 @@ export async function lockSnapshot($: EngineInterface): Promise<string> {
   }
 }
 
-// After any /look command: drops a preview that a switch ended and moves the current mark. When
+// After any /look command, and once the session has moved to another project: drops a preview that a
+// switch ended, moves the current mark and says whether the project has a look of its own. When
 // the command changed the lockfile (install, update, remove, a hand-copied look) and the pane
 // has rows, they are built again, which fetches the index once more.
 export async function syncPane($: EngineInterface, base: string, isLockChanged: boolean): Promise<void> {
   const current = await storedRef($)
   const previewing = previewRef()
+  const project = await projectState($)
   const state = await update($, paneAtom, state => ({
     ...state,
     preview: state.preview !== null && state.preview.ref === previewing ? state.preview : null,
     rows: state.rows.map(row => ({ ...row, isCurrent: row.ref === current })),
+    project,
   }))
 
   if (isLockChanged && state.rows.length > 0) {
@@ -249,8 +266,10 @@ export async function syncPane($: EngineInterface, base: string, isLockChanged: 
 }
 
 export async function openBrowse($: EngineInterface, base: string): Promise<string> {
-  await refresh($, base)
+  // Opened first: the library may take seconds to answer, and a press should show something at once.
   const opened = await $.ui.open({ id: PANE_ID, title: 'Looks' })
+
+  await refresh($, base)
 
   return opened.isPlaced ? 'Looks pane opened.' : 'Looks pane opened; the desktop app shows it.'
 }
@@ -321,7 +340,32 @@ async function choose($: EngineInterface, base: string, ref: string, status: Row
   await refresh($, base)
 }
 
+async function setOnlyProject($: EngineInterface, base: string, isOwn: boolean): Promise<void> {
+  await setOwnLook($, isOwn, new Date())
+  await syncPane($, base, false)
+}
+
 export function registerPane(on: On, base: string): void {
+  // The app gives mods no place in its sidebar. The footer under the message box is the one spot that
+  // always shows and takes a button; the app draws it there only with a label and a key.
+  on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
+    if (e.surface !== 'desktop') {
+      return next(e)
+    }
+    const { Box, Button } = $.ui.resolve(e)
+    const open = async () => {
+      await followProject($, new Date())
+      await openBrowse($, base)
+    }
+
+    return (
+      <Box flexDirection="row" gap={1}>
+        {await next(e)}
+        <Button key="looks-open" label="Looks" onPress={open} />
+      </Box>
+    )
+  })
+
   on('ui.render', { component: 'Pane', requestId: PANE_ID }, async ($, e) => {
     const { Box, Button, Text } = $.ui.resolve(e)
     // The desktop app alone shows looks beside a pane, so it alone gets their pictures.
@@ -345,6 +389,21 @@ export function registerPane(on: On, base: string): void {
             </Button>
           </Box>
         )}
+        {state.project !== null && (
+          <Box key="only-project-row" flexDirection="column" alignItems="flex-start" gap={0.5}>
+            <Button key="only-project" onPress={() => setOnlyProject($, base, state.project?.isOwn !== true)}>
+              {`${state.project.isOwn ? '\u2611' : '\u2610'} Only for this project`}
+            </Button>
+            <Box key="only-project-note">
+              <Text dimColor>
+                {state.project.isOwn
+                  ? `${state.project.name} has its own look. Use changes it here alone.`
+                  : `Use changes ${state.project.name} and every project without its own look.`}
+              </Text>
+            </Box>
+          </Box>
+        )}
+        {state.rows.length === 0 && <Text dimColor>Loading the looks.</Text>}
         {state.offline !== null && <Text dimColor>{state.offline}</Text>}
         <Box flexDirection="row" flexWrap="wrap" columnGap={GAP} rowGap={2}>
           {state.rows.map(row => {

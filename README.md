@@ -18,7 +18,7 @@ Themes behind the conversation, a mushroom by the message box, a sarcastic mate 
 
 | Mod | What it does | Where it draws | Version |
 | --- | --- | --- | --- |
-| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.28.0` |
+| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.29.0` |
 | [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.17.0` |
 | [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.0` |
 
@@ -173,7 +173,7 @@ the light or dark card to match your theme. A look's name links to its gallery p
 | `/look install someone/harbor` | Downloads a look from the library, checks it, and switches to it. |
 | `/look update` | Re-installs every library look with a newer version. Add a name for just that one. |
 | `/look remove someone/harbor` | Takes a look off the list. Its files stay on disk; the reply names the folder to delete by hand. |
-| `/look browse` | Opens a pane in the desktop app with a picture of every look. Preview one for 60 seconds, then keep it or revert. |
+| `/look browse` | Opens a pane in the desktop app with a picture of every look. Preview one for 60 seconds, then keep it or revert. The Looks button under the message box opens it too, and its Only for this project box does what `/look here` does. |
 
 The terminal draws no theme. Installed looks live in `~/.claude/looks/<author>/<id>/`.
 

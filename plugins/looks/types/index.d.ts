@@ -40,6 +40,7 @@ export type PaneState = {
   offline: string | null
   preview: { ref: string; deadline: number } | null
   drawn: number
+  project: { name: string; isOwn: boolean } | null
 }
 
 declare module 'claude-code' {
