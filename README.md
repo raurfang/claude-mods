@@ -18,7 +18,7 @@ Themes behind the conversation, a mushroom by the message box, a sarcastic mate 
 
 | Mod | What it does | Where it draws | Version |
 | --- | --- | --- | --- |
-| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.33.0` |
+| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.34.0` |
 | [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.18.0` |
 | [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.0` |
 
@@ -102,7 +102,7 @@ and dark.</sub>
 </picture>
 
 <p><a href="https://raurfang.github.io/claude-looks/look/raurfang/factory-floor/"><b>Factory Floor</b></a> &nbsp;<code>/look factory-floor</code><br>
-<sub>Concrete gray with hazard yellow, a press stamping crates onto a conveyor, and a lamp lit on the night shift.</sub></p>
+<sub>Concrete gray with hazard yellow, a press stamping crates onto a conveyor, a lamp lit on the night shift, and a beacon that turns amber while Claude waits for you.</sub></p>
 </td>
 <td width="50%" valign="top">
 

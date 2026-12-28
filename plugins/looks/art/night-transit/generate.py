@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from pixelsvg import WORK_CSS, delay_css, write_svgs  # noqa: E402
+from pixelsvg import WAIT_CSS, WORK_CSS, delay_css, write_svgs  # noqa: E402
 
 # The shared canvas: 288 units are the window's height, so one unit is about 2 points in a
 # typical window; pinned top-right (xMaxYMin) the map keeps its size in any window shape.
@@ -79,8 +79,7 @@ def css(motion):
     day = ''.join(f'.f-{k}{{fill:{d}}}.s-{k}{{stroke:{d}}}' for k, (d, _) in COLOURS.items())
     night = ''.join(f'.f-{k}{{fill:{n}}}.s-{k}{{stroke:{n}}}' for k, (_, n) in COLOURS.items())
     return (
-        # Before the mark in WORK_CSS: what the mod writes there has to win.
-        f'.wait{{display:none}}{WORK_CSS}{day}@media (prefers-color-scheme: dark){{{night}}}'
+        f'{WAIT_CSS}{WORK_CSS}{day}@media (prefers-color-scheme: dark){{{night}}}'
         '.lab{font:600 3.4px system-ui,-apple-system,"Helvetica Neue",sans-serif;letter-spacing:.45px}'
         f'.hubl{{font-weight:700}}{motion}'
     )

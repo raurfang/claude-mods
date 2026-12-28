@@ -14,7 +14,7 @@ const SCENE: SceneState = { key: FLOOR, source: SOURCE, alt: '', shader: null, t
 // The looks that move only while Claude works, with the classes that their motion runs on.
 const WORKING: Readonly<Record<string, string[]>> = {
   datamatics: ['col', 'field', 'sine'],
-  'factory-floor': ['k0', 'k1', 'k2', 'k3', 'rd', 'ru', 't0', 't1', 't2', 't3'],
+  'factory-floor': ['glow', 'k0', 'k1', 'k2', 'k3', 'rd', 'ru', 't0', 't1', 't2', 't3'],
   'mushroom-desk': ['ff', 'gl', 'p'],
   'night-drive': ['g0', 'g1', 'g2', 'g3', 'twinkle'],
   'night-drive-vector': ['h', 'st', 'tw'],
@@ -86,49 +86,68 @@ test('the trains of Night Transit run while Claude works and stand otherwise', a
   expect(await source($, map)).toContain(STOPPED)
 })
 
-test('the signal of Night Transit is red while Claude waits for the person, and only then', async ($, on) => {
-  fakeStore(on, { current: 'night-transit' })
+for (const [id, name, what] of [
+  ['night-transit', 'map', 'the signal of Night Transit is red'],
+  ['factory-floor', 'floor', 'the beacon of Factory Floor is amber'],
+] as const) test(`${what} while Claude waits for the person, and only then`, async ($, on) => {
+  fakeStore(on, { current: id })
   fakeFs(on)
   engine(on)
   const { turns, writes } = session(on)
-  const map = sceneKey('night-transit', 'map')
-  const isRed = async () => (await source($, map)).includes(WAITS)
+  const key = sceneKey(id, name)
+  const isShown = async () => (await source($, key)).includes(WAITS)
   await $.session.start(START)
-  expect(await isRed()).toBe(false)
+  expect(await isShown()).toBe(false)
 
   for (const reason of ['input needed', 'permission prompt', 'goal proposal', 'sandbox request', 'worker request']) {
     await turns('busy')
-    expect(await isRed()).toBe(false)
+    expect(await isShown()).toBe(false)
     await turns('waiting', reason)
-    expect(await isRed()).toBe(true)
-    // The trains stand meanwhile.
-    expect(await source($, map)).toContain(STOPPED)
+    expect(await isShown()).toBe(true)
+    // The rest stands meanwhile.
+    expect(await source($, key)).toContain(STOPPED)
   }
   await turns('idle')
-  expect(await isRed()).toBe(false)
-  expect(await source($, map)).toContain(STOPPED)
+  expect(await isShown()).toBe(false)
+  expect(await source($, key)).toContain(STOPPED)
 
   // A dialog that the person opened asks nothing of them.
   await turns('waiting', 'dialog open')
-  expect(await isRed()).toBe(false)
+  expect(await isShown()).toBe(false)
 
   // On screen in the middle of a question, as after a reload of the mod.
   await turns('waiting')
   const before = writes()
   await $.session.start(START)
   expect(writes()).toBeGreaterThan(before)
-  expect(await isRed()).toBe(true)
+  expect(await isShown()).toBe(true)
 })
 
-test('the signal has its red lamp, its glow and its green lamp, and its rules leave the last word to the mod', async () => {
+test('the signal has its red lamp, its glow and its green lamp', async () => {
   const [text = ''] = Object.values(BUNDLED['night-transit']?.scenes ?? {})
 
   expect(/<circle [^>]*class="f-red wait glow"\/>/.test(text)).toBe(true)
   expect(/<g class="wait"><circle [^>]*class="f-red"\/><\/g>/.test(text)).toBe(true)
   expect(/<g class="work"><circle [^>]*class="f-green"\/><\/g>/.test(text)).toBe(true)
-  expect(text.indexOf('.wait{display:none}') >= 0 && text.indexOf('.wait{display:none}') < text.indexOf(WORK_MARK)).toBe(true)
+})
+
+test('the beacon has an amber light and a glow for a wait, over the glass that is dark while the press stands', async () => {
+  const at = ['class="work"', 'class="idle"', 'class="wait glow"', 'class="wait"'].map(name => SOURCE.indexOf(name))
+
+  expect(at.every(index => index > 0)).toBe(true)
+  expect(at).toEqual([...at].sort((a, b) => a - b))
+})
+
+test('the two looks that show a wait hide it by a rule ahead of the mark, and no other look has one', async () => {
   for (const [id, look] of Object.entries(BUNDLED)) {
-    expect(`${id} ${Object.values(look.scenes).some(scene => scene.includes('class="wait"'))}`).toBe(`${id} ${id === 'night-transit'}`)
+    const [text = ''] = Object.values(look.scenes)
+    const isShowing = id === 'night-transit' || id === 'factory-floor'
+    const hides = text.indexOf('.wait{display:none}')
+
+    expect(`${id} ${text.includes('class="wait"')}`).toBe(`${id} ${isShowing}`)
+    expect(`${id} ${hides >= 0 && hides < text.indexOf(WORK_MARK)}`).toBe(`${id} ${isShowing}`)
+    const scene = { ...SCENE, key: sceneKey(id, Object.keys(look.scenes)[0]?.replace(/^scenes\/|\.svg$/g, '') ?? ''), isStopped: true }
+    expect(`${id} ${paced(scene, 'wait', 9_000)?.isWaiting}`).toBe(`${id} ${isShowing}`)
   }
 })
 
@@ -236,8 +255,9 @@ test('the motion stops where it is and goes on from there', async () => {
   // Nothing moves on while the press stands, a reload of the mod included.
   expect(secondsRun(stopped, 90_000)).toBe(12.3)
   expect(paced(stopped, 'rest', 90_000) === stopped).toBe(true)
-  // Factory Floor has nothing to show for a wait, so it is not drawn anew.
-  expect(paced(stopped, 'wait', 90_000) === stopped).toBe(true)
+  // A look with nothing to show for a wait is not drawn anew.
+  const road = { ...stopped, key: sceneKey('night-drive', 'drive') }
+  expect(paced(road, 'wait', 90_000) === road).toBe(true)
   expect(carried(stopped, { ...SCENE, since: 90_000 })).toEqual(stopped)
   expect(carried(stopped, { ...SCENE, source: 'b', since: 90_000 })).toEqual({ ...stopped, source: 'b' })
 

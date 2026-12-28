@@ -15,8 +15,8 @@
 // with the mark /*work*/ in the same place: while one stands, its animations are held at --t, and class `idle` shows instead of class `work`. The
 // animations stay in the drawing: without them the app would take another way to draw it.
 //
-// Night Transit also shows that Claude waits for the person: class `wait` then, with its class `glow`
-// moving on while the rest is held.
+// Factory Floor and Night Transit also show that Claude waits for the person: class `wait` then, with
+// class `glow` moving on while the rest is held.
 
 import type { SessionState } from 'claude-code'
 
@@ -39,7 +39,7 @@ const WORKS: ReadonlySet<string> = new Set([
 ])
 
 // Those of them that show a wait too.
-const WAITS: ReadonlySet<string> = new Set([sceneKey('night-transit', 'map')])
+const WAITS: ReadonlySet<string> = new Set([sceneKey('factory-floor', 'floor'), sceneKey('night-transit', 'map')])
 
 const STANDS = '.work{display:none}.idle{display:inline}*{animation-play-state:paused!important}'
 

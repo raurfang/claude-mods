@@ -35,7 +35,7 @@ clip art ("looks cheap").
 - Hazard yellow is the theme's accent. In the scene it appears only as stripes, whose top row
   catches the light.
 - Status lamps keep their meaning: the beacon is steady green while the machine runs, in both
-  modes, and its glass is dark while it stands. The panel's three buttons are green, amber and red.
+  modes, amber while Claude waits for the person, and its glass is dark while there is nothing to do. The panel's three buttons are green, amber and red.
 - Night light is solid pixels, no translucency: the lamp's cone in two steps with a dithered
   edge and tail, the shade's inner lip lit warm, two rings of green around the beacon and its
   green on the press top.
@@ -46,6 +46,12 @@ clip art ("looks cheap").
 
 ## Motion
 
+- Since 0.34.0 a wait for the person's answer or a permission shows apart from a finished turn: the
+  dome is amber, and two rings of amber light around it blink, on for 1.2 s of every 2 s (classes
+  `wait` and `glow`, `WAIT_CSS` in `../pixelsvg.py`). The rings show by day too and reach two pixels
+  further than the green ones, since a wait has to be noticed. Without animation they stay on.
+  Checked on 2026-12-28 in Chromium with the scene code of Claude.app 20.3155.1, in both modes:
+  during a wait nothing else moves. Not seen in the app yet.
 - The scene moves only while Claude works: the mod hears `session.state` and lets it run on `busy`
   alone, not on `waiting` (Claude waits for the person) or `idle`. A subagent in the background
   counts as work, a background shell does not.

@@ -3,8 +3,8 @@
   "id": "factory-floor",
   "author": "raurfang",
   "name": "Factory Floor",
-  "version": "1.1.1",
-  "description": "Concrete gray with hazard yellow, a press stamping crates onto a conveyor, and a lamp lit on the night shift.",
+  "version": "1.2.0",
+  "description": "Concrete gray with hazard yellow, a press stamping crates onto a conveyor, a lamp lit on the night shift, and a beacon that turns amber while Claude waits for you.",
   "license": "CC-BY-4.0",
   "tags": [
     "industrial",

@@ -5,7 +5,8 @@ and rollers turn with them and the press stamps once per crate. Light mode is th
 dark mode the night shift. Everything is drawn in day colours and NIGHT maps each one to its
 night colour, so both modes are designed. Night-only layers add the light: the lamp's cone, the
 beacon's glow and the green it throws on the press. The mod runs the scene while Claude works
-and holds it otherwise, with the rod up and the beacon out.
+and holds it otherwise, with the rod up and the beacon out, or amber with a slow blink while Claude
+waits for the person.
 
 Everything here is straight edges, rivets and stripes, so it is drawn in code at real size.
 
@@ -22,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from pixelsvg import WORK_CSS, Layer, Particle, assemble, delay_css, rgb, write_svgs  # noqa: E402
+from pixelsvg import WAIT_CSS, WORK_CSS, Layer, Particle, assemble, delay_css, rgb, write_svgs  # noqa: E402
 
 W, H = 512, 288
 
@@ -47,6 +48,9 @@ IRON = [('#e0e7ee', '#8a96a3'), ('#bcc6d0', '#6a7581'), ('#919eac', '#4d5864'),
         ('#68747f', '#363e48'), ('#4a545e', '#262c33')]
 GREEN = [('#b6f2c3', '#d5ffe0'), ('#2fb34f', '#4ade6a'), ('#1f7a36', '#2fa94c')]
 DOME_OUT = [('#7f9a88', '#4a5a50'), ('#4e6b58', '#26332b'), ('#3a5243', '#1a241e')]  # unlit glass
+AMBER = [('#fff0c2', '#fff3cf'), ('#ffb300', '#ffc02e'), ('#c27c00', '#d08a10')]  # the beacon in a wait
+GLOW_A = [('#ffd27a', '#6e500f'), ('#f3dda6', '#382d12')]   # its rings, by day too: a wait has to show
+TINT_A = [('#f7dfa4', '#94794a'), ('#e6d6ae', '#6b5d3f')]   # steel lit amber by it
 BTN_AMBER = ('#ee8a00', '#ff9f1a')
 BTN_RED = ('#e0464b', '#ff5a5f')
 SHADE_HI = ('#8a96a2', '#46505a')
@@ -65,7 +69,8 @@ TINT_G = [('#4f6e5c', '#4f6e5c'), ('#3c5548', '#3c5548')]   # steel lit green by
 
 ALL = ([OUTLINE, SLOT, SLOT_DEEP, SCREEN, READOUT, READOUT_DIM, RUBBER_HI, RUBBER, TREAD, HAZARD,
         HAZARD_HI, HAZARD_BK, BTN_AMBER, BTN_RED, SHADE_HI, SHADE, SHADE_IN, CABLE, HOSE, HOSE_HI,
-        BULB_OFF, BULB_ON, BULB_HOT] + S + COPPER + IRON + GREEN + DOME_OUT + CONE + GLOW_G + TINT_G)
+        BULB_OFF, BULB_ON, BULB_HOT] + S + COPPER + IRON + GREEN + DOME_OUT + CONE + GLOW_G + TINT_G
+       + AMBER + GLOW_A + TINT_A)
 NIGHT = dict(ALL)
 assert len(NIGHT) == len(ALL), 'two parts share a day colour'
 
@@ -225,31 +230,33 @@ def press(front):
     return hx0 + 7, bx
 
 
-def beacon_out(front, bx):
-    """The dome with its light off, over the lit one: the machine stands."""
-    glass = dict(zip((c[0] for c in GREEN), (c[0] for c in DOME_OUT)))
+def beacon_as(front, bx, ramp):
+    """The dome in another ramp, over the green one: DOME_OUT while the machine stands, AMBER while
+    Claude waits for the person."""
+    glass = dict(zip((c[0] for c in GREEN), (c[0] for c in ramp)))
     return [(x, y, glass[c]) for (x, y), c in front.px.items()
             if bx <= x <= bx + 6 and TOP - 8 <= y <= TOP - 1 and c in glass]
 
 
-def beacon_light(night, front, bx):
-    """Night only: two solid rings of green around the dome, and its light on the press top."""
+def beacon_light(night, front, bx, rings=GLOW_G, tint=TINT_G, reach=(5.2, 6.6)):
+    """Two solid rings of light around the dome, and its light on the press top. Green shows at
+    night only; amber shows in both modes and reaches further."""
     cx, cy = bx + 3, TOP - 5
-    for y in range(TOP - 12, TOP):
-        for x in range(bx - 5, bx + 12):
+    for y in range(TOP - 16, TOP):
+        for x in range(bx - 8, bx + 15):
             if (x, y) in front.px:
                 continue
             d = math.hypot(x - cx, y - cy)
-            if d < 5.2:
-                night.set(x, y, GLOW_G[0][0])
-            elif d < 6.6:
-                night.set(x, y, GLOW_G[1][0])
+            if d < reach[0]:
+                night.set(x, y, rings[0][0])
+            elif d < reach[1]:
+                night.set(x, y, rings[1][0])
     for x in range(BX0 + 1, bx + 12):
         lit = abs(x - cx) < 5
         if front.px.get((x, TOP + 1)) == S[0][0]:
-            night.set(x, TOP + 1, TINT_G[0][0] if lit else TINT_G[1][0])
+            night.set(x, TOP + 1, tint[0][0] if lit else tint[1][0])
         if lit and front.px.get((x, TOP + 2)) == S[1][0]:
-            night.set(x, TOP + 2, TINT_G[1][0])
+            night.set(x, TOP + 2, tint[1][0])
 
 
 def rod(cx, is_down):
@@ -423,7 +430,7 @@ def lamp(layer, day, night):
 
 def motion():
     frame = 1 / SPEED
-    css = [WORK_CSS, '.t1,.t2,.t3,.rd{opacity:0}',
+    css = [WAIT_CSS, WORK_CSS, '.t1,.t2,.t3,.rd{opacity:0}',
            f'.t0,.t1,.t2,.t3{{animation:belt {4 * frame:g}s infinite}}']
     css += [f'.t{p}{{animation-delay:{delay_css(-((4 - p) % 4) * frame, True)}}}' for p in range(4)]
     css.append('@keyframes belt{0%,24.9%{opacity:1}25%,100%{opacity:0}}')
@@ -439,6 +446,9 @@ def motion():
                f'.rd{{animation:rd {PERIOD:g}s infinite {delay_css(delay, True)}}}')
     css.append('@keyframes ru{0%,9.9%{opacity:0}10%,100%{opacity:1}}'
                '@keyframes rd{0%,9.9%{opacity:1}10%,100%{opacity:0}}')
+    # The amber light around the beacon: on for three fifths of two seconds. The dome stays lit.
+    css.append(f'.glow{{animation:glow 2s infinite {delay_css(0, True)}}}'
+               '@keyframes glow{0%,59.9%{opacity:1}60%,100%{opacity:0}}')
     return ''.join(css)
 
 
@@ -464,8 +474,12 @@ def build():
     particles.append(Particle('rod', 'ru', rod(rod_x, False), 0))
     particles.append(Particle('rod', 'rd', rod(rod_x, True), 0))
     dark = Layer(W, H)
-    for x, y, c in rod(rod_x, False) + beacon_out(front, beacon_x):
+    for x, y, c in rod(rod_x, False) + beacon_as(front, beacon_x, DOME_OUT):
         dark.set(x, y, c)
+    amber, amber_glow = Layer(W, H), Layer(W, H)
+    for x, y, c in beacon_as(front, beacon_x, AMBER):
+        amber.set(x, y, c)
+    beacon_light(amber_glow, front, beacon_x, GLOW_A, TINT_A, (6.4, 8.6))
     frames = belt_frames()
     bottom = ' ' + ANCHOR.format(w=W, h=H, par='xMaxYMax')
     groups = [('back', bottom, back, None, None)] + [
@@ -475,6 +489,8 @@ def build():
         ('front', bottom, front, None, None),
         ('rod', ' class="work"' + bottom, None, None, glow),
         ('idle', ' class="idle"' + bottom, dark, None, None),
+        ('glow', ' class="wait glow"' + bottom, amber_glow, None, None),
+        ('wait', ' class="wait"' + bottom, amber, None, None),
         ('top', ' ' + ANCHOR.format(w=W, h=H, par='xMaxYMin'), top, top_d, top_n),
     ]
     source = assemble(groups, particles, motion(), night_of, W, H)
