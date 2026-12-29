@@ -10,6 +10,8 @@ motion the pulses are hidden, the button rests up and the glow stays full.
 
 A click on the LED puts it out, glow and all, and the next one lights it again.
 
+While Claude waits for the person the LED blinks amber and the clock says HEY.
+
 Everything is drawn in day colours and NIGHT maps each one to its night colour. Holes, wires and
 parts are straight edges and small grids, drawn in code at real size.
 
@@ -50,6 +52,10 @@ PULSE = ('#ffffff', '#ffffff')
 LED = [('#e2ffe9', '#ecfff1'), ('#41d36b', '#5cf08a'), ('#1f8f45', '#2fae58'), ('#17693a', '#1e7a42')]
 # The LED after a click: the same green plastic with no light in it.
 LED_OFF = [('#8fb39b', '#5f7f6a'), ('#3f7350', '#2b5238'), ('#2f5a3d', '#203f2b'), ('#24472f', '#183021')]
+# The LED while Claude waits for the person: its amber light, and the rings around it by day and by night.
+AMBER = [('#fff3d1', '#fff6da'), ('#ffab1f', '#ffb938'), ('#d07c06', '#dd8d12'), ('#935603', '#a1640a')]
+AMBER_DAY = [('#ffdc9c', '#ffdc9c'), ('#ffecca', '#ffecca')]
+AMBER_NIGHT = [('#6b4510', '#6b4510'), ('#3b2a10', '#3b2a10')]
 RESISTOR = [('#f2dfb6', '#cdb88d'), ('#e2c995', '#b39d71'), ('#b89e6a', '#8a7650')]
 BANDS = {'red': ('#cf3a2f', '#c4352b'), 'brown': ('#7a4a2a', '#6c4024'), 'gold': ('#c9a227', '#b8931f')}
 CHIP = [('#55595f', '#4a4e55'), ('#2e3034', '#2a2c31'), ('#1b1c1f', '#17181b')]   # epoxy: lit, body, shade
@@ -60,11 +66,12 @@ CAP = [('#767a81', '#5d6168'), ('#202124', '#18191c'), ('#141517', '#0e0f10')]  
 # most real displays: red is the theme's error colour.
 FACE = ('#101113', '#0c0d0f')
 SEGMENT = [('#17231c', '#132018'), ('#45d96f', '#5cf08a')]       # unlit (brighter read 12:34 as 02:38), lit
+WORD = ('#ffb020', '#ffc04a')                                    # the clock's segments while Claude waits
 GLOW_DAY = [('#c7ecd2', '#c7ecd2'), ('#dcf3e3', '#dcf3e3')]      # day only
 GLOW_NIGHT = [('#1f4f2d', '#1f4f2d'), ('#173521', '#173521')]    # night only
 
 ALL = ([HOLE, HOLE_RIM, CHANNEL, RAIL_RED, RAIL_BLUE, SHADOW, PULSE, CHIP_INK, FACE] + SEGMENT + METAL +
-       [c for r in WIRES.values() for c in r] + LED + LED_OFF + RESISTOR + list(BANDS.values()) + CHIP +
+       [c for r in WIRES.values() for c in r] + LED + LED_OFF + AMBER + AMBER_DAY + AMBER_NIGHT + [WORD] + RESISTOR + list(BANDS.values()) + CHIP +
        BUTTON + CAP + GLOW_DAY + GLOW_NIGHT)
 NIGHT = dict(ALL)
 assert len(NIGHT) == len(ALL), 'two parts share a day colour'
@@ -239,13 +246,13 @@ def resistor(layer, shadow, x, y0, y1):
     tip(layer, x, y1)
 
 
-def led(layer, shadow, unlit, xl, xr, y):
+def led(layer, shadow, unlit, amber, xl, xr, y):
     """A green LED with its legs in the holes at (xl, y) and (xr, y), its dome above them. unlit gets
-    the dome as it looks with no light."""
+    the dome as it looks with no light, amber as it looks while Claude waits."""
     cx = (xl + xr + 1) / 2
     x0, x1 = round(cx - 3), round(cx + 2)
     dome_top, flange = y - 13, y - 7
-    for target, colours in ((layer, LED), (unlit, LED_OFF)):
+    for target, colours in ((layer, LED), (unlit, LED_OFF), (amber, AMBER)):
         hi, mid, lo, dk = (c[0] for c in colours)
         for yy in range(dome_top, flange):
             a, b = (x0 + 1, x1 - 1) if yy == dome_top else (x0, x1)
@@ -266,8 +273,8 @@ def led(layer, shadow, unlit, xl, xr, y):
     return cx, dome_top + 3
 
 
-def glow(day, night, board, parts, cx, cy):
-    """Two solid rings of green light around the LED, never over a hole or a part; paler by day."""
+def glow(day, night, board, parts, cx, cy, by_day=GLOW_DAY, by_night=GLOW_NIGHT):
+    """Two solid rings of light around the LED, never over a hole or a part; paler by day."""
     for y in range(int(cy) - 10, int(cy) + 11):
         for x in range(int(cx) - 10, int(cx) + 11):
             if (x, y) in parts.px or (x, y) in board.px:
@@ -275,8 +282,8 @@ def glow(day, night, board, parts, cx, cy):
             d = math.hypot(x - cx, (y - cy) * 1.1)
             for i, r in enumerate((6.0, 8.8)):
                 if d < r:
-                    day.set(x, y, GLOW_DAY[i][0])
-                    night.set(x, y, GLOW_NIGHT[i][0])
+                    day.set(x, y, by_day[i][0])
+                    night.set(x, y, by_night[i][0])
                     break
 
 
@@ -358,13 +365,16 @@ SEGMENTS = {
     'f': [(x, y) for x in (0, 1) for y in range(2, 6)],
     'g': [(x, y) for x in range(2, 6) for y in (6, 7)],
 }
+# What the clock says while Claude waits: seven segments make no W, so not WAIT.
+HEY = ('bcefg', 'adefg', 'bcdfg', '')
 CLOCK_MARK = '/*clock*/'     # where the look writes the rule that lights the current time
 
 
 def display(layer, shadow, c_right):
     """A four-digit seven-segment display module over the channel, its right edge by column
     c_right, a steady colon in the middle. Draws every segment unlit and returns the lit ones as
-    (class, pixels): the look lights the current time's segments when it draws the scene."""
+    (class, pixels): the look lights the current time's segments when it draws the scene. The time and
+    the colon have class `calm`: they go while Claude waits, and HEY stands in their place."""
     lit, body, shade = (c[0] for c in CHIP)
     x1 = col(c_right) + 3
     x0, y0 = x1 - 49, TOP_ROWS[3] - 1
@@ -385,24 +395,24 @@ def display(layer, shadow, c_right):
             pixels = [(dx + x, y0 + 3 + y, SEGMENT[1][0]) for x, y in cells]
             for x, y, _ in pixels:
                 layer.set(x, y, SEGMENT[0][0])
-            lit_segments.append((f'seg s{d}{name}', pixels))
+            lit_segments.append((f'seg calm s{d}{name}', pixels))
     cx = x0 + 24
-    for y in (y0 + 6, y0 + 7, y0 + 11, y0 + 12):   # the colon, steady: a blink would be a flash
-        layer.set(cx, y, SEGMENT[1][0])
-        layer.set(cx + 1, y, SEGMENT[1][0])
-    return lit_segments
+    colon = [(x, y, SEGMENT[1][0]) for y in (y0 + 6, y0 + 7, y0 + 11, y0 + 12) for x in (cx, cx + 1)]   # steady: a blink would be a flash
+    word = [(x, y, WORD[0]) for cls, pixels in lit_segments if cls[-1] in HEY[int(cls[-2])] for x, y, _ in pixels]
+    return lit_segments, colon, word
 
 
 # ---------------------------------------------------------------- scene
 
 NO_DELAY = delay_css(0, True)
 GLOW = f'.glow{{animation:breathe 5s ease-in-out {NO_DELAY} infinite alternate}}' + '@keyframes breathe{from{opacity:1}to{opacity:.3}}'
+CALL = f'.call{{animation:call 1.8s {NO_DELAY} infinite}}' + '@keyframes call{0%,59.9%{opacity:1}60%,100%{opacity:0}}'
 PRESS = 10.0                 # seconds between button presses
 PULSE_SPEED = 8.0            # pixels a second
 
 
 def motion(pulses):
-    css = [TAP_CSS, GLOW, f'.pulse,.bd{{opacity:0}}.seg{{display:none}}{CLOCK_MARK}',
+    css = [TAP_CSS, GLOW, CALL, f'.pulse,.bd{{opacity:0}}.seg{{display:none}}{CLOCK_MARK}',
            f'.bu{{animation:bu {PRESS:g}s {NO_DELAY} infinite}}.bd{{animation:bd {PRESS:g}s {NO_DELAY} infinite}}',
            '@keyframes bu{0%,5.9%{opacity:0}6%,100%{opacity:1}}@keyframes bd{0%,5.9%{opacity:1}6%,100%{opacity:0}}']
     for i, (p, period, delay) in enumerate(pulses):
@@ -420,7 +430,7 @@ ANCHOR = 'width="100%" height="100%" viewBox="0 0 {w} {h}" preserveAspectRatio="
 
 
 def build():
-    board, glow_d, glow_n, shadow, parts, unlit = (Layer(W, H) for _ in range(6))
+    board, glow_d, glow_n, shadow, parts, unlit, amber, amber_d, amber_n = (Layer(W, H) for _ in range(9))
     pulses = []
     # The rail: two rows of holes, a red line above them and a blue one below, + and - signs.
     for c in rail_cols():
@@ -450,7 +460,7 @@ def build():
     chip(parts, shadow, 12, 8)        # a 555 timer, the classic LED blinker
     chip(parts, shadow, 30, 14)
     cap_up, cap_down = button(parts, shadow, 19)
-    segments = display(parts, shadow, 34)
+    segments, colon, word = display(parts, shadow, 34)
     pulses.append(jumper_v(parts, shadow, col(7), BOTTOM_ROWS[3], RAIL_ROWS[0], 'red', up=True))
     pulses.append(jumper_v(parts, shadow, col(14), BOTTOM_ROWS[1], RAIL_ROWS[1], 'blue', up=True))
     pulses.append(jumper_h(parts, shadow, col(21), col(15), BOTTOM_ROWS[2], 'green'))
@@ -462,8 +472,9 @@ def build():
     pulses.append(jumper_v(parts, shadow, c1, rows[10], rows[15], 'red'))
     pulses.append(jumper_v(parts, shadow, c0, rows[18], rows[23], 'green'))
     resistor(parts, shadow, c1, rows[21], rows[25])
-    cx, cy = led(parts, shadow, unlit, c0, c1, rows[-1])
+    cx, cy = led(parts, shadow, unlit, amber, c0, c1, rows[-1])
     glow(glow_d, glow_n, board, parts, cx, cy)
+    glow(amber_d, amber_n, board, parts, cx, cy, AMBER_DAY, AMBER_NIGHT)
     for key in list(shadow.px):        # a shadow never covers a hole
         if board.px.get(key) == HOLE[0]:
             del shadow.px[key]
@@ -473,13 +484,17 @@ def build():
     particles = [Particle('parts', f'pulse p{i}', p.pixels(), delay) for i, (p, _, delay) in enumerate(timed)]
     particles += [Particle('parts', 'bu', cap_up, 0), Particle('parts', 'bd', cap_down, 0)]
     particles += [Particle('parts', cls, pixels, 0) for cls, pixels in segments]
+    particles += [Particle('parts', 'colon calm', colon, 0), Particle('parts', 'wait', word, 0)]
     a = ' ' + ANCHOR.format(w=W, h=H, par='xMaxYMax')
     groups = [
         ('board', a, board, None, None),
-        ('glow', ' class="glow rest"' + a, None, glow_d, glow_n),
+        ('glow', ' class="glow rest calm"' + a, None, glow_d, glow_n),
         ('shadow', a, shadow, None, None),
         ('parts', a, parts, None, None),
         ('unlit', ' class="tap"' + a, unlit, None, None),
+        # In a wait the dome is out, and the amber light comes and goes over it.
+        ('out', ' class="wait"' + a, unlit, None, None),
+        ('amber', ' class="wait call"' + a, amber, amber_d, amber_n),
     ]
     source = assemble(groups, particles, motion(timed), night_of, W, H)
     source = source.replace(f' style="animation-delay:{NO_DELAY}"', '')
@@ -488,6 +503,8 @@ def build():
         rest.set(x, y, c)
     sample = {0: '1', 1: '2', 2: '3', 3: '4'}
     on = {'1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc'}
+    for x, y, c in colon:
+        rest.set(x, y, c)
     for cls, pixels in segments:
         d, name = int(cls[-2]), cls[-1]
         if name in on[sample[d]]:

@@ -17,6 +17,10 @@
 //
 // Each of them also shows that Claude waits for the person: class `wait` then, with class `glow`
 // moving on while the rest is held.
+//
+// Breadboard, Pixel Almanac and both Winter Cottages move all the time and go on doing so in a wait:
+// class `wait` shows then too, by a rule at /*tap*/, and class `calm` goes. Candy Console's shader is
+// told of the wait and its drawing stays, since a new one would start the shader over.
 
 import type { SessionState } from 'claude-code'
 
@@ -38,10 +42,26 @@ const WORKS: ReadonlySet<string> = new Set([
   sceneKey('night-transit', 'map'),
 ])
 
+const CALLS: ReadonlySet<string> = new Set([
+  sceneKey('breadboard', 'board'),
+  sceneKey('candy-console', 'desk'),
+  sceneKey('pixel-almanac', 'spring'),
+  sceneKey('pixel-almanac', 'summer'),
+  sceneKey('pixel-almanac', 'autumn'),
+  sceneKey('pixel-almanac', 'winter'),
+  sceneKey('winter-cottage', 'cottage'),
+  sceneKey('winter-cottage-painted', 'cottage'),
+])
+
 const STANDS = '.work{display:none}.idle{display:inline}*{animation-play-state:paused!important}'
 
 // Its selector outranks the star above.
 const SHOWS_WAIT = '.wait{display:inline}.glow{animation-play-state:running!important}'
+
+// The clock's rule stands after the mark and would light its segments again.
+const SHOWS_CALL = '.wait{display:inline}.calm{display:none!important}'
+
+const SHOWS_TAP = '.tap{display:inline}.rest{display:none}'
 
 const AREAS: Readonly<Record<string, Area>> = {
   // The lamp.
@@ -93,15 +113,19 @@ export function carried(shown: SceneState | null, next: SceneState): SceneState 
   return { ...next, taps: shown.taps, since: shown.since, ran, isStopped: shown.isStopped, isWaiting: shown.isWaiting }
 }
 
-// The scene as Claude starts to work, stops or waits: the same object for a look that moves all the
-// time.
+// The scene as Claude starts to work, stops or waits: the same object where nothing changes for it. One
+// that moves all the time changes with a wait alone.
 // `since` moves on by as long as the scene stood, so its time goes on from where it stopped.
 export function paced(scene: SceneState | null, doing: Doing, now: number): SceneState | null {
-  if (scene === null || !WORKS.has(scene.key)) {
+  if (scene === null) {
     return scene
   }
-  const isStopped = doing !== 'work'
   const isWaiting = doing === 'wait'
+
+  if (!WORKS.has(scene.key)) {
+    return !CALLS.has(scene.key) || scene.isWaiting === isWaiting ? scene : { ...scene, ran: secondsRun(scene, now), isWaiting }
+  }
+  const isStopped = doing !== 'work'
 
   if (scene.isStopped === isStopped && scene.isWaiting === isWaiting) {
     return scene
@@ -115,7 +139,9 @@ export function paced(scene: SceneState | null, doing: Doing, now: number): Scen
 // The source to draw. It depends on the state alone, so a redraw for another reason gives the
 // same text and leaves the animations running.
 export function drawnSource({ key, source, taps, ran, isStopped, isWaiting }: SceneState): string {
-  const shows = isStopped ? STANDS + (isWaiting ? SHOWS_WAIT : '') : taps % 2 === 1 ? '.tap{display:inline}.rest{display:none}' : ''
+  const shows = isStopped
+    ? STANDS + (isWaiting ? SHOWS_WAIT : '')
+    : (taps % 2 === 1 ? SHOWS_TAP : '') + (isWaiting ? SHOWS_CALL : '')
 
   return ran === 0 && shows === '' ? source : source.replace(WORKS.has(key) ? WORK_MARK : TAP_MARK, `svg{--t:${ran}s}${shows}`)
 }

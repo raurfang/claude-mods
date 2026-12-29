@@ -127,8 +127,9 @@ def svg_paths(layer, classes):
 # `tap` shows after a click, what has class `rest` until one. The mod (hooks/lib/tap.ts) writes at
 # the mark which of the two shows, and --t: how long the scene had run when it was drawn anew.
 # Every delay subtracts --t, so a new drawing carries the motion on instead of starting it over.
+# While Claude waits for the person, class `wait` shows as well and class `calm` goes; the scene moves on.
 TAP_MARK = '/*tap*/'
-TAP_CSS = f'svg{{--t:0s}}.tap{{display:none}}{TAP_MARK}'
+TAP_CSS = f'svg{{--t:0s}}.tap{{display:none}}.wait{{display:none}}{TAP_MARK}'
 
 # A scene that moves only while Claude works carries WORK_CSS there instead. The mod holds its
 # motion at --t while Claude has nothing to do, and shows class `idle` in place of class `work`.

@@ -20,6 +20,18 @@ const WORKING: Readonly<Record<string, string[]>> = {
   'night-drive-vector': ['glow', 'h', 'st', 'tw'],
   'night-transit': ['glow', 'tr-green', 'tr-red'],
 }
+// The scenes that move all the time and show that Claude waits by a rule at the mark. Candy Console's
+// shader shows it instead.
+const CALLING: readonly (readonly [string, string])[] = [
+  ['breadboard', 'board'],
+  ['pixel-almanac', 'spring'],
+  ['pixel-almanac', 'summer'],
+  ['pixel-almanac', 'autumn'],
+  ['pixel-almanac', 'winter'],
+  ['winter-cottage', 'cottage'],
+  ['winter-cottage-painted', 'cottage'],
+]
+const CALLS = '.wait{display:inline}.calm{display:none!important}'
 const STOPPED = '.work{display:none}.idle{display:inline}*{animation-play-state:paused!important}'
 const WAITS = '.wait{display:inline}.glow{animation-play-state:running!important}'
 
@@ -142,21 +154,105 @@ test('the beacon has an amber light and a glow for a wait, over the glass that i
   expect(at).toEqual([...at].sort((a, b) => a - b))
 })
 
-test('every look that moves while Claude works hides its sign of a wait by a rule ahead of the mark, and no other look has one', async () => {
+test('every scene hides its sign of a wait by a rule ahead of the mark, and Candy Console has none in its drawing', async () => {
   for (const [id, look] of Object.entries(BUNDLED)) {
-    const [text = ''] = Object.values(look.scenes)
-    const isShowing = id in WORKING
-    const hides = text.indexOf('.wait{display:none}')
+    for (const [file, text] of Object.entries(look.scenes)) {
+      const name = `${id} ${file}`
+      const isDrawn = id !== 'candy-console'
+      const hides = text.indexOf('.wait{display:none}')
 
-    expect(`${id} ${/class="(?:[\w-]+ )*wait[ "]/.test(text)}`).toBe(`${id} ${isShowing}`)
-    expect(`${id} ${hides >= 0 && hides < text.indexOf(WORK_MARK)}`).toBe(`${id} ${isShowing}`)
-    // One of its parts moves on. Breadboard has a class of that name for its LED.
-    if (isShowing) {
-      expect(`${id} ${/class="(?:[\w-]+ )*glow[ "]/.test(text)}`).toBe(`${id} true`)
+      expect(`${name} ${/class="(?:[\w-]+ )*wait[ "]/.test(text)}`).toBe(`${name} ${isDrawn}`)
+      expect(`${name} ${hides >= 0 && hides < text.indexOf(id in WORKING ? WORK_MARK : TAP_MARK)}`).toBe(`${name} ${isDrawn}`)
+      // One of its parts moves on.
+      expect(`${name} ${new RegExp(`class="(?:[\\w-]+ )*${id in WORKING ? 'glow' : 'call'}[ "]`).test(text)}`).toBe(`${name} ${isDrawn}`)
+      const scene = { ...SCENE, key: sceneKey(id, file.replace(/^scenes\/|\.svg$/g, '')) }
+      expect(`${name} ${paced(scene, 'wait', 9_000)?.isWaiting}`).toBe(`${name} true`)
     }
-    const scene = { ...SCENE, key: sceneKey(id, Object.keys(look.scenes)[0]?.replace(/^scenes\/|\.svg$/g, '') ?? ''), isStopped: true }
-    expect(`${id} ${paced(scene, 'wait', 9_000)?.isWaiting}`).toBe(`${id} ${isShowing}`)
   }
+})
+
+test('a scene that moves all the time moves on while it shows that Claude waits', async () => {
+  for (const [id, name] of CALLING) {
+    const text = BUNDLED[id]?.scenes[`scenes/${name}.svg`] ?? ''
+    const scene = { ...SCENE, key: sceneKey(id, name), source: text }
+
+    expect(text.split(TAP_MARK).length).toBe(2)
+    expect(paced(scene, 'work', 5_000) === scene).toBe(true)
+    expect(paced(scene, 'rest', 5_000) === scene).toBe(true)
+    const waiting = paced(scene, 'wait', 13_300)
+    expect(waiting === null ? '' : drawnSource(waiting)).toBe(text.replace(TAP_MARK, `svg{--t:12.3s}${CALLS}`))
+    // Nothing is drawn anew while it goes on waiting, and the motion has run meanwhile.
+    expect(paced(waiting, 'wait', 20_000) === waiting).toBe(true)
+    const after = paced(waiting, 'work', 21_000)
+    expect(after === null ? '' : drawnSource(after)).toBe(text.replace(TAP_MARK, 'svg{--t:20s}'))
+
+    // What a click did stays.
+    const clicked = paced({ ...scene, taps: 1 }, 'wait', 13_300)
+    expect(clicked === null ? '' : drawnSource(clicked)).toBe(
+      text.replace(TAP_MARK, `svg{--t:12.3s}.tap{display:inline}.rest{display:none}${CALLS}`),
+    )
+    // Every animation takes its delay from --t: in its own rule, or on the element.
+    const own = text.replace(/@keyframes [\w-]+\{(?:[^{}]*\{[^{}]*\})*\}/g, '')
+    const bare = new Set([...text.matchAll(/ class="([^"]+)"(?! style="animation-delay:calc)/g)].flatMap(([, names = '']) => names.split(' ')))
+
+    for (const [, rule = ''] of own.matchAll(/([.][^{}]*\{[^{}]*animation:[^{}]*)\}/g)) {
+      const [names = ''] = rule.split('{')
+      const isCarried = rule.includes('var(--t)') || names.split(',').every(one => !bare.has(one.trim().slice(1)))
+
+      expect(`${id} ${name} ${names} ${isCarried}`).toBe(`${id} ${name} ${names} true`)
+    }
+    expect(/animation-delay:(?!calc\()/.test(text)).toBe(false)
+  }
+})
+
+test('the lamp of Candy Console breathes while Claude waits, and its drawing stays', async ($, on) => {
+  fakeStore(on, { current: 'candy-console' })
+  fakeFs(on)
+  engine(on)
+  const { turns } = session(on)
+  const desk = sceneKey('candy-console', 'desk')
+  const values = async () => {
+    const ui = await $.ui.mount({
+      plugin: 'looks',
+      component: 'Backdrop',
+      surface: 'desktop',
+      props: { scene: desk, plugin: 'looks', glass: { blur: 0, opacity: 0 } },
+    })
+    const shader = await ui.find({ type: 'Shader' })
+    await ui.unmount()
+
+    return shader?.props.values
+  }
+  await $.session.start(START)
+  const before = await source($, desk)
+
+  expect(before).toBe(BUNDLED['candy-console']?.scenes['scenes/desk.svg'])
+  expect(await values()).toEqual({ flip: 0, wait: 0 })
+  await turns('busy')
+  await turns('waiting')
+  expect(await values()).toEqual({ flip: 0, wait: 1 })
+  expect(await source($, desk)).toBe(before)
+  await turns('waiting', 'dialog open')
+  expect(await values()).toEqual({ flip: 0, wait: 0 })
+})
+
+test('the clock of Breadboard gives way to its word while Claude waits, and comes back', async ($, on) => {
+  fakeStore(on, { current: 'breadboard' })
+  fakeFs(on)
+  engine(on)
+  const { turns } = session(on)
+  const board = sceneKey('breadboard', 'board')
+  await $.session.start(START)
+  const text = await source($, board)
+
+  // Every segment of the time, and the colon, go; the unlit ones stay.
+  expect([...text.matchAll(/class="seg calm s[0-3][a-g]"/g)].length).toBe(28)
+  expect(text.includes('class="colon calm"')).toBe(true)
+  expect(text.includes(CALLS)).toBe(false)
+  await turns('waiting')
+  expect(await source($, board)).toContain(CALLS)
+  await turns('busy')
+  expect((await source($, board)).includes(CALLS)).toBe(false)
 })
 
 test('the road of Night Drive and of Night Drive Vector runs while Claude works and stands otherwise', async ($, on) => {

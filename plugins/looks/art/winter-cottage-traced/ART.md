@@ -36,5 +36,8 @@ white where the panes are) lies above the picture and a filter multiplies it in.
 
 - Four sheets of snow, twelve drawings a second: two behind the cottage, two in front, thin over the transcript.
 - Fifteen soft puffs of smoke on one bending path. The bloom over the windows breathes slowly.
+- While Claude waits for the person the lantern by the door swells and sinks, 2.8 s a turn, from 35% to full: a soft
+  bloom on top of the picture, by day too. Checked on 2026-12-29 in Chromium with the scene
+  code of Claude.app 20.3155.1, in both modes. Not seen in the app yet.
 - Under Reduce Motion the snow hangs still and the puffs rest as a plume.
 - No paint shader: it takes the picture once, which would freeze the snow and the smoke.

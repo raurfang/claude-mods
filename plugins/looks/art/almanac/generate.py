@@ -59,6 +59,9 @@ STAR = ['#6f7aa3', '#c9cde6', '#fffbea']
 MOON = ['#a9a48c', '#d9d3b6', '#f6f1dc', '#fffbea']
 FIREFLY = ['#7f9a3c', '#e6f56a']
 BUTTERFLY = ['#7a3f8f', '#f0a04a', '#fbd85a']
+# The window that says YOUR TURN while Claude waits, as (light mode, dark mode): line, frame, stud, paper and
+# ink of a person's message in this look (hooks/flair/pixel-almanac.ts). The hour does not change it.
+WINDOW = [('#3b2a24', '#3b2a24'), ('#a4663a', '#a4663a'), ('#f0b46a', '#f0b46a'), ('#fbf4e2', '#222b4d'), ('#141a28', '#f1ecdf')]
 
 # Light sources keep their own colour in every part of the day.
 EMISSIVE = set(STAR + MOON + FIREFLY)
@@ -245,6 +248,42 @@ def star(layer, x, y, bright):
             layer.set(x + ox, y + oy, STAR[0])
 
 
+LETTERS = {
+    'Y': ('#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'),
+    'O': ('.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'),
+    'U': ('#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'),
+    'R': ('####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'),
+    'T': ('#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'),
+    'N': ('#...#', '##..#', '#.#.#', '#.#.#', '#..##', '#...#', '#...#'),
+}
+# Over the trees and under the moon, inside the right margin that a window 1000 x 662 leaves free.
+SIGN_W, SIGN_H, SIGN_X, SIGN_Y = 41, 35, W - 47, 116
+
+
+def sign():
+    """The window of a 16-bit game that waits for its player: YOUR TURN, and apart the arrow that asks for the
+    button. A pixel holds the class of its colour (w0-w4), which depends on the mode."""
+    window, arrow = Layer(), Layer()
+    for y in range(SIGN_H):
+        for x in range(SIGN_W):
+            ex, ey = min(x, SIGN_W - 1 - x), min(y, SIGN_H - 1 - y)
+            if ex + ey < 2:
+                continue
+            edge = min(ex, ey)
+            is_stud = 1 <= ex <= 2 and 1 <= ey <= 2
+            window.set(SIGN_X + x, SIGN_Y + y, 'w0' if edge == 0 or ex + ey == 2 else 'w2' if is_stud else 'w1' if edge < 3 else 'w3')
+    for row, word in enumerate(('YOUR', 'TURN')):
+        for i, letter in enumerate(word):
+            for y, cells in enumerate(LETTERS[letter]):
+                for x, cell in enumerate(cells):
+                    if cell == '#':
+                        window.set(SIGN_X + 9 + 6 * i + x, SIGN_Y + 6 + 9 * row + y, 'w4')
+    for y in range(3):
+        for x in range(y, 5 - y):
+            arrow.set(SIGN_X + SIGN_W - 11 + x, SIGN_Y + 24 + y, 'w4')
+    return window, arrow
+
+
 def disc(cx, cy, radius, ramp):
     layer = Layer()
     for y in range(-radius, radius + 1):
@@ -290,6 +329,8 @@ MOTION = (
     '@keyframes fly{from{transform:translate(-6px,0)}to{transform:translate(6px,0)}}'
     '.bob{animation:bob 3s steps(3) infinite alternate}'
     '@keyframes bob{from{transform:translate(0,0)}to{transform:translate(0,-3px)}}'
+    '.call{animation:call .9s steps(2) calc(0s - var(--t)) infinite alternate}'
+    '@keyframes call{from{transform:translate(0,0)}to{transform:translate(0,2px)}}'
 )
 
 
@@ -443,8 +484,13 @@ def build(season, sky):
                    + shown('star', L['right-stars']) + flying('right'))
     if L['hat'].px:
         body += pinned('right', svg_paths(L['hat'], classes), ' class="tap"')
+    window, arrow = sign()
+    ink = {f'w{i}': f'w{i}' for i in range(len(WINDOW))}
+    body += pinned('right', svg_paths(window, ink) + f'<g class="call">{svg_paths(arrow, ink)}</g>', ' class="wait"')
     # Every season carries its motion over a new drawing, since each part of the day is one.
-    css = style(classes, TAP_CSS + MOTION + ''.join(f'.{k}{{stroke:{c}}}' for c, k in sun_classes.items()))
+    css = style(classes, TAP_CSS + MOTION + ''.join(f'.{k}{{stroke:{c}}}' for c, k in sun_classes.items())
+                + ''.join(f'.w{i}{{stroke:{c}}}' for i, (c, _) in enumerate(WINDOW))
+                + '@media (prefers-color-scheme: dark){' + ''.join(f'.w{i}{{stroke:{n}}}' for i, (c, n) in enumerate(WINDOW) if n != c) + '}')
     source = ('<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" shape-rendering="crispEdges">'
               f'<style>{css}</style>{body}</svg>')
     return source, L, particles

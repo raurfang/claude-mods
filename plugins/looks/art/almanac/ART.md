@@ -86,6 +86,14 @@ top hat on or takes it off, and the snow falls on (`TAP_CSS` in `../pixelsvg.py`
 - Nothing large in the sky behind the transcript: with transparent panels it fights the text. The cloud,
   the moon and the suns keep to the sides.
 
+## While Claude waits for the person
+
+A window from a 16-bit game says YOUR TURN in the top right, the same in every season and part of the day. Its arrow
+asks for the button: it bobs one pixel, 0.9 s a turn, and the scene moves on around it. The window has the
+colours of the look's message windows (`hooks/flair/pixel-almanac.ts`), light or dark with the mode.
+It hangs above the evening sun, and keeps to the free margin at the right of the transcript.
+Checked on 2026-12-29 in Chromium with the scene code of Claude.app 20.3155.1, in both modes. Not seen in the app yet.
+
 ## Motion
 
 - CSS keyframes with `steps()`, so every move is whole art pixels. Slow: a falling leaf moves

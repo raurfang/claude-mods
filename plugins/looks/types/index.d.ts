@@ -4,8 +4,8 @@
 // equals `key`. `taps` counts the clicks the scene answered since the look came on screen.
 // `since` is when that was, in epoch milliseconds, and `ran` the seconds its animations had run when
 // the drawing last changed. `isStopped` holds the animations there: those of a scene that moves
-// only while Claude works, while Claude does not. `isWaiting` says that Claude waits for the person
-// then, for a scene that shows it.
+// only while Claude works, while Claude does not. `isWaiting` says that Claude waits for the person's
+// answer or permission: every bundled look shows it.
 export type SceneState = {
   key: string
   source: string

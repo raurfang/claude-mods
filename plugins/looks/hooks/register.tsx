@@ -73,9 +73,9 @@ export const register: Register = (on, options) => {
 
     // The Svg is a finished scene by itself: it shows alone on mobile, under Reduce Motion
     // and wherever the shader does not play. The module path must be a literal.
-    // A click on Candy Console changes `values` alone: the source stays, so the shader runs on.
+    // A click on Candy Console, or a wait, changes `values` alone: the source stays, so the shader runs on.
     return scene.shader === 'candy-paint' && e.surface === 'desktop' ? (
-      <Shader module="./looks/candy-paint.ts" values={{ flip: scene.taps % 2 }}>
+      <Shader module="./looks/candy-paint.ts" values={{ flip: scene.taps % 2, wait: scene.isWaiting ? 1 : 0 }}>
         {svg}
       </Shader>
     ) : (
@@ -135,7 +135,7 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  // While Claude waits for the person nothing works either, and Night Transit's signal is red.
+  // While Claude waits for the person nothing works either, and every scene shows it.
   on('session.state', async ($, e, next) => {
     await update($, sceneAtom, scene => paced(scene, doingOf(e), Date.now()))
 

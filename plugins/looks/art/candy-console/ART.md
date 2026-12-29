@@ -65,6 +65,14 @@ night. Where the Svg shows alone (mobile, Reduce Motion) a click changes nothing
 The app passes no click to a backdrop while a question, a menu or a dialog is open in the session, the box
 with buttons under a finished reply included. The mod cannot work around it.
 
+## While Claude waits for the person
+
+The lamp breathes, from 20% to full light and back in 3.2 s, whichever way a click left it, and casts amber
+around it. The hook hands the shader `wait`, 0 or 1, so the Svg stays the same here too. The amber is laid
+over the page, since light added to a pale page is not seen. Where the Svg shows alone (mobile, Reduce
+Motion) there is no sign. The colours were looked at in a copy of the shader's arithmetic in Python
+(2026-12-29); the shader itself has not been seen running with `wait` yet.
+
 ## Earlier tries
 
 - A flat illustration (keyboard, mug, plant, books) traced cleanly but looked plain, the

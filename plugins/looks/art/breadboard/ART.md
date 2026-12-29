@@ -60,6 +60,12 @@ Slow, and in whole pixels:
 - A click on the LED puts it out, rings and all, and the next one lights it (`tap` and `rest` classes,
   `TAP_CSS` in `../pixelsvg.py`). Every delay subtracts `--t`, the time the scene had run, so neither
   a click nor the clock's redraw each minute starts the pulses over.
+- While Claude waits for the person the LED blinks amber, 1.8 s a turn and lit for 60% of it, and the
+  clock says HEY in amber (seven segments have no W for WAIT). The pulses run on and the button goes on
+  being pressed. The classes are `wait`, `call` and `calm` (`hooks/lib/tap.ts`). The amber
+  shows also where a click had put the LED out, and after the wait the LED is out again.
+  Checked on 2026-12-29 in Chromium with the scene code of Claude.app 20.3155.1, in
+   both modes. Not seen in the app yet.
 - Under reduced motion the pulses are hidden, the button rests up and the glow stays full. The
   clock still keeps time: it changes by redraw, not by animation.
 

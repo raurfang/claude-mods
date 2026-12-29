@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from pixelsvg import write_svgs  # noqa: E402
+from pixelsvg import TAP_CSS, delay_css, write_svgs  # noqa: E402
 
 KEY = np.array([255, 0, 255], float)
 ASSET_W = 920                   # traced large, so that steps of whole asset pixels do not show
@@ -167,15 +167,18 @@ def outlines(image, off, area, order='stacked', fine=None, near=None):
     return found
 
 
+def by_door(w, h):
+    """The box with the lantern and the wreath, whichever side of the door the lantern hangs."""
+    return w * 0.3, h * 0.42, w * 0.6, h * 0.8
+
+
 def trace(kind):
     """The cottage's silhouette as one path, and its patches."""
     o, im = LOOKS[kind], Image.open(asset(kind))
     alpha = np.asarray(im.getchannel('A')) > 0
     shape = Image.fromarray(np.where(alpha[..., None], 0, 255).astype(np.uint8).repeat(3, 2))
     body = ''.join(d for d, c in outlines(shape, 1.0, 400, 'cutout') if c < '#80')
-    # The lantern and the wreath, whichever side of the door the lantern hangs.
-    near = (im.width * 0.3, im.height * 0.42, im.width * 0.6, im.height * 0.8)
-    return body, outlines(im.convert('RGB'), o['off'], o['area'], fine=o['fine'], near=near)
+    return body, outlines(im.convert('RGB'), o['off'], o['area'], fine=o['fine'], near=by_door(im.width, im.height))
 
 
 def lit(kind):
@@ -255,6 +258,7 @@ def flakes(name, count, width):
 
 
 PUFFS, SMOKE_T, RISE = 15, 27, 118
+CALL = 2.8                      # seconds from one swell of the lantern to the next, while Claude waits
 # How far up: aside, size, how thick.
 STREAM = ((0, 0, 0.4, 0), (0.05, 0.5, 0.6, 0.8), (0.28, 3, 1.05, 0.62), (0.55, -2, 1.6, 0.38), (0.8, -7, 2.1, 0.16), (1, -14, 2.5, 0))
 
@@ -272,15 +276,18 @@ def look(at):
 
 
 def motion():
-    css = ['.f{fill:none;stroke:#fff;stroke-linecap:round}']
+    still = f';animation-delay:{delay_css(0, True)}'   # carried over a new drawing (hooks/lib/tap.ts)
+    css = [TAP_CSS, '.f{fill:none;stroke:#fff;stroke-linecap:round}']
     for name, seconds, _, width in SHEETS:
-        css.append(f'.{name}{{stroke-width:{width:g};animation:fall {seconds}s steps({seconds * STEPS}) infinite}}')
+        css.append(f'.{name}{{stroke-width:{width:g};animation:fall {seconds}s steps({seconds * STEPS}) infinite{still}}}')
     css.append(f'@keyframes fall{{to{{transform:translate(0,{H}px)}}}}')
-    css.append('.dr{animation:dr 13s ease-in-out infinite alternate}@keyframes dr{from{transform:translate(-4px,0)}to{transform:translate(4px,0)}}')
+    css.append(f'.dr{{animation:dr 13s ease-in-out infinite alternate{still}}}' '@keyframes dr{from{transform:translate(-4px,0)}to{transform:translate(4px,0)}}')
     css.append(f'@keyframes rise{{{"".join(f"{at * 100:g}%{{{look(at)}}}" for at, *_ in STREAM)}}}')
     for i in range(PUFFS):      # where each puff rests under Reduce Motion, then its place in the stream
-        css.append(f'.p{i}{{{look(i / PUFFS + 0.03)};animation:rise {SMOKE_T}s linear infinite;animation-delay:{-SMOKE_T * i / PUFFS:g}s}}')
-    css.append('.fl{animation:fl 9s ease-in-out infinite}@keyframes fl{0%,40%,70%,100%{opacity:1}30%{opacity:.82}55%{opacity:.9}84%{opacity:.78}}')
+        css.append(f'.p{i}{{{look(i / PUFFS + 0.03)};animation:rise {SMOKE_T}s linear infinite;animation-delay:{delay_css(-SMOKE_T * i / PUFFS, True)}}}')
+    css.append(f'.fl{{animation:fl 9s ease-in-out infinite{still}}}' '@keyframes fl{0%,40%,70%,100%{opacity:1}30%{opacity:.82}55%{opacity:.9}84%{opacity:.78}}')
+    # While Claude waits for the person the lantern swells and sinks, never so far that it looks as always.
+    css.append(f'.call{{animation:call {CALL}s ease-in-out infinite{still}}}' '@keyframes call{0%,100%{opacity:.35}50%{opacity:1}}')
     return ''.join(css)
 
 
@@ -298,13 +305,18 @@ def light(kind, w, h):
             '<stop offset=".45" stop-color="#ffc98a" stop-opacity=".6"/><stop offset="1" stop-color="#c98a7a" stop-opacity="0"/></radialGradient>'
             '<radialGradient id="bloom"><stop offset="0" stop-color="#ffc861" stop-opacity=".34"/>'
             '<stop offset="1" stop-color="#ff9d3c" stop-opacity="0"/></radialGradient>'
+            '<radialGradient id="flare"><stop offset="0" stop-color="#fff6d2"/><stop offset=".14" stop-color="#ffd873" stop-opacity=".95"/>'
+            '<stop offset=".45" stop-color="#ffb13d" stop-opacity=".5"/><stop offset="1" stop-color="#ff9d3c" stop-opacity="0"/></radialGradient>'
             f'<filter id="night" filterUnits="userSpaceOnUse" x="0" y="-{up}" width="{w}" height="{h + up}" '
             f'color-interpolation-filters="sRGB"><feOffset dy="{up}" result="light"/>'
             '<feBlend in="SourceGraphic" in2="light" mode="multiply"/>'
             f'<feComposite {box} operator="in" in2="SourceAlpha"/></filter>')
     light_map = (f'<g class="n" transform="translate(0 -{up})"><rect {box} fill="{DUSK}"/>{pools}'
                  f'<path fill="#fff" d="{glass}"/></g>')
-    return defs, light_map, f'<g class="n"><g class="fl">{bloom}</g></g>'
+    x0, y0, x1, y1 = by_door(w, h)
+    (x, y, _), = [spot for spot in spots if x0 < spot[0] < x1 and y0 < spot[1] < y1]    # the lantern alone
+    flare = f'<g class="wait"><circle class="call" cx="{x}" cy="{y}" r="190" fill="url(#flare)"/></g>'
+    return defs, light_map, f'<g class="n"><g class="fl">{bloom}</g></g>{flare}'
 
 
 def chimney(kind):
@@ -336,7 +348,7 @@ def build(kind):
 
     def snow(i):
         name, _, count, width = SHEETS[i]
-        return f'<g class="dr" style="animation-delay:{-3.7 * i:g}s"><path class="f {name}" d="{flakes(name, count, width)}"/></g>'
+        return f'<g class="dr" style="animation-delay:{delay_css(-3.7 * i, True)}"><path class="f {name}" d="{flakes(name, count, width)}"/></g>'
     rng = random.Random('puffs')          # no two alike, or the stream reads as a string of beads
     puffs = ''.join(f'<circle class="p{i}" cx="{rng.uniform(-2.6, 2.6):.1f}" cy="{rng.uniform(-2, 2):.1f}" '
                     f'r="{rng.uniform(4.8, 7.6):.1f}" fill="url(#smoke)"/>' for i in range(PUFFS))

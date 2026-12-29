@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MOD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from pixelsvg import Layer, Particle, assemble, hexc, rgb, write_svgs  # noqa: E402
+from pixelsvg import TAP_CSS, Layer, Particle, assemble, hexc, rgb, write_svgs  # noqa: E402
 
 W, H = 640, 360
 DAY_BG, NIGHT_BG = '#dde3ee', '#191a2f'  # the theme's surface-0
@@ -39,6 +39,7 @@ FLAKE = {'far': '#f1f5fb', 'near': '#fefefe'}
 # What gives light keeps its colour at night.
 PANE = ['#e57f22', '#f7a42f', '#ffc94f', '#ffe791']
 CAT = '#4b2220'
+FLARE = '#ffc24a'                 # what the lantern casts while Claude waits
 EMISSIVE = set(PANE) | {CAT}
 
 NIGHT_FIXED = {
@@ -526,6 +527,34 @@ def cat(px1, py1):
     return [(px1 - 3 + x, py1 - len(shape) + 1 + r) for r, row in enumerate(shape) for x, ch in enumerate(row) if ch == 'x']
 
 
+LANTERN = (581, 303)               # the middle of its glass
+
+
+def flare(solid):
+    """What the lantern lights while Claude waits for the person: two rings of solid colour, near and
+    far, each as (by day, by night), and its glass at its brightest. The glass itself is in the near one."""
+    edge = lumps('flare', 4, 4)
+    rings = [(Layer(W, H), Layer(W, H)) for _ in range(2)]
+    for (x, y), c in solid.px.items():
+        if c in FOREST or c == CAT:
+            continue
+        d = math.hypot(x - LANTERN[0], y - LANTERN[1]) + 1.6 * edge(x, y)
+        ring = 0 if d < 12 else 1 if d < 21 else None
+        if ring is None:
+            continue
+        if c in PANE:
+            warm = by_night = PANE[3] if d < 5 else c
+        else:
+            share = 0.62 if d < 6 else 0.42 if ring == 0 else 0.2
+            warm = hexc(a + (b - a) * share for a, b in zip(rgb(c), rgb(FLARE)))
+            by_night = hexc(a + (b - a) * share for a, b in zip(rgb(lit(c, 4 if d < 14 else 2)), rgb(FLARE)))
+        rings[ring][0].set(x, y, warm)
+        rings[ring][1].set(x, y, by_night)
+        if by_night != warm:
+            EMISSIVE.add(by_night)             # it is a night colour already
+    return rings
+
+
 def shine(night, solid, lights, pools):
     """Night only: what stands near a window or the lantern takes its light, in four steps."""
     edge = lumps('shine', 6, 5)
@@ -550,6 +579,7 @@ def shine(night, solid, lights, pools):
 # ---------------------------------------------------------------- motion
 
 SMOKE_T, SMOKE_N, RISE = 32, 16, 104
+CALL = 2.4                        # seconds from one flare of the lantern to the next, while Claude waits
 STAGES = ((0, 9, 1.8), (9, 24, 2.8), (24, 44, 3.9), (44, 64, 4.6), (64, 78, 3.8), (78, 90, 2.8), (90, 100, 1.8))   # from %, to %, radius
 BEND = ((0, 0), (18, 4), (45, -5), (72, 0), (100, -14))                 # the air stream: % of the way, pixels aside
 SHEETS = (                                                              # name, colour, seconds, flakes, size
@@ -558,7 +588,10 @@ SHEETS = (                                                              # name, 
 
 
 def motion():
-    css = ['.pf{opacity:0}']
+    css = [TAP_CSS, '.pf{opacity:0}']
+    # The lantern in a wait: the near light comes first and goes last, so it swells in two steps.
+    css.append(f'.call{{animation:near {CALL}s calc(0s - var(--t)) infinite}}.far{{animation:far {CALL}s calc(0s - var(--t)) infinite}}'
+               '@keyframes near{0%,69.9%{opacity:1}70%,100%{opacity:0}}@keyframes far{0%,14.9%{opacity:0}15%,54.9%{opacity:1}55%,100%{opacity:0}}')
     for i, (a, b, _) in enumerate(STAGES):
         css.append(f'.q{i}{{opacity:0;animation:rise {SMOKE_T}s steps({RISE}) infinite,q{i} {SMOKE_T}s infinite}}')
         stop = 97 if b == 100 else b
@@ -688,9 +721,11 @@ def build():
            if home.px[(x, y)] in PANE[1:]]
     particles.append(Particle('home', 'fl', dim, 0))
 
+    flares = flare(home)
     pin = f' width="100%" height="100%" viewBox="0 0 {W} {H}" preserveAspectRatio="xMaxYMax slice"'
     groups = [('sky', pin, None, None, None), ('back', pin, back, None, None), ('smoke', pin, None, None, None),
-              ('home', pin, home, None, home_n), ('air', pin, None, None, None)]
+              ('home', pin, home, None, home_n),
+              ('flare', ' class="wait far"' + pin, None, *flares[1]), ('flare', ' class="wait call"' + pin, None, *flares[0]), ('air', pin, None, None, None)]
     source = assemble(groups, particles, motion(), night_of, W, H).replace(' style="animation-delay:0s"', '')
     return source, particles, back, home, home_n
 

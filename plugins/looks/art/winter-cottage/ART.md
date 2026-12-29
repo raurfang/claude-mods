@@ -39,4 +39,8 @@ It writes `previews/{day,night}.png` (not committed) and `looks/winter-cottage/s
   sheets fall behind the cottage, slower and closer to the page's colour; the near ones in front.
 - Smoke: puffs that rise a pixel a step along one bend, growing through four drawn sizes and shrinking through three.
 - The left window's fire flickers slowly between two drawings. A cat sits in the right one.
+- While Claude waits for the person the lantern by the door flares in two steps, 2.4 s a turn: first its near light,
+  then a wider ring, and back. Both are solid colours mixed toward one amber, and stop at the cottage's edge. The
+  snow and the smoke go on. Checked on 2026-12-29 in Chromium with the scene
+  code of Claude.app 20.3155.1, in both modes. Not seen in the app yet.
 - Under Reduce Motion the snow hangs still and a drawn plume stands over the chimney.
