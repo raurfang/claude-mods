@@ -52,5 +52,5 @@ Contrast: 18 lines under the design system's bar, none that stops Desktop painti
 2026-11-20).
 - **While Claude waits for the person.** Since 0.35.0 an inverted label under the number column says
   AWAITING INPUT, so a wait does not look like a finished turn. No status hue: the scene stays black and
-  white. Only its cursor blinks, on for 1 s of every 1.6 s. Checked on 2026-12-28 in Chromium with the
-  scene code of Claude.app 20.3155.1: the cursor blinked in dark mode; in light mode only the drawing was seen. Not seen in the app yet.
+  white. Only its cursor blinks, on for 1 s of every 1.6 s. Checked on 2026-12-29 in Chromium with the
+  scene code of Claude.app 20.3155.1, in both modes: only the cursor changes. Not seen in the app yet.

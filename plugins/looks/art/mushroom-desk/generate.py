@@ -140,9 +140,9 @@ def motion():
     css.append('.gl{animation:gl 7s ease-in-out infinite}@keyframes gl{0%,100%{opacity:1}50%{opacity:.84}}')
     css.append('.ff{animation:ff 11s ease-in-out infinite}@keyframes ff{0%,100%{transform:translate(0,0);opacity:.2}25%{transform:translate(14px,-16px);opacity:1}'
                '50%{transform:translate(26px,-4px);opacity:.3}75%{transform:translate(10px,10px);opacity:1}}')
-    # While Claude waits for the person the lamp breathes. The light inside the picture stays out: it
-    # would run the night's filter over the whole picture for every step.
-    css.append(f'.glow{{animation:glow {BREATH}s ease-in-out infinite;{at("glow", BREATH, 0)}}}@keyframes glow{{0%,100%{{opacity:.12}}50%{{opacity:1}}}}')
+    # While Claude waits for the person the lamp breathes, never so dim that it looks out. The light
+    # inside the picture stays out: it would run the night's filter over the whole picture for every step.
+    css.append(f'.glow{{animation:glow {BREATH}s ease-in-out infinite;{at("glow", BREATH, 0)}}}@keyframes glow{{0%,100%{{opacity:.4}}50%{{opacity:1}}}}')
     return ''.join(css)
 
 

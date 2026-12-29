@@ -49,6 +49,8 @@ mean a warning, success and danger here.
   toadstool lamps along the lane light one after the other, stay lit and go out together. Until 0.31.1 it was a
   mushroom with eyes that hopped over stones, which broke the rule above and read as specks at 18 px.
 - While Claude waits for the person the lamp breathes, from dim to bright and back in 3.6 s, with its
-  light on the wall and the desk, and the coffee does not steam (since looks 0.35.0). The light inside the
-  picture stays out: it goes through the night's filter, which would then run for every step.
-  Checked on 2026-12-28 in Chromium with the scene code of Claude.app 20.3155.1, in both modes. Not seen in the app yet.
+  light on the wall and the desk, and the coffee does not steam (since looks 0.35.0). Since 0.35.1 it keeps
+  two fifths of its light at the dimmest: at an eighth it looked out, as after a finished turn. The light
+  inside the picture stays out: it goes through the night's filter, which would then run for every step.
+  Checked on 2026-12-29 in Chromium with the scene code of Claude.app 20.3155.1, in both modes. Not seen
+  in the app yet.

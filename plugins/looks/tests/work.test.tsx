@@ -216,6 +216,15 @@ test('the lamp of Mushroom Desk is lit while Claude works and out otherwise', as
   expect(await source($, desk)).toContain(STOPPED)
 })
 
+test('the lamp of Mushroom Desk never looks out while Claude waits: it keeps two fifths of its light', async () => {
+  const breath = /@keyframes glow\{(.*?\})\}/.exec(BUNDLED['mushroom-desk']?.scenes['scenes/desk.svg'] ?? '')?.[1] ?? ''
+  const light = [...breath.matchAll(/opacity:([\d.]+)/g)].map((match) => Number(match[1]))
+
+  expect(light.length).toBe(2)
+  expect(Math.min(...light)).toBe(0.4)
+  expect(Math.max(...light)).toBe(1)
+})
+
 test('a switch to Factory Floor in the middle of a turn finds the press running', async ($, on) => {
   fakeStore(on, { current: 'night-drive' })
   fakeFs(on)
