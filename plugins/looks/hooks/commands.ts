@@ -2,7 +2,7 @@
 
 import type { EngineInterface } from 'claude-code'
 
-import { applyCurrent, DEFAULT_LOOK, forgetLook, lastLoadFailure, lookOnScreen, previewRef, storedRef, switchTo } from './lib/apply'
+import { applyCurrent, DEFAULT_LOOK, forgetLook, lastLoadFailure, lookOnScreen, storedRef, switchTo, switchUnlessShown } from './lib/apply'
 import { hashFiles } from './lib/hash'
 import { installRef, updateRefs } from './lib/library'
 import { readFolder } from './lib/installed'
@@ -131,12 +131,6 @@ async function switchToRef($: EngineInterface, text: string, now: Date, here?: P
   if (ref === undefined) {
     return USAGE
   }
-  const onScreen = lookOnScreen()
-
-  // Not while a preview or a load fallback is on screen: then /look <ref> stores the choice.
-  if (here === undefined && onScreen?.ref === text && previewRef() === undefined && lastLoadFailure() === undefined) {
-    return `${onScreen.label} is already the look.`
-  }
   let note = ''
 
   if (ref.kind === 'installed') {
@@ -156,8 +150,11 @@ async function switchToRef($: EngineInterface, text: string, now: Date, here?: P
       note = ` Added as a local look; /look install ${text} gets updates from the library.`
     }
   }
-  const result = await switchTo($, text, now, here !== undefined)
+  const result = here === undefined ? await switchUnlessShown($, text, now) : await switchTo($, text, now, true)
 
+  if ('already' in result) {
+    return `${result.already} is already the look.${note}`
+  }
   if (!result.ok) {
     return `${text} did not load: ${result.error}`
   }

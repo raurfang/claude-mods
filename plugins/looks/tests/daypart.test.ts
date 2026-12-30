@@ -76,7 +76,7 @@ test('a scene with no parts of the day, or of an installed copy, is left as it i
 
 // The engine as applyLook needs it, with a clock the test moves.
 function engineAt(start: number, isClockRefused = false) {
-  // The state as the engine keeps it, under the atom's shape tag.
+  // The scene as the engine keeps it, under the atom's shape tag; no other value is kept.
   let state: { shape: string; value: SceneState | null } | undefined
   let version = 0
   let now = start
@@ -86,8 +86,11 @@ function engineAt(start: number, isClockRefused = false) {
   }
   const $ = {
     state: {
-      get: async () => ({ value: state, version }),
-      set: async (_: unknown, next: { shape: string; value: SceneState | null }) => {
+      get: async ({ key }: { key: string }) => (key === 'scene' ? { value: state, version } : { value: undefined, version: 0 }),
+      set: async ({ key }: { key: string }, next: { shape: string; value: SceneState | null }) => {
+        if (key !== 'scene') {
+          return { isSet: true, version: 1 }
+        }
         state = next
         version++
 

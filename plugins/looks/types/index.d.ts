@@ -22,6 +22,10 @@ export type SceneState = {
 // the whole seconds since. Null between turns.
 export type TurnState = { since: number; seconds: number } | null
 
+// The look on screen, for other mods: `night-drive` for a bundled look, `<author>/<id>` otherwise.
+// A look on try is on screen too. Unset before the first look, null once the mod is turned off.
+export type LookState = { ref: string } | null
+
 // One look in the browse pane. `ref` is the bare id for a bundled look (its library copy merges
 // into its row) and `<author>/<id>` otherwise.
 export type Row = {
@@ -47,6 +51,6 @@ export type PaneState = {
 
 declare module 'claude-code' {
   interface PluginState {
-    looks: { scene: Shaped<SceneState | null>; pane: Shaped<PaneState>; turn: Shaped<TurnState> }
+    looks: { scene: Shaped<SceneState | null>; pane: Shaped<PaneState>; turn: Shaped<TurnState>; look: LookState }
   }
 }

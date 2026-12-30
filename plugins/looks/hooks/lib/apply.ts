@@ -2,7 +2,7 @@
 // $.theme.set. The common ref lives in $.store under `current`, a project's own beside it
 // (project.ts); nothing reloads the mod.
 
-import { atom, type EngineInterface, type ThemeSetArgs, type Timer, update } from 'claude-code'
+import { atom, type EngineInterface, read, type ThemeSetArgs, type Timer, update } from 'claude-code'
 
 import type { SceneState } from '../../types'
 import { isTimed, msToNextMinute, sceneAt } from './clock'
@@ -21,9 +21,13 @@ export const CURRENT_KEY = 'current'
 // changes, which declines what an earlier version stored.
 const sceneAtom = atom({ plugin: 'looks', key: 'scene' } as const, null, { shape: 'scene-5' })
 
+// The ref of the look on screen, for another mod to read while it draws. No shape: a reader in
+// another mod gets the bare value.
+const lookAtom = atom({ plugin: 'looks', key: 'look' } as const, null)
+
 // The look on screen and the last load failure, for replies. Module variables start over on a
 // reload, whose session.start applies the current look again.
-let onScreen: { ref: string; label: string } | undefined
+let onScreen: LoadedLook | undefined
 let lastFailure: string | undefined
 // The look on try in the browse pane, with a token its timer checks: any switch, revert or
 // newer preview ends it, so a timer never reverts over a later choice.
@@ -35,6 +39,22 @@ let clockTimer: Timer | undefined
 let clockCount = 0
 // The session's folder and the look it asked for, when the look was last chosen by it.
 let chosenFor: { folder: string | undefined; ref: string } | undefined
+
+// Whatever puts a look on screen runs in here with all it writes, one at a time in the order asked: two at
+// once would leave the theme of one look over the scene of another. A stored or chosen look is loaded in
+// here too; startPreview and applyUpdated get theirs loaded. Nothing in here may ask for a turn of its own,
+// which would wait for itself: it calls `applyLook`, `showCurrent` or `showAndStore`.
+// A turn has no time limit: an engine call that never answers holds every later look until a reload.
+let lastTurn: Promise<unknown> = Promise.resolve()
+
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const turn = lastTurn.then(work)
+
+  // A failure is for the one who asked; the next goes on.
+  lastTurn = turn.catch(() => {})
+
+  return turn
+}
 
 export function lookOnScreen(): { ref: string; label: string } | undefined {
   return onScreen
@@ -48,17 +68,28 @@ export function previewRef(): string | undefined {
   return preview?.ref
 }
 
-export function isPreviewActive(token: number): boolean {
-  return preview?.token === token
+// Applies a look without storing it; returns the token that names this preview.
+export function startPreview($: EngineInterface, look: LoadedLook): Promise<number> {
+  return inTurn(async () => {
+    await applyLook($, look)
+    previewCount++
+    preview = { ref: look.ref, token: previewCount }
+
+    return previewCount
+  })
 }
 
-// Applies a look without storing it; returns the token that names this preview.
-export async function startPreview($: EngineInterface, look: LoadedLook): Promise<number> {
-  await applyLook($, look)
-  previewCount++
-  preview = { ref: look.ref, token: previewCount }
+// Applies the stored look once a preview's time is up, and answers whether it did: a newer preview,
+// one that is only just starting too, or a switch has ended this one already.
+export function endPreview($: EngineInterface, token: number, now: Date): Promise<boolean> {
+  return inTurn(async () => {
+    if (preview?.token !== token) {
+      return false
+    }
+    await showCurrent($, now)
 
-  return previewCount
+    return true
+  })
 }
 
 async function commonRef($: EngineInterface): Promise<string> {
@@ -152,6 +183,18 @@ async function setTheme($: EngineInterface, theme: ThemeSetArgs): Promise<void> 
   }
 }
 
+// Writes only a ref that differs, so what draws from the value is not drawn again for nothing.
+async function publish($: EngineInterface, ref: string): Promise<void> {
+  try {
+    if ((await read($, lookAtom))?.ref !== ref) {
+      await update($, lookAtom, () => ({ ref }))
+    }
+  } catch (error) {
+    $.ui.log(`looks: other mods do not learn that ${ref} is on screen: ${String(error)}`)
+  }
+}
+
+// Only for what already has its turn (inTurn above). Exported for the tests alone.
 export async function applyLook($: EngineInterface, look: LoadedLook): Promise<void> {
   stopClock()
   const since = isTimed(look) ? await timeNow($) : Date.now()
@@ -163,7 +206,8 @@ export async function applyLook($: EngineInterface, look: LoadedLook): Promise<v
   // The scene first, so the Backdrop drawn for the new key finds its source.
   await update($, sceneAtom, state => (scene === null ? null : paced(carried(state, scene), doing, since)))
   await setTheme($, look.theme)
-  onScreen = { ref: look.ref, label: look.label }
+  onScreen = look
+  await publish($, look.ref)
   if (isTimed(look)) {
     try {
       await startClock($, look, shown)
@@ -171,6 +215,34 @@ export async function applyLook($: EngineInterface, look: LoadedLook): Promise<v
       $.ui.log(`looks: the scene keeps the time it was applied at: ${String(error)}`)
     }
   }
+}
+
+// Whether $.state was emptied under the look on screen, which every applied look publishes.
+export async function isLookLost($: EngineInterface): Promise<boolean> {
+  return onScreen !== undefined && (await read($, lookAtom)) === null
+}
+
+// Applies the look on screen once more, one on try too: that one stays on try, and its time runs on.
+export function applyAgain($: EngineInterface): Promise<void> {
+  return inTurn(async () => {
+    if (onScreen !== undefined) {
+      await applyLook($, onScreen)
+    }
+  })
+}
+
+// Applies a new version of the look on screen, unless another look has taken its place meanwhile.
+export function applyUpdated($: EngineInterface, look: LoadedLook): Promise<void> {
+  return inTurn(async () => {
+    if (onScreen?.ref === look.ref) {
+      await applyLook($, look)
+    }
+  })
+}
+
+// For when the mod is turned off: its theme goes with it, so no look of it is on screen.
+export async function unpublish($: EngineInterface): Promise<void> {
+  await update($, lookAtom, () => null)
 }
 
 function clearFailure($: EngineInterface): void {
@@ -182,7 +254,11 @@ function clearFailure($: EngineInterface): void {
 
 // Applies the stored look, or Pixel Almanac with the reason on the status line when it does not
 // load. `current` stays as stored, so the look comes back once it loads again.
-export async function applyCurrent($: EngineInterface, now: Date): Promise<string | undefined> {
+export function applyCurrent($: EngineInterface, now: Date): Promise<string | undefined> {
+  return inTurn(() => showCurrent($, now))
+}
+
+async function showCurrent($: EngineInterface, now: Date): Promise<string | undefined> {
   preview = undefined
   const ref = await storedRef($)
   chosenFor = { folder: await sessionFolder($), ref }
@@ -259,7 +335,20 @@ export type SwitchResult =
 
 // Applies `ref` and then stores it; on any failure nothing changes. It is stored for the project
 // alone when that has a look of its own or `isForProject` gives it one.
-export async function switchTo($: EngineInterface, ref: string, now: Date, isForProject = false): Promise<SwitchResult> {
+export function switchTo($: EngineInterface, ref: string, now: Date, isForProject = false): Promise<SwitchResult> {
+  return inTurn(() => showAndStore($, ref, now, isForProject))
+}
+
+// As switchTo, for a look asked for by name: the one that is the look already is not applied again. Asked
+// in its turn, since an earlier look may still be on its way to the screen. A look on try, or one shown
+// for another that did not load, is not the look yet: that choice is stored.
+export function switchUnlessShown($: EngineInterface, ref: string, now: Date): Promise<SwitchResult | { already: string }> {
+  return inTurn(async () =>
+    onScreen?.ref === ref && preview === undefined && lastFailure === undefined ? { already: onScreen.label } : showAndStore($, ref, now, false),
+  )
+}
+
+async function showAndStore($: EngineInterface, ref: string, now: Date, isForProject: boolean): Promise<SwitchResult> {
   const result = await loadRef($, ref, now)
 
   if (!result.ok) {

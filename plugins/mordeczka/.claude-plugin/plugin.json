@@ -1,6 +1,6 @@
 {
   "name": "mordeczka",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "One sarcastic line after each turn, in Polish or English, about how you wrote your prompt or what Claude ran and changed, from mordeczka or one of eight other characters, in a row above the prompt, written by Sonnet or Haiku.",
   "types": "./types/index.d.ts",
   "userConfig": {

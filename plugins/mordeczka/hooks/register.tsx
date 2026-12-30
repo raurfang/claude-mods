@@ -128,7 +128,7 @@ async function roast($: EngineInterface, { changes, commands, cwd, model, style,
 }
 
 // The config row of the switch. Its key is `<plugin>.<field>`; the plugin part can carry the
-// marketplace (`mordeczka@claude-mods`), so match the field and the name, as spore-buddy does.
+// marketplace (`mordeczka@claude-mods`), so match the field and the name, as sidekick does.
 async function configRow($: EngineInterface, field: string) {
   const rows = await $.config.list()
 

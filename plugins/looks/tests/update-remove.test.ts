@@ -4,7 +4,7 @@ import { sceneKey } from '../hooks/lib/scene-key'
 import { BUNDLED } from '../hooks/looks/bundled.generated'
 import { fakeFs } from './fake-fs'
 import { fakeLibrary, installedFiles } from './fake-library'
-import { engine, fakeStore, START, TYPED } from './harness'
+import { aMoment, engine, fakeState, fakeStore, holdTheme, START, TYPED } from './harness'
 
 const ROOT = '/Users/x/.claude/looks'
 // The bundled Night Drive's own version, which the fake library serves it at.
@@ -78,6 +78,28 @@ test('updating the look on screen applies it again and keeps it current', async 
   expect(text.includes('Updated Night Drive 1.0.0 -> 1.1.0')).toBe(true)
   expect(session.themes.length).toBe(before + 1)
   expect(store.get('current')).toBe('raurfang/night-drive')
+})
+
+test('an update of the look on screen does not bring it back over one chosen meanwhile', async ($, on) => {
+  mock.clock(on)
+  const hold = holdTheme(sceneKey('candy-console', 'desk'))
+
+  fakeStore(on, { current: 'raurfang/night-drive' })
+  fakeFs(on, { files: seeded({ 'raurfang/night-drive': { version: '1.0.0', source: 'library' } }) })
+  await fakeLibrary(on, { versions: { 'raurfang/night-drive': '1.1.0' } })
+  const session = engine(on, hold.waits)
+  const state = fakeState(on)
+
+  await $.session.start(START)
+  const chosen = $.command.run({ command: 'look', args: 'candy-console', ...TYPED })
+  await hold.isHeld
+  const updated = $.command.run({ command: 'look', args: 'update raurfang/night-drive', ...TYPED })
+  await aMoment(updated)
+  hold.release()
+  await Promise.all([chosen, updated])
+
+  const key = sceneKey('candy-console', 'desk')
+  expect([session.lastScene(), state.valueOf('scene').value.key]).toEqual([key, key])
 })
 
 test('/look update on a ref that is not installed says so', async ($, on) => {

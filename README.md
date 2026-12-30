@@ -1,14 +1,16 @@
 <div align="center">
 
-<img src="assets/spore-buddy/parade.svg" alt="Five pixel-art mushroom people, one per Claude model, hopping, bouncing, dozing and holding a lantern">
+<img src="assets/sidekick/cast-1.svg" alt="Five pixel-art characters, each with its look: a waving robot for Factory Floor, an owl conductor with a lantern for Night Transit, an arcade cabinet for Night Drive and Night Drive Vector, a green LED for Breadboard and a drowsy potted plant for Candy Console"><br>
+<img src="assets/sidekick/cast-2.svg" alt="Four more: a zebra for Datamatics, a coffee cup asleep for Mushroom Desk, a fox with a lantern for Pixel Almanac and a waving polar bear cub for Winter Cottage and Winter Cottage Painted"><br>
+<img src="assets/sidekick/parade.svg" alt="Five pixel-art mushroom people, one per Claude model, hopping, bouncing, dozing and holding a lantern">
 
 # claude-mods
 
 **Mods for Claude Code that change Claude's own interface.**<br>
-Themes behind the conversation, a mushroom by the message box, a sarcastic mate who reviews your prompts.
+Themes behind the conversation, a pixel mascot by the message box, a sarcastic mate who reviews your prompts.
 
 [Looks](#looks) ·
-[Spore Buddy](#spore-buddy) ·
+[Sidekick](#sidekick) ·
 [Mordeczka](#mordeczka) ·
 [Install](#install)
 
@@ -18,9 +20,9 @@ Themes behind the conversation, a mushroom by the message box, a sarcastic mate 
 
 | Mod | What it does | Where it draws | Version |
 | --- | --- | --- | --- |
-| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.37.0` |
-| [**spore-buddy**](#spore-buddy) | A pixel mushroom beside the message box or above it, one species per model, moving by effort | Terminal and desktop | `0.18.0` |
-| [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.0` |
+| [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.37.3` |
+| [**sidekick**](#sidekick) | A pixel mascot beside the message box or above it, moving by effort: a mushroom per model, or a character for each look of `looks` | Terminal and desktop | `0.20.0` |
+| [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.1` |
 
 ## Looks
 
@@ -200,49 +202,69 @@ library, such as a fork or a local server.
 
 </details>
 
-## Spore Buddy
+## Sidekick
 
-A pixel-art mushroom person lives beside the message box on the desktop (`/spore-buddy left` and `/spore-buddy band` move it to the left of the box or above it) and above the prompt in the terminal. The model picks the species, as in the parade
-at the top of this page. The effort level picks how it moves:
+A pixel-art mascot lives beside the message box on the desktop (`/sidekick left` and `/sidekick band` move it to the left of the box or above it) and above the prompt in the terminal. On its own it is a mushroom person, and the model picks the species, as in the parade
+of mushrooms at the top of this page. With the `looks` mod it changes with the look on screen, as in the
+two rows above the parade:
+
+| Look | Mascot |
+| --- | --- |
+| Factory Floor | a robot |
+| Night Transit | an owl conductor |
+| Night Drive, Night Drive Vector | an arcade cabinet |
+| Breadboard | a green LED |
+| Candy Console | a potted plant |
+| Datamatics | a zebra |
+| Mushroom Desk | a coffee cup |
+| Pixel Almanac | a fox |
+| Winter Cottage, Winter Cottage Painted | a polar bear cub |
+| Any other look | the mushroom |
+
+The effort level picks how it moves:
 
 | Effort | Pose |
 | --- | --- |
 | low | drowsy: a slow sway and one "z" |
 | medium, or none yet | hop |
-| high | bounce, with spores drifting off the cap |
-| xhigh, max | lantern: glowing gills, a steady stream of spores, a lantern |
+| high | bounce, with spores drifting up |
+| xhigh, max | lantern: a steady stream of spores, a lantern, and a mushroom's gills glow |
 | idle | naps (with the lantern set down after an xhigh or max turn) |
 
-The puffball also puffs a cloud of spores on every tool call. Press Pet on the band and pixel
-hearts rise beside the mushroom (a pink ♥ by the face in the terminal). Beside the message box a click
-on it does the same, and pointing at it opens a speech bubble that says what Claude is doing. In the terminal the mushroom is one line of text that steps on a clock.
+The puffball, Haiku's mushroom, also puffs a cloud of spores on every tool call. No character does. Press Pet on the band and pixel
+hearts rise beside the mascot (a pink ♥ by the face in the terminal). Beside the message box a click
+on it does the same, and pointing at it opens a speech bubble that says what Claude is doing. In the terminal the mascot is one line of text that steps on a clock.
 
-Pets are counted across sessions, and they earn the mushroom an outfit on the desktop: a bow at 10,
+Pets are counted across sessions, and they earn the mascot an outfit on the desktop: a bow at 10,
 rubber boots at 50 and a crown at 100. It wears all it has earned.
 
-When Claude runs your tests, the mushroom reacts to the result: it cheers under confetti when they pass
-and slumps under a small rain cloud when some fail. Beside the message box its bubble says so by itself. `/spore-buddy cheer` and `/spore-buddy sad` show both.
+When Claude runs your tests, the mascot reacts to the result: it cheers under confetti when they pass
+and slumps under a small rain cloud when some fail. Beside the message box its bubble says so by itself. `/sidekick cheer` and `/sidekick sad` show both.
 
-While Claude waits for your answer or a permission, the mushroom hops and waves until you reply. On the desktop
+While Claude waits for your answer or a permission, the mascot hops and waves until you reply. On the desktop
 it does so in the band above the message box, also when it stands beside the box otherwise, since the app hides
-that place then. `/spore-buddy call` shows it.
+that place then. `/sidekick call` shows it.
 
-On the desktop's New session screen, when Worktree is not selected, the mushroom stands above the message box.
+On the desktop's New session screen, when Worktree is not selected, the mascot stands above the message box.
 Until you send the first message it says so if the folder has uncommitted changes or is on another branch than
 the default one.
 
 <p align="center">
-<img src="assets/spore-buddy/monsters.svg" alt="The four pixel monsters: a beetle, a snail, a ghost and a slime">
+<img src="assets/sidekick/monsters.svg" alt="The four pixel monsters: a beetle, a snail, a ghost and a slime">
 </p>
 
-**Boss fight.** Code-review findings appear beside the mushroom as pixel monsters, and Claude's
-edits knock them out. `/spore-buddy fight` plays a sample fight.
+**Boss fight.** Code-review findings appear beside the mascot as pixel monsters, and Claude's
+edits knock them out. `/sidekick fight` plays a sample fight.
 
 | Option (`/config`) | What it does |
 | --- | --- |
-| Place on the desktop | `beside` (default): to the right of the message box. `left`: to its left. Where the window is too narrow, during a boss fight and while Claude waits for your answer, the mushroom goes to the band above the box. `band`: always there. `/spore-buddy right`, `left` and `band` set it |
-| Random mushroom | A random species for each session instead of one per model. `/spore-buddy random` flips it. |
+| Place on the desktop | `beside` (default): to the right of the message box. `left`: to its left. Where the window is too narrow, during a boss fight and while Claude waits for your answer, the mascot goes to the band above the box. `band`: always there. `/sidekick right`, `left` and `band` set it |
+| Follow the look | On (default): the mascot changes with the look, as in the table above. Off: it is always a mushroom. `/sidekick look` flips it. |
+| Random mushroom | When the mascot is a mushroom, a random species for each session instead of one per model. `/sidekick random` flips it. |
 | Monster art | On desktop, draw the monsters as vectors (sharp at any size, with a hover face) or as PNGs. |
+
+Until 0.20.0 this mod was `spore-buddy`. If you have it, [Update](#update) says how to move to the new name; your
+options are kept. The command is now `/sidekick`, and the petting count starts again at zero.
 
 ## Mordeczka
 
@@ -299,13 +321,24 @@ claude plugin install <mod> --marketplace raurfang/claude-mods
 In the desktop app: click + next to the prompt box, then Plugins, Add marketplace with `raurfang/claude-mods`,
 then Add plugin.
 
-`<mod>` is one of: `looks`, `spore-buddy`, `mordeczka`.
+`<mod>` is one of: `looks`, `sidekick`, `mordeczka`.
 
 ## Update
 
 ```bash
 claude plugin marketplace update raurfang-mods
 ```
+
+If you have `spore-buddy`, run this once in place of the next command. It installs the mod under its new name, with
+your options. If you installed it for one project only, run it in that project's folder and add `--scope project`
+(or `--scope local`).
+
+```bash
+claude plugin install sidekick@raurfang-mods
+```
+
+For the other mods:
+
 
 ```bash
 claude plugin update <mod>@raurfang-mods

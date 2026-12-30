@@ -4,7 +4,7 @@
 import type { EngineInterface } from 'claude-code'
 
 import { PATTERNS, SCENE_FILE } from '../look-check.js'
-import { applyLook, lookOnScreen, switchTo } from './apply'
+import { applyUpdated, lookOnScreen, switchTo } from './apply'
 import { sha256 } from './hash'
 import { loadRef, sceneFiles } from './installed'
 import { loadLook } from './load'
@@ -338,7 +338,7 @@ export async function updateRefs($: EngineInterface, base: string, ref: string |
       const loaded = await loadRef($, one, now)
 
       if (loaded.ok) {
-        await applyLook($, loaded.look)
+        await applyUpdated($, loaded.look)
       }
     }
   }

@@ -1,0 +1,34 @@
+{
+  "name": "sidekick",
+  "version": "0.20.0",
+  "description": "A pixel-art mascot beside the message box or above it: with the looks mod a character for each look, such as a robot on Factory Floor, else a mushroom-person whose species follows the model (or a random pick, as an option); its motion follows the effort; naps while idle, cheers when the tests pass and is sad when they fail; hops and waves while Claude waits for your answer. Code-review findings stand beside it as pixel monsters that Claude's edits knock out (a boss fight)",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "followLook": {
+      "type": "boolean",
+      "title": "Follow the look",
+      "description": "Change the mascot with the look (the looks mod): a robot on Factory Floor, a fox on Pixel Almanac. Off, or on a look with no character, it is a mushroom. /sidekick look flips it.",
+      "default": true
+    },
+    "randomSpecies": {
+      "type": "boolean",
+      "title": "Random mushroom",
+      "description": "When it is a mushroom, pick a random one for each session instead of one per model. Effort still sets how it moves. /sidekick random flips it.",
+      "default": false
+    },
+    "place": {
+      "type": "string",
+      "title": "Place on the desktop",
+      "description": "beside: to the right of the message box. left: to its left. Where the window is too narrow, during a boss fight and while Claude waits for your answer, the pet goes to the band above the box. band: always in the band, with its line of text. /sidekick right, left and band set it.",
+      "options": ["beside", "left", "band"],
+      "default": "beside"
+    },
+    "monsterArt": {
+      "type": "string",
+      "title": "Monster art",
+      "description": "How the boss fight monsters are drawn on desktop: vector (a hovered monster changes its face and shows its finding) or png (the same drawing as an image, no hover).",
+      "options": ["vector", "png"],
+      "default": "vector"
+    }
+  }
+}

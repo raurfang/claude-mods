@@ -7,7 +7,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import { atom, read, update } from 'claude-code'
 
 import type { PaneState, Row } from '../types'
-import { applyCurrent, followProject, isPreviewActive, previewRef, setOwnLook, startPreview, storedRef, switchTo } from './lib/apply'
+import { applyCurrent, endPreview, followProject, previewRef, setOwnLook, startPreview, storedRef, switchTo } from './lib/apply'
 import { lookCard } from './lib/card'
 import { sceneAt } from './lib/clock'
 import { loadRef } from './lib/installed'
@@ -30,6 +30,9 @@ const paneAtom = atom(
   { rows: [], offline: null, preview: null, drawn: 0, project: null },
   { shape: 'pane-3' },
 )
+
+// The pane as it stood when a conversation ended, for putPaneBack.
+let kept: PaneState | undefined
 
 // Two cards stand side by side once each has this many columns.
 const CARD_COLUMNS = 44
@@ -265,6 +268,23 @@ export async function syncPane($: EngineInterface, base: string, isLockChanged: 
   }
 }
 
+// /clear empties $.state while the pane stays open: its rows come back as they were, and so do Keep and
+// Revert of a look on try.
+export async function keepPane($: EngineInterface): Promise<void> {
+  kept = await read($, paneAtom)
+}
+
+export async function putPaneBack($: EngineInterface): Promise<void> {
+  const pane = kept
+
+  if (pane !== undefined) {
+    // Rows or a try that came since the wipe stay: this can be a later attempt.
+    await update($, paneAtom, state => (state.rows.length > 0 ? state : { ...pane, preview: state.preview ?? pane.preview }))
+    // After the write, so a failed one is made again by the next attempt.
+    kept = undefined
+  }
+}
+
 export async function openBrowse($: EngineInterface, base: string): Promise<string> {
   // Opened first: the library may take seconds to answer, and a press should show something at once.
   const opened = await $.ui.open({ id: PANE_ID, title: 'Looks' })
@@ -301,6 +321,12 @@ async function revert($: EngineInterface): Promise<void> {
   await update($, paneAtom, state => ({ ...state, preview: null }))
 }
 
+async function runOut($: EngineInterface, token: number): Promise<void> {
+  if (await endPreview($, token, new Date())) {
+    await update($, paneAtom, state => ({ ...state, preview: null }))
+  }
+}
+
 async function previewLook($: EngineInterface, base: string, ref: string): Promise<void> {
   const loaded = await loadForPreview($, base, ref, new Date())
 
@@ -314,9 +340,7 @@ async function previewLook($: EngineInterface, base: string, ref: string): Promi
 
   await update($, paneAtom, state => ({ ...state, preview: { ref, deadline } }))
   $.clock.after(PREVIEW_MS, () => {
-    if (isPreviewActive(token)) {
-      void revert($)
-    }
+    void runOut($, token)
   })
 }
 

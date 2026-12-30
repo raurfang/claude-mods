@@ -2,11 +2,11 @@ import type { Register } from 'claude-code'
 import { atom, read, update } from 'claude-code'
 
 import { runLook } from './commands'
-import { applyCurrent, followProject } from './lib/apply'
+import { applyAgain, applyCurrent, followProject, isLookLost, unpublish } from './lib/apply'
 import { libraryBase } from './lib/library'
 import { doingOf, drawnSource, paced, tapped } from './lib/tap'
 import { endTurn, resumeTurn, secondsShown, startTurn, STRIP_HEIGHT, STRIP_WIDTH, stripFor, timeRun } from './lib/work-row'
-import { lockSnapshot, registerPane, syncPane } from './pane'
+import { keepPane, lockSnapshot, putPaneBack, registerPane, syncPane } from './pane'
 
 export const PLUGIN = 'looks'
 
@@ -16,6 +16,11 @@ const sceneAtom = atom({ plugin: 'looks', key: 'scene' } as const, null, { shape
 
 // The same atom lib/work-row.ts writes, for the same reason.
 const turnAtom = atom({ plugin: 'looks', key: 'turn' } as const, null, { shape: 'turn-1' })
+
+// Whether a conversation ended whose $.state may still be emptied under the look.
+let hasEnded = false
+// Whether the browse pane still waits to be put back after that.
+let isPaneDue = false
 
 export const register: Register = (on, options) => {
   const base = libraryBase(options.library)
@@ -37,6 +42,19 @@ export const register: Register = (on, options) => {
       })
     } catch {
       // Without the command the stored look still draws.
+    }
+
+    return next(e)
+  })
+
+  on('session.end', async ($, e, next) => {
+    if (e.reason === 'unload') {
+      await unpublish($)
+    } else {
+      hasEnded = true
+      // The rows kept now are for after this end, not for a write still due from the one before.
+      isPaneDue = false
+      await keepPane($)
     }
 
     return next(e)
@@ -136,7 +154,37 @@ export const register: Register = (on, options) => {
   })
 
   // While Claude waits for the person nothing works either, and every scene shows it.
+  // /clear and /resume empty $.state while the look stays, and no session.start follows. They do it once
+  // every mod is through with session.end, so a timer from there can come too early; this comes after.
   on('session.state', async ($, e, next) => {
+    // hasEnded once more after the wait: another change of the session may have started this meanwhile.
+    const isLost = hasEnded && (await isLookLost($)) && hasEnded
+
+    // Each on its own: the pane comes back where the look does not, and the look where the pane does not.
+    // What fails is tried again at the next change.
+    if (isLost) {
+      hasEnded = false
+      isPaneDue = true
+    }
+    if (isPaneDue) {
+      isPaneDue = false
+      try {
+        await putPaneBack($)
+        // Drops a try that ended meanwhile.
+        await syncPane($, base, false)
+      } catch (error) {
+        isPaneDue = true
+        $.ui.log(`looks: the browse pane is not back after the end of a conversation and is tried again: ${String(error)}`)
+      }
+    }
+    if (isLost) {
+      try {
+        await applyAgain($)
+      } catch (error) {
+        hasEnded = true
+        $.ui.log(`looks: the look on screen is not back after the end of a conversation and is tried again: ${String(error)}`)
+      }
+    }
     await update($, sceneAtom, scene => paced(scene, doingOf(e), Date.now()))
 
     return next(e)
