@@ -1,7 +1,7 @@
 <div align="center">
 
-<img src="assets/sidekick/cast-1.svg" alt="Five pixel-art characters, each with its look: a waving robot for Factory Floor, an owl conductor with a lantern for Night Transit, an arcade cabinet for Night Drive and Night Drive Vector, a green LED for Breadboard and a drowsy potted plant for Candy Console"><br>
-<img src="assets/sidekick/cast-2.svg" alt="Four more: a zebra for Datamatics, a coffee cup asleep for Mushroom Desk, a fox with a lantern for Pixel Almanac and a waving polar bear cub for Winter Cottage and Winter Cottage Painted"><br>
+<img src="assets/sidekick/cast-1.svg" alt="Five pixel-art characters, each with its look: a waving robot for Factory Floor, an owl conductor with a lantern for Night Transit, an arcade cabinet for Night Drive and Night Drive Vector, a green LED for Breadboard and a drowsy coffee cup for Candy Console"><br>
+<img src="assets/sidekick/cast-2.svg" alt="Three more: a zebra for Datamatics, a fox with a lantern for Pixel Almanac and a waving polar bear cub for Winter Cottage and Winter Cottage Painted"><br>
 <img src="assets/sidekick/parade.svg" alt="Five pixel-art mushroom people, one per Claude model, hopping, bouncing, dozing and holding a lantern">
 
 # claude-mods
@@ -21,7 +21,7 @@ Themes behind the conversation, a pixel mascot by the message box, a sarcastic m
 | Mod | What it does | Where it draws | Version |
 | --- | --- | --- | --- |
 | [**looks**](#looks) | Themes: a palette and an animated scene behind the conversation, switched with `/look` | Desktop and mobile apps | `0.37.3` |
-| [**sidekick**](#sidekick) | A pixel mascot beside the message box or above it, moving by effort: a mushroom per model, or a character for each look of `looks` | Terminal and desktop | `0.20.0` |
+| [**sidekick**](#sidekick) | A pixel mascot beside the message box or above it, moving by effort: a mushroom per model, or a character for most looks of `looks` | Terminal and desktop | `0.20.2` |
 | [**mordeczka**](#mordeczka) | One sarcastic line after each turn, in Polish or English | Every surface | `0.7.1` |
 
 ## Looks
@@ -214,12 +214,11 @@ two rows above the parade:
 | Night Transit | an owl conductor |
 | Night Drive, Night Drive Vector | an arcade cabinet |
 | Breadboard | a green LED |
-| Candy Console | a potted plant |
+| Candy Console | a coffee cup |
 | Datamatics | a zebra |
-| Mushroom Desk | a coffee cup |
 | Pixel Almanac | a fox |
 | Winter Cottage, Winter Cottage Painted | a polar bear cub |
-| Any other look | the mushroom |
+| Mushroom Desk and any other look | the mushroom |
 
 The effort level picks how it moves:
 

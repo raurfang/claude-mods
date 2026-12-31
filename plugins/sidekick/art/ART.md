@@ -88,9 +88,9 @@ released (the ball hops on without it) and stays behind the ball.
 | `owl` | Night Transit | a train conductor with a signal paddle |
 | `arcade` | Night Drive, Night Drive Vector | an arcade cabinet, the face on its screen |
 | `led` | Breadboard | a green light-emitting diode with wires for arms |
-| `plant` | Candy Console | a potted plant, the face on the pot |
+| `plant` | Candy Console, which has the cup since 0.20.2; no look has the plant now | a potted plant, the face on the pot |
 | `zebra` | Datamatics | a zebra cub in black, white and grey |
-| `cup` | Mushroom Desk | a coffee cup |
+| `cup` | Mushroom Desk, which shows a mushroom since 0.20.1; Candy Console has the cup since 0.20.2 | a coffee cup |
 | `fox` | Pixel Almanac | a fox cub in a scarf |
 | `bear` | Winter Cottage, Winter Cottage Painted | a polar bear cub in a knitted hat |
 

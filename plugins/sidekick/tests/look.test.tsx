@@ -40,13 +40,15 @@ const TABLE = [
   ['night-drive', 'arcade', 'an arcade cabinet', '|o_o|', '|-_-|', '#a45cf5'],
   ['night-drive-vector', 'arcade', 'an arcade cabinet', '|o_o|', '|-_-|', '#a45cf5'],
   ['breadboard', 'led', 'a green LED', '(=o o=)', '(=- -=)', '#22b455'],
-  ['candy-console', 'plant', 'a potted plant', '\\(o o)/', '\\(- -)/', '#7cb518'],
+  ['candy-console', 'cup', 'a coffee cup', '(o o)D', '(- -)D', '#b98f66'],
   ['datamatics', 'zebra', 'a zebra', '/(o o)/', '/(- -)/', 'gray'],
-  ['mushroom-desk', 'cup', 'a coffee cup', '(o o)D', '(- -)D', '#b98f66'],
   ['pixel-almanac', 'fox', 'a fox', '^o.o^', '^-.-^', '#e36a2e'],
   ['winter-cottage', 'bear', 'a polar bear cub', '@(o.o)@', '@(-.-)@', '#8390c4'],
   ['winter-cottage-painted', 'bear', 'a polar bear cub', '@(o.o)@', '@(-.-)@', '#8390c4'],
 ] as const
+
+// Drawn for Candy Console, which has the cup since 0.20.2. No look has it now.
+const PLANT = ['plant', 'a potted plant', '\\(o o)/', '\\(- -)/', '#7cb518'] as const
 
 const MUSHROOM_NAMES = {
   'fly-agaric': 'a fly agaric mushroom-person',
@@ -140,22 +142,22 @@ async function runCommand($: T, args: string): Promise<string | undefined> {
   return text
 }
 
-test('every bundled look has its character, by either ref', () => {
+test('every bundled look but Mushroom Desk has its character, by either ref', () => {
   for (const [look, character] of TABLE) {
     expect(characterFor(look)).toBe(character)
     expect(characterFor(`raurfang/${look}`)).toBe(character)
   }
 })
 
-test('another look gets no character', () => {
-  const others = ['someone/night-drive', 'someone/harbor', 'raurfang/harbor', 'raurfang/raurfang/night-drive', 'night-drive/', '', null, undefined]
+test('another look gets no character, and neither does Mushroom Desk', () => {
+  const others = ['mushroom-desk', 'raurfang/mushroom-desk', 'someone/night-drive', 'someone/harbor', 'raurfang/harbor', 'raurfang/raurfang/night-drive', 'night-drive/', '', null, undefined]
   for (const ref of others) {
     expect(characterFor(ref)).toBeNull()
   }
 })
 
 test('each character has its name, its faces and its colour; the mushrooms keep their names', () => {
-  for (const [, character, name, awake, dozing, color] of TABLE) {
+  for (const [character, name, awake, dozing, color] of [...TABLE.map(([, ...rest]) => rest), PLANT]) {
     const art = SPECIES[character]
     const look = { pose: 'hop', isAwake: true } as const
     expect([art.name, art.face(look, false), art.face(look, true), art.color]).toEqual([name, awake, dozing, color])
@@ -231,6 +233,25 @@ test('random picks the mushroom only where the look has no character', { options
   expect(await petAlt($)).toContain('a robot')
 
   published.value = { ref: 'someone/harbor' }
+  const mushroom = await petAlt($)
+  expect(Object.values(MUSHROOM_NAMES).map(name => `Sidekick, ${name}`)).toContain(mushroom)
+  expect(await petAlt($)).toBe(mushroom)
+})
+
+test("Mushroom Desk shows the model's mushroom", async ($, on) => {
+  world(on)
+  publish(on, { ref: 'mushroom-desk' })
+  await $.session.start(START)
+
+  expect(await petAlt($)).toBe('Sidekick, a chanterelle mushroom-person')
+  expect(await terminalPetText($)).toContain('{o.o}')
+})
+
+test('Mushroom Desk shows the random mushroom with that option on', { options: { randomSpecies: true } }, async ($, on) => {
+  world(on)
+  publish(on, { ref: 'mushroom-desk' })
+  await $.session.start(START)
+
   const mushroom = await petAlt($)
   expect(Object.values(MUSHROOM_NAMES).map(name => `Sidekick, ${name}`)).toContain(mushroom)
   expect(await petAlt($)).toBe(mushroom)

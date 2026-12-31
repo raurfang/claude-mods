@@ -16,7 +16,7 @@
     {
       "name": "sidekick",
       "source": "./plugins/sidekick",
-      "description": "A pixel-art mascot beside the message box or above it: with the looks mod a character for each look, such as a robot on Factory Floor, else a mushroom-person whose species follows the model (or a random pick, as an option); its motion follows the effort; naps while idle."
+      "description": "A pixel-art mascot beside the message box or above it: with the looks mod a character for most looks, such as a robot on Factory Floor, else a mushroom-person whose species follows the model (or a random pick, as an option); its motion follows the effort; naps while idle."
     },
     {
       "name": "mordeczka",

@@ -8,16 +8,16 @@ export type { Character, Mushroom, Species } from '../../types'
 export type Pose = 'drowsy' | 'hop' | 'bounce' | 'lantern'
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 
-// The bundled looks of the looks mod that have a character, by id.
+// The bundled looks of the looks mod that have a character, by id. Mushroom Desk has none on purpose:
+// a mushroom suits it best. The plant drawn for Candy Console (`plant`) waits for another look.
 const BY_LOOK: ReadonlyMap<string, Character> = new Map([
   ['factory-floor', 'robot'],
   ['night-transit', 'owl'],
   ['night-drive', 'arcade'],
   ['night-drive-vector', 'arcade'],
   ['breadboard', 'led'],
-  ['candy-console', 'plant'],
+  ['candy-console', 'cup'],
   ['datamatics', 'zebra'],
-  ['mushroom-desk', 'cup'],
   ['pixel-almanac', 'fox'],
   ['winter-cottage', 'bear'],
   ['winter-cottage-painted', 'bear'],
